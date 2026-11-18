@@ -7,3 +7,5 @@
 - 2026-11-14 manual intervention: human changed the migration decision mid-run (no value mapping, kids_favorite null for all existing recipes); issue body updated; passed to the running worker via `send`
 - 2026-11-14 phase 1 propose end (HEAD 37bb7dd): claude/opus, succeeded; accepted: 4 artifacts done, `openspec validate kids-favorite --strict` valid, no trace of the old mapping in the specs (only as pre-migration test input in tasks 1.3), only openspec/changes/kids-favorite touched
 - 2026-11-14 note: `.claude/settings.json` and `.trail/hook.cjs` show uncommitted edits from the graft/trail wiring refresh, not from a worker; left out of all commits
+- 2026-11-18 gate 1: approved by the human; apply on the normal model (claude/sonnet)
+- 2026-11-18 phase 2 apply start (HEAD 8c8397f): worker claude/sonnet
