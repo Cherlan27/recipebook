@@ -9,3 +9,6 @@
 - 2026-11-14 note: `.claude/settings.json` and `.trail/hook.cjs` show uncommitted edits from the graft/trail wiring refresh, not from a worker; left out of all commits
 - 2026-11-18 gate 1: approved by the human; apply on the normal model (claude/sonnet)
 - 2026-11-18 phase 2 apply start (HEAD 8c8397f): worker claude/sonnet
+- 2026-11-18 phase 2 apply end (HEAD 8a64b4b): claude/sonnet, succeeded; accepted: no open tasks, own make check passed (69 backend, 33 frontend, openspec 7/7), test integrity checked (removed tests were enum-specific, replaced), only the 2 known stray files uncommitted
+- 2026-11-18 note: two Bash calls were rejected by a PreToolUse hook because the worker spec named a tooling file; reworded the spec, no worker started by the failed calls
+- 2026-11-18 phase 3 review start (HEAD 8a64b4b): worker claude/opus
