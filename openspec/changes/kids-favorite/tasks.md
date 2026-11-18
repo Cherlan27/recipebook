@@ -20,7 +20,7 @@ Model, migration, and schema change together: removing `KidFriendly` breaks the 
 
 ## 4. Verification
 
-- [ ] 4.1 Run `make check` twice in a row; both pass.
-- [ ] 4.2 `trail grep "kid_friendly"` and `trail grep "kidFriendly"` find no hits outside the migrations and `openspec/`.
+- [x] 4.1 Run `make check` twice in a row; both pass.
+- [x] 4.2 `trail grep "kid_friendly"` and `trail grep "kidFriendly"` find no hits outside the migrations and `openspec/`.
 
 Note (human step after merge, not a worker task): scenario "Upgrade on the Raspberry Pi". Deploy on the Pi, check that `app.db.bak-aee96801fd95` exists and the application starts.
