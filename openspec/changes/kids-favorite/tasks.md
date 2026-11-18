@@ -11,12 +11,12 @@ Model, migration, and schema change together: removing `KidFriendly` breaks the 
 
 ## 2. Frontend: display
 
-- [ ] 2.1 Scenarios "Rated recipe in the overview", "Rating of 0", "Unrated recipe", "Overview shows recipes sorted by number" (recipe-ui): update `RecipeListView.test.ts` for `Kids' favorite: 7/10`, `0/10`, and no label for `null`; change `src/api/recipes.ts` to `kids_favorite: number | null` and `RecipeListView.vue` per design D3.
-- [ ] 2.2 Scenarios "Rated recipe in the detail view", "Rating of 0", "Unrated recipe", "Detail with all fields", "Detail with only the required fields" (recipe-ui): update `RecipeDetailView.test.ts` the same way; change `RecipeDetailView.vue` and delete `src/kidFriendlyLabel.ts`.
+- [x] 2.1 Scenarios "Rated recipe in the overview", "Rating of 0", "Unrated recipe", "Overview shows recipes sorted by number" (recipe-ui): update `RecipeListView.test.ts` for `Kids' favorite: 7/10`, `0/10`, and no label for `null`; change `src/api/recipes.ts` to `kids_favorite: number | null` and `RecipeListView.vue` per design D3.
+- [x] 2.2 Scenarios "Rated recipe in the detail view", "Rating of 0", "Unrated recipe", "Detail with all fields", "Detail with only the required fields" (recipe-ui): update `RecipeDetailView.test.ts` the same way; change `RecipeDetailView.vue` and delete `src/kidFriendlyLabel.ts`.
 
 ## 3. Documentation
 
-- [ ] 3.1 Replace `kid_friendly` with `kids_favorite` (0–10, CHECK) in `docs/arc42/adoc/05_building_block_view.adoc` (data model table and text) and `08_concepts.adoc` (integrity bullet). No ADR: the change follows ADR-8.
+- [x] 3.1 Replace `kid_friendly` with `kids_favorite` (0–10, CHECK) in `docs/arc42/adoc/05_building_block_view.adoc` (data model table and text) and `08_concepts.adoc` (integrity bullet). No ADR: the change follows ADR-8.
 
 ## 4. Verification
 

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { BackendUnavailableError, fetchRecipes, type RecipeListItem } from '../api/recipes'
-import { kidFriendlyLabel } from '../kidFriendlyLabel'
 
 const recipes = ref<RecipeListItem[] | null>(null)
 const backendUnavailable = ref(false)
@@ -26,9 +25,7 @@ fetchRecipes()
         <RouterLink :to="`/recipes/${recipe.id}`">{{ recipe.nr }} {{ recipe.name }}</RouterLink>
         <span v-if="recipe.effort !== null"> Effort {{ recipe.effort }}/3</span>
         <span v-if="recipe.time_minutes !== null"> {{ recipe.time_minutes }} min</span>
-        <span v-if="recipe.kid_friendly !== null">
-          Kid-friendly: {{ kidFriendlyLabel(recipe.kid_friendly) }}
-        </span>
+        <span v-if="recipe.kids_favorite !== null"> Kids' favorite: {{ recipe.kids_favorite }}/10</span>
         <span v-for="tag in recipe.tags" :key="tag"> {{ tag }}</span>
       </li>
     </ul>
