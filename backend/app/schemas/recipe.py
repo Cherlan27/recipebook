@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
-from app.models import KidFriendly, Tag
+from app.models import Tag
 
 
 class RecipeListItem(BaseModel):
@@ -13,7 +13,7 @@ class RecipeListItem(BaseModel):
     name: str
     effort: int | None
     time_minutes: int | None
-    kid_friendly: KidFriendly | None
+    kids_favorite: int | None
     tags: list[str]
 
     @field_validator("tags", mode="before")
