@@ -21,7 +21,7 @@ The change matches the specs and issue #19: column, CHECK, migration, API, and v
 `CLAUDE.md` still lists `KidFriendly` as a model in `recipe.py`; the enum is removed. When the next agent (#9 form, #10 filter) reads `CLAUDE.md`, it looks for or imports `KidFriendly` and fails with `ImportError`. Proof: the line reads "SQLAlchemy models: `Recipe`, `KidFriendly`, `recipe_tags`"; task 4.2 missed it because trail does not index `CLAUDE.md`. Fix: drop `KidFriendly,` from that line.
 
 - Recommendation: fix — one word, and `CLAUDE.md` enters every agent's context.
-- Decision:
+- Decision: fix. The human also asked to fix nit N1 (test name with the apostrophe) in the same fix.
 - Status: open
 
 ### Nits

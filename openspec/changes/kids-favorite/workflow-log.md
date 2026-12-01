@@ -12,3 +12,5 @@
 - 2026-11-18 phase 2 apply end (HEAD 8a64b4b): claude/sonnet, succeeded; accepted: no open tasks, own make check passed (69 backend, 33 frontend, openspec 7/7), test integrity checked (removed tests were enum-specific, replaced), only the 2 known stray files uncommitted
 - 2026-11-18 note: two Bash calls were rejected by a PreToolUse hook because the worker spec named a tooling file; reworded the spec, no worker started by the failed calls
 - 2026-11-18 phase 3 review start (HEAD 8a64b4b): worker claude/opus
+- 2026-11-18 phase 3 review end (HEAD a2c09ab): claude/opus, succeeded; accepted: new round committed, only review.md changed; findings: 0 critical, 0 major, 1 minor (R1), 1 nit
+- 2026-12-01 gate 2: human approved R1 (fix) and asked to fix nit N1 too; no skip/defer; no second review round (only a MINOR fixed)
