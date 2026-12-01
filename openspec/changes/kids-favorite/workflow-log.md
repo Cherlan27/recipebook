@@ -16,3 +16,4 @@
 - 2026-12-01 gate 2: human approved R1 (fix) and asked to fix nit N1 too; no skip/defer; no second review round (only a MINOR fixed)
 - 2026-12-01 phase 4 fixes start (HEAD c73cc85): worker claude/sonnet
 - 2026-12-01 phase 4 fixes end (HEAD dd60839): claude/sonnet, succeeded; accepted: R1 fixed, N1 fixed, own make check passed, diff only CLAUDE.md, one test name, review.md
+- 2026-12-01 phase 5 archive and PR start (HEAD 405e50c): worker claude/sonnet
