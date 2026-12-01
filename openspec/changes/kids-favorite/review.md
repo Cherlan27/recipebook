@@ -22,7 +22,7 @@ The change matches the specs and issue #19: column, CHECK, migration, API, and v
 
 - Recommendation: fix — one word, and `CLAUDE.md` enters every agent's context.
 - Decision: fix. The human also asked to fix nit N1 (test name with the apostrophe) in the same fix.
-- Status: open
+- Status: fixed
 
 ### Nits
 - N1 · `frontend/src/views/RecipeListView.test.ts:58` — test name "kids favorite" lacks the apostrophe used in the label ("Kids' favorite").

@@ -55,7 +55,7 @@ describe('RecipeListView', () => {
     ])
   })
 
-  it('shows effort, time, the kids favorite rating and tags of a recipe that has them', async () => {
+  it("shows effort, time, the kids' favorite rating and tags of a recipe that has them", async () => {
     stubRecipes([
       recipe(1, 3, 'Soup', {
         effort: 2,
