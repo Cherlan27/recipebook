@@ -1,17 +1,10 @@
 from datetime import UTC, datetime
-from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, Column, DateTime, Enum, ForeignKey, Table, Text, func
+from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, Table, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.models.tag import Tag
-
-
-class KidFriendly(StrEnum):
-    YES = "yes"
-    WITH_ADJUSTMENTS = "with_adjustments"
-    NO = "no"
 
 
 recipe_tags = Table(
@@ -29,7 +22,10 @@ def utcnow() -> datetime:
 
 class Recipe(Base):
     __tablename__ = "recipes"
-    __table_args__ = (CheckConstraint("effort BETWEEN 1 AND 3", name="effort_range"),)
+    __table_args__ = (
+        CheckConstraint("effort BETWEEN 1 AND 3", name="effort_range"),
+        CheckConstraint("kids_favorite BETWEEN 0 AND 10", name="kids_favorite_range"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     nr: Mapped[int] = mapped_column(unique=True)
@@ -37,16 +33,7 @@ class Recipe(Base):
     effort: Mapped[int | None]
     time_minutes: Mapped[int | None]
     servings: Mapped[int | None]
-    kid_friendly: Mapped[KidFriendly | None] = mapped_column(
-        Enum(
-            KidFriendly,
-            name="kid_friendly",
-            native_enum=False,
-            create_constraint=True,
-            # Store the lowercase values ("with_adjustments"), not the member names.
-            values_callable=lambda members: [member.value for member in members],
-        )
-    )
+    kids_favorite: Mapped[int | None]
     ingredients: Mapped[str | None] = mapped_column(Text)
     steps: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(

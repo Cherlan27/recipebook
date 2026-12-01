@@ -33,7 +33,7 @@ const minimalRecipe = {
   effort: null,
   time_minutes: null,
   servings: null,
-  kid_friendly: null,
+  kids_favorite: null,
   ingredients: null,
   steps: null,
   tags: [],
@@ -47,7 +47,7 @@ const fullRecipe = {
   effort: 2,
   time_minutes: 25,
   servings: 4,
-  kid_friendly: 'yes',
+  kids_favorite: 7,
   ingredients: '200 g Pasta\n1 Onion',
   steps: 'Boil water\nCook pasta',
   tags: ['Pasta', 'Quick'],
@@ -77,10 +77,18 @@ describe('RecipeDetailView', () => {
     expect(text).toContain('Effort 2/3')
     expect(text).toContain('25 min')
     expect(text).toContain('4 servings')
-    expect(text).toContain('Kid-friendly: yes')
+    expect(text).toContain("Kids' favorite: 7/10")
     expect(text).toContain('Quick')
     expect(text).toContain('200 g Pasta')
     expect(text).toContain('Cook pasta')
+  })
+
+  it('shows a rating of 0 as 0/10', async () => {
+    stubRecipe({ ...minimalRecipe, kids_favorite: 0 })
+
+    const wrapper = await mountDetail()
+
+    expect(wrapper.text()).toContain("Kids' favorite: 0/10")
   })
 
   it('shows only nr and name, and no labels, for a recipe with only the required fields', async () => {
@@ -94,7 +102,7 @@ describe('RecipeDetailView', () => {
     expect(text).not.toContain('Effort')
     expect(text).not.toContain('min')
     expect(text).not.toContain('servings')
-    expect(text).not.toContain('Kid-friendly')
+    expect(text).not.toContain("Kids' favorite")
     expect(text).not.toContain('Tags')
     expect(text).not.toContain('Ingredients')
     expect(text).not.toContain('Steps')

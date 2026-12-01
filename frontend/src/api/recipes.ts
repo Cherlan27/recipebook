@@ -1,12 +1,10 @@
-export type KidFriendly = 'yes' | 'with_adjustments' | 'no'
-
 export interface RecipeListItem {
   id: number
   nr: number
   name: string
   effort: number | null
   time_minutes: number | null
-  kid_friendly: KidFriendly | null
+  kids_favorite: number | null
   tags: string[]
 }
 

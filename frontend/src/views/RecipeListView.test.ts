@@ -32,7 +32,7 @@ const recipe = (id: number, nr: number, name: string, rest: object = {}) => ({
   name,
   effort: null,
   time_minutes: null,
-  kid_friendly: null,
+  kids_favorite: null,
   tags: [],
   ...rest,
 })
@@ -55,12 +55,12 @@ describe('RecipeListView', () => {
     ])
   })
 
-  it('shows effort, time, kid-friendliness and tags of a recipe that has them', async () => {
+  it("shows effort, time, the kids' favorite rating and tags of a recipe that has them", async () => {
     stubRecipes([
       recipe(1, 3, 'Soup', {
         effort: 2,
         time_minutes: 25,
-        kid_friendly: 'with_adjustments',
+        kids_favorite: 7,
         tags: ['Pasta', 'Quick'],
       }),
     ])
@@ -70,9 +70,17 @@ describe('RecipeListView', () => {
     const text = wrapper.find('li').text()
     expect(text).toContain('Effort 2/3')
     expect(text).toContain('25 min')
-    expect(text).toContain('with adjustments')
+    expect(text).toContain("Kids' favorite: 7/10")
     expect(text).toContain('Pasta')
     expect(text).toContain('Quick')
+  })
+
+  it('shows a rating of 0 as 0/10', async () => {
+    stubRecipes([recipe(1, 3, 'Liver', { kids_favorite: 0 })])
+
+    const { wrapper } = await mountOverview()
+
+    expect(wrapper.find('li').text()).toContain("Kids' favorite: 0/10")
   })
 
   it('hides empty fields and their labels', async () => {
@@ -83,7 +91,7 @@ describe('RecipeListView', () => {
     const text = wrapper.find('li').text()
     expect(text).not.toContain('Effort')
     expect(text).not.toContain('min')
-    expect(text).not.toContain('Kid-friendly')
+    expect(text).not.toContain("Kids' favorite")
   })
 
   it('links each recipe to its detail view by id', async () => {

@@ -7,7 +7,6 @@ import {
   fetchRecipe,
   type RecipeDetail,
 } from '../api/recipes'
-import { kidFriendlyLabel } from '../kidFriendlyLabel'
 import { toLines } from '../toLines'
 
 const recipe = ref<RecipeDetail | null>(null)
@@ -45,9 +44,7 @@ if (Number.isInteger(id) && id > 0) {
       <p v-if="recipe.effort !== null">Effort {{ recipe.effort }}/3</p>
       <p v-if="recipe.time_minutes !== null">{{ recipe.time_minutes }} min</p>
       <p v-if="recipe.servings !== null">{{ recipe.servings }} servings</p>
-      <p v-if="recipe.kid_friendly !== null">
-        Kid-friendly: {{ kidFriendlyLabel(recipe.kid_friendly) }}
-      </p>
+      <p v-if="recipe.kids_favorite !== null">Kids' favorite: {{ recipe.kids_favorite }}/10</p>
       <p v-if="recipe.tags.length > 0">Tags: {{ recipe.tags.join(', ') }}</p>
       <section v-if="ingredients.length > 0">
         <h2>Ingredients</h2>

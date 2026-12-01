@@ -8,7 +8,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.db.base import Base
-from app.models import KidFriendly, Recipe, Tag
+from app.models import Recipe, Tag
 
 pytestmark = pytest.mark.anyio
 
@@ -25,7 +25,7 @@ async def test_recipes_with_tags_are_stored_and_read_back(db_session):
                 effort=1,
                 time_minutes=30,
                 servings=4,
-                kid_friendly=KidFriendly.YES,
+                kids_favorite=9,
                 ingredients="1 kg tomatoes\n1 onion\n500 ml stock",
                 steps="Chop everything\nSimmer for 20 minutes\nBlend",
                 tags=[soup, quick, vegetarian],
@@ -36,7 +36,7 @@ async def test_recipes_with_tags_are_stored_and_read_back(db_session):
                 effort=3,
                 time_minutes=60,
                 servings=2,
-                kid_friendly=KidFriendly.WITH_ADJUSTMENTS,
+                kids_favorite=5,
                 ingredients="rice\ncurry paste",
                 steps="Cook rice\nFry paste",
                 tags=[vegetarian],
@@ -47,7 +47,7 @@ async def test_recipes_with_tags_are_stored_and_read_back(db_session):
                 effort=2,
                 time_minutes=20,
                 servings=1,
-                kid_friendly=KidFriendly.NO,
+                kids_favorite=0,
                 ingredients="liver",
                 steps="Fry",
                 tags=[quick, soup],
@@ -62,13 +62,13 @@ async def test_recipes_with_tags_are_stored_and_read_back(db_session):
     assert [r.name for r in recipes] == ["Tomato soup", "Spicy curry", "Liver"]
     first = recipes[0]
     assert (first.effort, first.time_minutes, first.servings) == (1, 30, 4)
-    assert first.kid_friendly is KidFriendly.YES
+    assert first.kids_favorite == 9
     assert first.ingredients.splitlines() == ["1 kg tomatoes", "1 onion", "500 ml stock"]
     assert first.steps.splitlines() == ["Chop everything", "Simmer for 20 minutes", "Blend"]
     assert {t.name for t in first.tags} == {"Soup", "Quick", "Vegetarian"}
-    assert recipes[1].kid_friendly is KidFriendly.WITH_ADJUSTMENTS
+    assert recipes[1].kids_favorite == 5
     assert {t.name for t in recipes[1].tags} == {"Vegetarian"}
-    assert recipes[2].kid_friendly is KidFriendly.NO
+    assert recipes[2].kids_favorite == 0
     assert {t.name for t in recipes[2].tags} == {"Quick", "Soup"}
 
 
@@ -91,7 +91,7 @@ async def test_recipe_with_only_required_fields(db_session):
     assert recipe.effort is None
     assert recipe.time_minutes is None
     assert recipe.servings is None
-    assert recipe.kid_friendly is None
+    assert recipe.kids_favorite is None
     assert recipe.ingredients is None
     assert recipe.steps is None
     assert recipe.tags == []
@@ -140,24 +140,31 @@ async def test_effort_out_of_range_is_rejected(db_session, effort):
         )
 
 
-async def test_defined_kid_friendly_values_are_accepted(db_session):
-    db_session.add_all(
-        [Recipe(nr=i, name=value.value, kid_friendly=value) for i, value in enumerate(KidFriendly)]
-    )
+async def test_kids_favorite_at_the_bounds_is_accepted(db_session):
+    db_session.add_all([Recipe(nr=i, name=f"Rating {i}", kids_favorite=i) for i in (0, 10)])
     await db_session.commit()
-
-    stored = (await db_session.execute(text("SELECT kid_friendly FROM recipes ORDER BY nr"))).scalars().all()
-    assert stored == ["yes", "with_adjustments", "no"]
     db_session.expunge_all()
-    recipes = (await db_session.scalars(select(Recipe).order_by(Recipe.nr))).all()
-    assert [r.kid_friendly for r in recipes] == list(KidFriendly)
+
+    ratings = (await db_session.scalars(select(Recipe.kids_favorite).order_by(Recipe.nr))).all()
+    assert ratings == [0, 10]
 
 
-async def test_undefined_kid_friendly_value_is_rejected(db_session):
+@pytest.mark.parametrize("rating", [-1, 11])
+async def test_kids_favorite_out_of_range_is_rejected(db_session, rating):
     with pytest.raises(IntegrityError):
         await db_session.execute(
-            text("INSERT INTO recipes (nr, name, kid_friendly) VALUES (1, 'Bad', 'maybe')")
+            text("INSERT INTO recipes (nr, name, kids_favorite) VALUES (1, 'Bad', :rating)"),
+            {"rating": rating},
         )
+
+
+async def test_unrated_recipe_reads_back_as_none_not_zero(db_session):
+    db_session.add(Recipe(nr=1, name="Unrated"))
+    await db_session.commit()
+    db_session.expunge_all()
+
+    recipe = await db_session.scalar(select(Recipe))
+    assert recipe.kids_favorite is None
 
 
 async def test_timestamps_are_set_on_creation(db_session):
