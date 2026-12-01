@@ -14,3 +14,4 @@
 - 2026-11-18 phase 3 review start (HEAD 8a64b4b): worker claude/opus
 - 2026-11-18 phase 3 review end (HEAD a2c09ab): claude/opus, succeeded; accepted: new round committed, only review.md changed; findings: 0 critical, 0 major, 1 minor (R1), 1 nit
 - 2026-12-01 gate 2: human approved R1 (fix) and asked to fix nit N1 too; no skip/defer; no second review round (only a MINOR fixed)
+- 2026-12-01 phase 4 fixes start (HEAD c73cc85): worker claude/sonnet
