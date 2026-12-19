@@ -7,13 +7,13 @@ Lets the user browse all recipes in an overview and open a single recipe in a de
 ## Requirements
 
 ### Requirement: Overview lists all recipes in API order
-The overview SHALL be the start page of the user interface. It SHALL show every recipe returned by the recipe list endpoint, in the returned order (sorted by `nr`), with its `nr`, `name`, `effort`, `time_minutes`, `kid_friendly`, and tags. Empty fields SHALL be hidden.
+The overview SHALL be the start page of the user interface. It SHALL show every recipe returned by the recipe list endpoint, in the returned order (sorted by `nr`), with its `nr`, `name`, `effort`, `time_minutes`, `kids_favorite`, and tags. Empty fields SHALL be hidden.
 
 #### Scenario: Overview shows recipes sorted by number
 - **GIVEN** the list endpoint returns recipes with `nr` 3, 7, and 12
 - **WHEN** the overview is opened
 - **THEN** it shows the three recipes in the order 3, 7, 12, each with its `nr` and `name`
-- **AND** it shows the effort, time, kid-friendliness, and tags of each recipe that has them
+- **AND** it shows the effort, time, kids' favorite rating, and tags of each recipe that has them
 
 ### Requirement: A click on a recipe opens its detail view
 Each recipe in the overview SHALL link to its detail view. The address of the detail view SHALL contain the recipe `id`, not its `nr`, so that it survives a later change of `nr`. Opening that address directly SHALL show the same detail view.
@@ -25,18 +25,18 @@ Each recipe in the overview SHALL link to its detail view. The address of the de
 - **AND** the address contains `5` as the recipe identifier
 
 ### Requirement: Detail view shows all filled fields
-The detail view SHALL show `nr`, `name`, `effort`, `time_minutes`, `servings`, `kid_friendly`, tags, ingredients, and steps of the recipe. Fields without a value SHALL be hidden, including their label.
+The detail view SHALL show `nr`, `name`, `effort`, `time_minutes`, `servings`, `kids_favorite`, tags, ingredients, and steps of the recipe. Fields without a value SHALL be hidden, including their label.
 
 #### Scenario: Detail with all fields
 - **GIVEN** the detail endpoint returns a recipe with all fields filled
 - **WHEN** its detail view is opened
-- **THEN** it shows the `nr`, `name`, effort, time, servings, kid-friendliness, tags, ingredients, and steps
+- **THEN** it shows the `nr`, `name`, effort, time, servings, kids' favorite rating, tags, ingredients, and steps
 
 #### Scenario: Detail with only the required fields
 - **GIVEN** the detail endpoint returns a recipe with only `nr` and `name`
 - **WHEN** its detail view is opened
 - **THEN** it shows the `nr` and `name`
-- **AND** it shows no label for effort, time, servings, kid-friendliness, tags, ingredients, or steps
+- **AND** it shows no label for effort, time, servings, kids' favorite, tags, ingredients, or steps
 
 #### Scenario: Unknown recipe
 - **GIVEN** the detail endpoint answers `404`
@@ -80,3 +80,26 @@ When a request to the backend fails because of a network error or a server error
 - **GIVEN** the request to the detail endpoint answers with status `500`
 - **WHEN** the detail view is opened
 - **THEN** it shows a hint that the backend is not reachable
+
+### Requirement: Kids' favorite is shown as a score out of 10
+The overview and the detail view SHALL show `kids_favorite` as `<n>/10` with the label "Kids' favorite", for example `Kids' favorite: 7/10`. A rating of 0 SHALL be shown as `0/10`. When `kids_favorite` is `null`, neither the label nor a value SHALL be shown.
+
+#### Scenario: Rated recipe in the overview
+- **GIVEN** the list endpoint returns a recipe with `kids_favorite` 7
+- **WHEN** the overview is opened
+- **THEN** the recipe shows `Kids' favorite: 7/10`
+
+#### Scenario: Rated recipe in the detail view
+- **GIVEN** the detail endpoint returns a recipe with `kids_favorite` 7
+- **WHEN** its detail view is opened
+- **THEN** it shows `Kids' favorite: 7/10`
+
+#### Scenario: Rating of 0
+- **GIVEN** the list and detail endpoints return a recipe with `kids_favorite` 0
+- **WHEN** the overview and its detail view are opened
+- **THEN** both show `Kids' favorite: 0/10`
+
+#### Scenario: Unrated recipe
+- **GIVEN** the list and detail endpoints return a recipe with `kids_favorite` `null`
+- **WHEN** the overview and its detail view are opened
+- **THEN** neither shows the label "Kids' favorite"

@@ -7,7 +7,7 @@ Defines how recipes, their tags, and the links between them are persisted, and w
 ## Requirements
 
 ### Requirement: Recipes are stored with the fields of the paper system
-The system SHALL persist recipes with the following fields: `nr` (integer), `name` (text), `effort` (integer), `time_minutes` (integer), `servings` (integer), `kid_friendly` (one of `yes`, `with_adjustments`, `no`), `ingredients` (free text, one line per ingredient), `steps` (free text, one line per step), `created_at` and `updated_at` (timestamps). Only `nr` and `name` SHALL be required; every other field SHALL be allowed to be empty, so that incomplete paper recipes can be captured.
+The system SHALL persist recipes with the following fields: `nr` (integer), `name` (text), `effort` (integer), `time_minutes` (integer), `servings` (integer), `kids_favorite` (integer rating from 0 to 10), `ingredients` (free text, one line per ingredient), `steps` (free text, one line per step), `created_at` and `updated_at` (timestamps). Only `nr` and `name` SHALL be required; every other field SHALL be allowed to be empty, so that incomplete paper recipes can be captured. The field `kid_friendly` SHALL no longer exist.
 
 #### Scenario: Several recipes with tags are stored and read back
 - **WHEN** at least three recipes are stored, each with all fields filled and one or more tags
@@ -45,17 +45,6 @@ The database SHALL reject an `effort` value outside the range 1 to 3, even when 
 
 #### Scenario: Effort out of range
 - **WHEN** a recipe with `effort` 0 or 4 is written directly to the database
-- **THEN** the database rejects it
-
-### Requirement: Kid-friendliness is limited to the defined values
-The database SHALL reject a `kid_friendly` value other than `yes`, `with_adjustments`, or `no`, even when the value is written directly to the database. An empty `kid_friendly` SHALL be allowed.
-
-#### Scenario: Defined value
-- **WHEN** recipes with `kid_friendly` `yes`, `with_adjustments`, and `no` are stored
-- **THEN** all of them are accepted and read back with the same value
-
-#### Scenario: Undefined value
-- **WHEN** a recipe with `kid_friendly` `maybe` is written directly to the database
 - **THEN** the database rejects it
 
 ### Requirement: Timestamps are maintained automatically
@@ -136,3 +125,35 @@ Deleting a recipe SHALL remove the links between that recipe and its tags, and t
 - **GIVEN** a recipe that carries the tags `"Soup"` and `"Quick"`
 - **WHEN** the tag `"Quick"` is deleted
 - **THEN** the recipe still exists and carries only the tag `"Soup"`
+
+### Requirement: Kids' favorite is limited to 0 to 10
+The database SHALL reject a `kids_favorite` value outside the range 0 to 10, even when the value is written directly to the database, bypassing the application's data model. An empty `kids_favorite` SHALL be allowed and means "not rated". 0 SHALL be a valid rating, distinct from empty.
+
+#### Scenario: Rating at the bounds
+- **WHEN** recipes with `kids_favorite` 0 and 10 are stored
+- **THEN** both are accepted and read back with the same value
+
+#### Scenario: Rating out of range
+- **WHEN** a recipe with `kids_favorite` -1 or 11 is written directly to the database
+- **THEN** the database rejects it
+
+#### Scenario: Not rated
+- **WHEN** a recipe is stored without `kids_favorite`
+- **THEN** it is accepted and `kids_favorite` reads back as empty, not as 0
+
+### Requirement: Upgrading replaces kid-friendliness with an empty rating
+Upgrading a database that stores `kid_friendly` SHALL replace that column with `kids_favorite`. Stored `kid_friendly` values SHALL NOT be converted: `kids_favorite` SHALL be empty for every existing recipe. All other recipe fields and all tag links SHALL be kept, and the range 0 to 10 SHALL be enforced after the upgrade.
+
+#### Scenario: Upgrade of a database with recipes
+- **GIVEN** a database at the previous schema revision with recipes whose `kid_friendly` is `yes`, `with_adjustments`, `no`, and empty, and a recipe that carries a tag
+- **WHEN** the migrations are run to the latest revision
+- **THEN** the `kid_friendly` column no longer exists
+- **AND** `kids_favorite` is empty for every recipe
+- **AND** all other fields and the tag link are unchanged
+- **AND** a `kids_favorite` of 11 written directly to the database is rejected
+
+#### Scenario: Upgrade on the Raspberry Pi
+- **GIVEN** the deployed database on the Raspberry Pi at the previous schema revision
+- **WHEN** the new version is started
+- **THEN** an `app.db.bak-*` backup exists and the application starts
+- **AND** this is verified manually as part of the deployment check

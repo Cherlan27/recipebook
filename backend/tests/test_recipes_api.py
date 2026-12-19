@@ -1,6 +1,6 @@
 import pytest
 
-from app.models import KidFriendly, Recipe, Tag
+from app.models import Recipe, Tag
 
 pytestmark = pytest.mark.anyio
 
@@ -32,7 +32,7 @@ async def test_list_entries_carry_the_overview_fields(client, db_session):
             effort=2,
             time_minutes=25,
             servings=4,
-            kid_friendly=KidFriendly.WITH_ADJUSTMENTS,
+            kids_favorite=7,
             ingredients="200 g Pasta",
             steps="Boil",
             tags=[Tag(name="Quick"), Tag(name="Pasta")],
@@ -48,9 +48,18 @@ async def test_list_entries_carry_the_overview_fields(client, db_session):
         "name": "Pasta",
         "effort": 2,
         "time_minutes": 25,
-        "kid_friendly": "with_adjustments",
+        "kids_favorite": 7,
         "tags": ["Pasta", "Quick"],
     }
+
+
+async def test_list_entry_with_rating_zero_is_not_null(client, db_session):
+    db_session.add(Recipe(nr=1, name="Liver", kids_favorite=0))
+    await db_session.commit()
+
+    [entry] = client.get("/api/recipes").json()
+
+    assert entry["kids_favorite"] == 0
 
 
 async def test_list_entry_of_recipe_with_only_required_fields(client, db_session):
@@ -61,7 +70,7 @@ async def test_list_entry_of_recipe_with_only_required_fields(client, db_session
 
     assert entry["effort"] is None
     assert entry["time_minutes"] is None
-    assert entry["kid_friendly"] is None
+    assert entry["kids_favorite"] is None
     assert entry["tags"] == []
 
 
@@ -72,7 +81,7 @@ async def test_detail_with_all_fields(client, db_session):
         effort=2,
         time_minutes=25,
         servings=4,
-        kid_friendly=KidFriendly.YES,
+        kids_favorite=8,
         ingredients="200 g Pasta\n1 Onion",
         steps="Boil water\nCook pasta",
         tags=[Tag(name="Quick"), Tag(name="Pasta")],
@@ -90,7 +99,8 @@ async def test_detail_with_all_fields(client, db_session):
     assert body["effort"] == 2
     assert body["time_minutes"] == 25
     assert body["servings"] == 4
-    assert body["kid_friendly"] == "yes"
+    assert body["kids_favorite"] == 8
+    assert "kid_friendly" not in body
     assert body["ingredients"] == "200 g Pasta\n1 Onion"
     assert body["steps"] == "Boil water\nCook pasta"
     assert body["tags"] == ["Pasta", "Quick"]

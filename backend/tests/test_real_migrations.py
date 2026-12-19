@@ -1,6 +1,8 @@
 import sqlite3
 from pathlib import Path
 
+import pytest
+from alembic import command
 from alembic.script import ScriptDirectory
 
 from app.db.migrate import DEFAULT_SCRIPT_LOCATION, build_config, current_revision, run_migrations
@@ -48,3 +50,31 @@ def test_unversioned_database_with_data_is_upgraded_and_backed_up(tmp_path):
     assert dump(database_path, "SELECT name FROM sqlite_master WHERE name = 'recipes'") == [("recipes",)]
     backup = tmp_path / "app.db.bak-base"
     assert dump(backup, "SELECT * FROM legacy") == legacy_rows
+
+
+def test_upgrade_replaces_kid_friendly_with_empty_kids_favorite(tmp_path):
+    database_path = tmp_path / "app.db"
+    command.upgrade(build_config(database_path, DEFAULT_SCRIPT_LOCATION), "aee96801fd95")
+    with sqlite3.connect(database_path) as connection:
+        connection.executemany(
+            "INSERT INTO recipes (nr, name, effort, time_minutes, servings, kid_friendly, ingredients, steps)"
+            " VALUES (?, ?, 2, 30, 4, ?, 'water', 'boil')",
+            [(1, "Soup", "yes"), (2, "Curry", "with_adjustments"), (3, "Liver", "no"), (4, "Plain", None)],
+        )
+        connection.execute("INSERT INTO tags (name, name_key) VALUES ('Quick', 'quick')")
+        connection.execute("INSERT INTO recipe_tags (recipe_id, tag_id) VALUES (1, 1)")
+    other_fields = "SELECT id, nr, name, effort, time_minutes, servings, ingredients, steps, created_at, updated_at"
+    before = dump(database_path, f"{other_fields} FROM recipes ORDER BY nr")
+
+    run_migrations(database_path)
+
+    assert current_revision(database_path) == real_head()
+    columns = [row[1] for row in dump(database_path, "PRAGMA table_info(recipes)")]
+    assert "kid_friendly" not in columns
+    assert dump(database_path, "SELECT kids_favorite FROM recipes ORDER BY nr") == [(None,)] * 4
+    assert dump(database_path, f"{other_fields} FROM recipes ORDER BY nr") == before
+    assert dump(database_path, "SELECT * FROM recipe_tags") == [(1, 1)]
+    assert (tmp_path / "app.db.bak-aee96801fd95").exists()
+    for column, value in (("kids_favorite", 11), ("effort", 4)):
+        with sqlite3.connect(database_path) as connection, pytest.raises(sqlite3.IntegrityError):
+            connection.execute(f"INSERT INTO recipes (nr, name, {column}) VALUES (9, 'Bad', {value})")
