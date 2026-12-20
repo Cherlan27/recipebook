@@ -1,6 +1,6 @@
 # .claude/workflow.yaml: the contract between this project and the agent-workflow plugin.
 # The plugin skills read this file. Everything project-specific lives here.
-version: 1
+version: 2
 
 # Command that must pass at the end of apply and fixes (run twice in a row).
 check: make check
@@ -9,49 +9,34 @@ check: make check
 setup: "uv sync --directory backend && npm ci --prefix frontend && trail build"
 
 base_branch: main
-branch_pattern: "issue-<n>-<short-name>"   # a "<user>/" prefix added by Orca is accepted
+branch_pattern: "issue-<n>-<short-name>"
 
-# Agent and model per phase (cloud flow). `apply_local` is the Small-track local apply.
-models:
-  propose: { agent: claude, model: opus }
-  apply:   { agent: claude, model: sonnet }
-  apply_local: { agent: opencode, model: "ollama/qwen3.8:27b" }
-  review:  { agent: claude, model: opus }
-  fix:     { agent: claude, model: sonnet }
-  ship:    { agent: claude, model: sonnet }
+# Where the coordinator creates one worktree per issue (outside the main checkout).
+worktree_root: "../recipebook-worktrees"
 
-# Local (self-hosted) flow: run via `/agent-workflow:orchestrate-issue <n> --local`
-# when the cloud models (claude/codex) are at their token limit. Every phase --
-# including the review -- runs on the local model, so keep artifacts short and do
-# one review round; the human Gate 2 is the safety net. The Ollama backend must be up.
-local:
-  enabled: true
-  agent: opencode
-  model: "ollama/qwen3.8:27b"
-  context_window: 40000          # VRAM-honest working value, not the 126k max
-  max_track: full                # up to which track the local flow may run: trivial | small | full
-  backend_check: "curl -sf http://localhost:11434/api/tags >/dev/null"
+# How to start each agent in a herdr terminal. {model} is the model of the
+# profile; {plugin} is the plugin's base directory.
+agents:
+  claude: "claude --model {model}"
+  # pi needs the extension so that `hc wait` sees when its turn ends.
+  pi: "pi --provider llama-cpp --model {model} -e {plugin}/extensions/pi-hc-status.ts"
+
+# Agent/model per worker phase. Pick one with `--profile <name>`.
+# `check` (optional) must exit 0 before the run, e.g. that the local model is up.
+profiles:
+  cloud: { apply: claude/sonnet, review: claude/opus, fix: claude/sonnet }
+  local: { apply: pi/qwen4, review: pi/qwen4, fix: pi/qwen4, check: "curl -sf http://localhost:8080/v1/models >/dev/null" }
+  mixed: { apply: pi/qwen4, review: claude/opus, fix: pi/qwen4, check: "curl -sf http://localhost:8080/v1/models >/dev/null" }
+default_profile: cloud
 
 # Optional code map, so a cold worker finds code without reading whole files:
 # none | trail (Trail Code CLI). `setup` builds the map in .trail/cache/.
 code_map: trail
 
-# Stop rule for cloud workers: after this many minutes in one phase the
-# coordinator checks the worker and asks the human if it is stuck.
+# After this many minutes in one phase the coordinator reads the worker's
+# terminal and asks the human if it is stuck.
 limits:
   phase_minutes: 30
-
-# Tracks: the coordinator proposes one before phase 1 and the human confirms it.
-# In doubt, take the higher track. `full` is the default when none of these match.
-tracks:
-  small:
-    max_tasks: 5
-    one_side_only: true          # backend or frontend, not both
-    forbid: [adr, new_dependency, migration]
-  trivial:
-    max_files: 2
-    allowed_paths: ["docs/", "*.md", ".github/", "openspec/config.yaml"]
-    forbidden_paths: ["backend/app", "frontend/src"]
 
 # Deployment: the human approves the merge and the Pi deploy at Gate 3.
 deploy:

@@ -2,19 +2,15 @@
 
 ## Workflow
 
-This repo runs on the **agent-workflow** plugin (OpenSpec + Orca coordination).
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full contract and
-[`.claude/workflow.yaml`](.claude/workflow.yaml) for the per-track rules, models,
-and the local (`--local`) flow.
+This repo runs the **agent-workflow** issue workflow. Load the real rules from the
+files below, not from this section (it is only a pointer).
 
-Use the plugin's slash commands for the orchestration workflow:
-
-- Orchestrate an issue end-to-end: `/agent-workflow:orchestrate-issue <issue>` —
-  add `--local` to run the whole flow (review included) on the local model when
-  the cloud models are at their token limit.
-- Review a change against `main`: `/agent-workflow:review-change`.
-- Record a workflow retrospective: `/agent-workflow:adjust-workflow <issue>`
+- **Rules:** [`CONTRIBUTING.md`](CONTRIBUTING.md) and the project contract
+  [`.claude/workflow.yaml`](.claude/workflow.yaml). Read both before phase work.
+- **Worker role:** do only the phase your session was started for, keep artifacts
+  short, report in at most 5 lines, and end with exactly one line `DONE: <evidence>`,
+  `BLOCKED: <blocker>` or `QUESTION: <question>`.
+- **Coordinator role:** follow the plugin's `orchestrate-issue` skill exactly.
+  You do not write code yourself.
+- After a shipped issue, run the `adjust-workflow` retro
   (writes to [`docs/workflow-retros.md`](docs/workflow-retros.md)).
-
-The OpenSpec phases still use the repo's own commands: `/opsx:propose`,
-`/opsx:apply`, `/opsx:archive` (see `.claude/commands/opsx/`).
