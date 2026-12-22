@@ -1,4 +1,5 @@
 import pytest
+from sqlalchemy import select
 
 from app.models import Recipe, Tag
 
@@ -162,3 +163,16 @@ async def test_create_recipe_with_only_required_fields(client):
     assert body["ingredients"] is None
     assert body["steps"] is None
     assert body["tags"] == []
+async def test_create_reuses_existing_tag_ignoring_case(client, db_session):
+    db_session.add(Recipe(nr=1, name="Old", tags=[Tag(name="Quick")]))
+    await db_session.commit()
+
+    response = client.post(
+        "/api/recipes", json={"nr": 2, "name": "New", "tags": ["quick", " Oven ", "", "OVEN"]}
+    )
+
+    assert response.status_code == 201
+    assert response.json()["tags"] == ["Oven", "Quick"]
+    tags = (await db_session.scalars(select(Tag))).all()
+    assert sorted(tag.name for tag in tags) == ["Oven", "Quick"]
+

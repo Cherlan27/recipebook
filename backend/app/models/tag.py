@@ -10,6 +10,18 @@ if TYPE_CHECKING:
     from app.models.recipe import Recipe
 
 
+def normalize_tag_name(value: str) -> tuple[str, str]:
+    """Normalized display name and its case-folded unique key.
+
+    NFC first: macOS input and copy-paste produce decomposed umlauts that look identical.
+    casefold() deliberately maps "sharp s" to "ss", so "Masse" and the "ss" spelling match.
+    """
+    name = unicodedata.normalize("NFC", value).strip()
+    if not name:
+        raise ValueError("Tag name must not be empty")
+    return name, name.casefold()
+
+
 class Tag(Base):
     __tablename__ = "tags"
     __table_args__ = (CheckConstraint("name_key <> ''", name="name_key_not_empty"),)
@@ -28,9 +40,6 @@ class Tag(Base):
 
     @validates("name")
     def _normalize_name(self, _key: str, value: str) -> str:
-        # NFC first: macOS input and copy-paste produce decomposed umlauts that look identical.
-        name = unicodedata.normalize("NFC", value).strip()
-        if not name:
-            raise ValueError("Tag name must not be empty")
-        self.name_key = name.casefold()
+        name, key = normalize_tag_name(value)
+        self.name_key = key
         return name

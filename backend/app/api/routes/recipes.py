@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.models import Recipe, Tag
+from app.models.tag import normalize_tag_name
 from app.schemas import RecipeDetail, RecipeListItem, RecipeWrite
 
 router = APIRouter(prefix="/api/recipes")
@@ -22,6 +23,24 @@ async def get_recipe(recipe_id: int, db: AsyncSession = Depends(get_db)) -> Reci
     return recipe
 
 
+async def _resolve_tags(db: AsyncSession, names: list[str]) -> list[Tag]:
+    """Map tag names to stored tags: reuse by case-folded name, create what is new."""
+    resolved: dict[str, Tag] = {}
+    for name in names:
+        if not name.strip():
+            continue
+        tag_name, key = normalize_tag_name(name)
+        if key in resolved:
+            continue
+        tag = await db.scalar(select(Tag).where(Tag.name_key == key))
+        if tag is None:
+            tag = Tag(name=tag_name)
+            db.add(tag)
+            await db.flush()
+        resolved[key] = tag
+    return list(resolved.values())
+
+
 @router.post("", response_model=RecipeDetail, status_code=status.HTTP_201_CREATED)
 async def create_recipe(body: RecipeWrite, db: AsyncSession = Depends(get_db)) -> Recipe:
     recipe = Recipe(
@@ -33,7 +52,7 @@ async def create_recipe(body: RecipeWrite, db: AsyncSession = Depends(get_db)) -
         kids_favorite=body.kids_favorite,
         ingredients=body.ingredients,
         steps=body.steps,
-        tags=[Tag(name=name) for name in body.tags],
+        tags=await _resolve_tags(db, body.tags),
     )
     db.add(recipe)
     await db.commit()
