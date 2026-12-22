@@ -19,7 +19,7 @@ worktree_root: "../recipebook-worktrees"
 agents:
   claude: "claude --model {model}"
   # pi needs the extension so that `hc wait` sees when its turn ends.
-  pi: "pi --provider llama-cpp --model {model} -e {plugin}/extensions/pi-hc-status.ts"
+  pi: "pi --provider llama-cpp --model {model} --thinking high -e {plugin}/extensions/pi-hc-status.ts"
 
 # Agent/model per worker phase. Pick one with `--profile <name>`.
 # `check` (optional) must exit 0 before the run, e.g. that the local model is up.
