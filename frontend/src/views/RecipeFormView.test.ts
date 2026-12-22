@@ -249,6 +249,56 @@ describe('RecipeFormView, create mode', () => {
   })
 })
 
+describe('RecipeFormView, API field errors', () => {
+  it('shows a 422 message under servings, marks the field and keeps the input', async () => {
+    stubApi({
+      'GET /api/recipes': response(200, [listItem(1)]),
+      'POST /api/recipes': response(422, {
+        detail: [{ loc: ['body', 'servings'], msg: 'Servings must be 0 or more.' }],
+      }),
+    })
+
+    const { wrapper } = await mountForm('/recipes/new')
+    await wrapper.find('#name').setValue('Lentil soup')
+    await wrapper.find('#servings').setValue('-1')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.find('#servings-error').text()).toContain('Servings must be 0 or more.')
+    expect(wrapper.find('#servings').attributes('aria-invalid')).toBe('true')
+    expect(wrapper.find('#servings').element.closest('.field')!.className).toContain('has-error')
+    expect(wrapper.find('.alert a[href="#servings"]').text()).toBe('Serves')
+    expect((wrapper.find('#servings').element as HTMLInputElement).value).toBe('-1')
+    expect((wrapper.find('#name').element as HTMLInputElement).value).toBe('Lentil soup')
+  })
+
+  it('shows 422 messages under kids, effort and tags, each with aria-invalid', async () => {
+    stubApi({
+      'GET /api/recipes': response(200, [listItem(1)]),
+      'POST /api/recipes': response(422, {
+        detail: [
+          { loc: ['body', 'kids_favorite'], msg: "Kids' favorite must be 0 or more." },
+          { loc: ['body', 'effort'], msg: 'Effort must be 1 or more.' },
+          { loc: ['body', 'tags'], msg: 'Tags must be a list of strings.' },
+        ],
+      }),
+    })
+
+    const { wrapper } = await mountForm('/recipes/new')
+    await wrapper.find('#name').setValue('Lentil soup')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.find('#kids-error').text()).toContain("Kids' favorite must be 0 or more.")
+    expect(wrapper.find('#kids').attributes('aria-invalid')).toBe('true')
+    expect(wrapper.find('#effort-error').text()).toContain('Effort must be 1 or more.')
+    expect(wrapper.find('.effort-select').attributes('aria-invalid')).toBe('true')
+    expect(wrapper.find('#tags-error').text()).toContain('Tags must be a list of strings.')
+    expect(wrapper.find('#tags').attributes('aria-invalid')).toBe('true')
+    expect((wrapper.find('#name').element as HTMLInputElement).value).toBe('Lentil soup')
+  })
+})
+
 describe('RecipeFormView, number conflict', () => {
   it('reloads the list and retries once on 409, then opens the detail view without an error', async () => {
     let listCall = 0

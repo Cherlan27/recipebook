@@ -18,6 +18,7 @@ import {
   type RecipeDetail,
   type RecipeListItem,
 } from '../api/recipes'
+import FieldError from '../components/FieldError.vue'
 import {
   countLines,
   emptyForm,
@@ -85,6 +86,13 @@ const effortOptions = [
   { label: 'Medium', value: 2 },
   { label: 'Elaborate', value: 3 },
 ]
+
+// The pt passthrough puts aria-invalid on the InputNumber input itself (review R1).
+const kidsPt = computed(() =>
+  fieldErrors.value.kids === undefined
+    ? {}
+    : { pcInputText: { root: { 'aria-invalid': 'true' } } },
+)
 
 function numberOrNull(text: string): number | null {
   const trimmed = text.trim()
@@ -367,13 +375,12 @@ function focusField(field: string) {
               :aria-invalid="fieldErrors.name ? 'true' : undefined"
               :aria-describedby="fieldErrors.name ? 'name-error' : undefined"
             />
-            <p v-if="fieldErrors.name" class="field-error" id="name-error">
-              <span>{{ fieldErrors.name }}</span>
-            </p>
+            <FieldError id="name-error" :message="fieldErrors.name" />
           </div>
-          <div class="field">
+          <div class="field" :class="{ 'has-error': fieldErrors.tags }">
             <label for="tags">Tags</label>
             <AutoComplete
+              :invalid="fieldErrors.tags !== undefined"
               v-model="selectedTags"
               inputId="tags"
               :suggestions="tagSuggestions"
@@ -421,6 +428,7 @@ function focusField(field: string) {
               >Type to see existing tags. Enter or comma adds the highlighted tag; "Add new tag
               …" creates the typed text.</span
             >
+            <FieldError id="tags-error" :message="fieldErrors.tags" />
           </div>
         </section>
         <section class="form-card wide" aria-labelledby="sec-details">
@@ -442,11 +450,9 @@ function focusField(field: string) {
                 />
                 <span>min</span>
               </div>
-              <p v-if="fieldErrors.time" class="field-error" id="time-error">
-                <span>{{ fieldErrors.time }}</span>
-              </p>
+              <FieldError id="time-error" :message="fieldErrors.time" />
             </div>
-            <div class="field">
+            <div class="field" :class="{ 'has-error': fieldErrors.servings }">
               <label for="servings">Serves</label>
               <div class="suffix">
                 <input
@@ -454,18 +460,22 @@ function focusField(field: string) {
                   id="servings"
                   inputmode="numeric"
                   :value="form.servings ?? ''"
+                  :aria-invalid="fieldErrors.servings ? 'true' : undefined"
+                  :aria-describedby="fieldErrors.servings ? 'servings-error' : undefined"
                   @input="
                     form.servings = numberOrNull(($event.target as HTMLInputElement).value)
                   "
                 />
                 <span>people</span>
               </div>
+              <FieldError id="servings-error" :message="fieldErrors.servings" />
             </div>
-            <div class="field">
+            <div class="field" :class="{ 'has-error': fieldErrors.kids }">
               <label for="kids" id="kids-label">Kids' favorite</label>
               <div class="stepper">
                 <InputNumber
                   v-model="form.kids_favorite"
+                  :pt="kidsPt"
                   inputId="kids"
                   :min="0"
                   :max="10"
@@ -499,9 +509,10 @@ function focusField(field: string) {
                 <span class="of">/ 10</span>
               </div>
               <span class="hint" id="kids-hint">0 = not liked, 10 = favorite</span>
+              <FieldError id="kids-error" :message="fieldErrors.kids" />
             </div>
           </div>
-          <div class="field">
+          <div class="field" :class="{ 'has-error': fieldErrors.effort }">
             <span class="label" id="effort-label">Effort</span>
             <SelectButton
               v-model="form.effort"
@@ -509,9 +520,12 @@ function focusField(field: string) {
               optionLabel="label"
               optionValue="value"
               :allowEmpty="false"
+              :invalid="fieldErrors.effort !== undefined"
+              :aria-invalid="fieldErrors.effort ? 'true' : undefined"
               aria-labelledby="effort-label"
               class="effort-select"
             />
+            <FieldError id="effort-error" :message="fieldErrors.effort" />
           </div>
         </section>
         <section class="form-card" aria-labelledby="sec-ingredients">

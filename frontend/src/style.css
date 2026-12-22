@@ -789,7 +789,8 @@ h2 {
 }
 
 /* Errors */
-.field.has-error .input {
+.field.has-error .input,
+.field.has-error .tag-input {
   border-color: var(--danger);
   border-width: 2px;
 }
