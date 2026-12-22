@@ -40,6 +40,6 @@ Every task is test first: write the failing Vitest test, then the minimal code, 
 
 ## 8. Verification
 
-- [ ] 8.1 Run `make check` twice in a row; both pass.
+- [x] 8.1 Run `make check` twice in a row; both pass.
 
 Note (human step before merge, not a worker task): scenario "Manual acceptance of the form against the mockups" at 390, 768 and 1280 px with dev data; after merge, the Raspberry Pi check from the Definition of Done of #25.
