@@ -42,7 +42,7 @@ review" section of the README (U1, U7, U8).
 - Problem: A range needs two bounds, but the README URL example shows a single `time=60` and neither README nor mockup says how "From 90 min" (upper stop "120+", no upper limit) is encoded in the URL and in the query parameters; the proposal has to guess.
 - Suggestion: Define the encoding in the README now, e.g. `time=90-120` with the upper bound left empty when unbounded (`time=90-`), and fix the example accordingly.
 - Decision: adopt
-- Outcome: done – The README defines `field=lower-upper` for URL and query (empty upper bound for "120+", full range sends no parameter) and the example reads `time=15-60`.
+- Outcome: done – The README defines `field=lower-upper` for URL and query (empty upper bound for "120+", full range sends no parameter) and the example reads `time=15-60` (corrected by the coordinator: effort uses the stored values 1–3, `effort=1-2`).
 
 #### U6 · MINOR · Which thumb moves when both sit on the same stop is undefined
 - Source: README "the thumbs cannot pass each other" and the value text "Medium only"; Cook at the stove with one thumb busy

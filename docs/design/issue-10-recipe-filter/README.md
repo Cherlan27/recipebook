@@ -72,8 +72,8 @@ These files are a reference for the implementation, not app code.
   (for example `#/?q=soup&tags=main&time=15-60`). Going to a recipe and back, a
   reload, or a bookmark restores them.
   - A range is sent and stored as `field=lower-upper` with the stop values
-    (minutes for time, 0 = Easy / 1 = Medium / 2 = Elaborate for effort,
-    0–10 for kids' favorite), for example `time=15-60`, `effort=0-1`,
+    (minutes for time, the stored effort 1 = Easy / 2 = Medium / 3 = Elaborate,
+    0–10 for kids' favorite), for example `time=15-60`, `effort=1-2`,
     `kids=5-10`. The upper bound stays empty when the range has no upper
     limit, that is the top stop "120+" for time (`time=90-`). The full
     range sends no range parameter at all.
