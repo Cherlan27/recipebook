@@ -19,6 +19,8 @@
 .active-filters .chip { background: var(--surface); }
 .link-btn { min-height: 44px; padding: 0 8px; border: 0; background: transparent; font: 600 14px var(--font); color: var(--primary-hover); cursor: pointer; text-decoration: underline; }
 .result-count { margin: 0 0 12px; font-size: 14px; color: var(--muted-dark); }
+/* U2: loading state – the list stays dimmed while a request is in flight */
+.cards.busy { opacity: 0.5; pointer-events: none; }
 
 /* Filter panel (PrimeVue Drawer): bottom sheet on the phone, right side from 640 px */
 .drawer { position: fixed; z-index: 21; left: 0; right: 0; bottom: 0; max-height: 88vh; display: flex; flex-direction: column; background: var(--surface); border-radius: 16px 16px 0 0; box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.25); }
@@ -40,6 +42,8 @@
 .opt:hover { border-color: var(--primary); }
 .opt[aria-pressed="true"], .opt[aria-checked="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
 .opt .uses { font-weight: 400; font-size: 13px; opacity: 0.8; }
+/* U3: the count on a selected chip is pure white for AA contrast */
+.opt[aria-pressed="true"] .uses, .opt[aria-checked="true"] .uses { opacity: 1; }
 
 /* Annotation bars (not app UI), as in #18 states.html */
 .state-note { max-width: 1120px; margin: 0 auto; padding: 24px 16px 8px; font: 700 13px var(--font); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted-dark); }

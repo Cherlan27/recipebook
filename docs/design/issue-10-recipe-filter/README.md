@@ -15,7 +15,7 @@ These files are a reference for the implementation, not app code.
 | `overview.html` | Search field, "Filters" button with the number of active filters, active filters as removable chips, "3 of 7 recipes" |
 | `filters.html` | The filter panel: bottom sheet on the phone, right side panel from 640 px |
 | `filters-tags.html` | The panel while finding a tag that is not among the most used |
-| `states.html` | 1: no search, no filter · 2: search "soup" · 3: no recipe matches |
+| `states.html` | 1: no search, no filter · 2: search "soup" · 3: no recipe matches · 4: request in flight (list dimmed, count "Searching …") |
 
 ## Decisions from refinement
 
@@ -38,7 +38,11 @@ These files are a reference for the implementation, not app code.
     "Any time" / "Any effort" / "Any rating" for the full range.
   - Each thumb is its own slider for keyboard and screen readers ("Time,
     from" / "Time, to"); arrow keys move one stop; the thumbs cannot pass
-    each other. Thumbs are 28 px with a 44 px hit area.
+    each other. Thumbs are 28 px with a 44 px hit area; the implementation
+    keeps the 44 px hit area on the thumbs at phone width.
+  - When both thumbs rest on the same stop, a drag toward lower values
+    moves the "from" thumb and a drag toward higher values moves the "to"
+    thumb; a frontend test covers this rule.
   - Active filter chips read "15–60 min", "Easy – Medium", "Kids 5–10".
   - The backend gets a lower and an upper bound per field; the full range
     sends neither.
@@ -49,7 +53,9 @@ These files are a reference for the implementation, not app code.
     tag input in #25, PrimeVue `AutoComplete` with `multiple`). It suggests
     only tags outside "Most used"; chosen ones appear as chips in the field.
     In the panel the suggestions push the content down instead of floating,
-    so they never hide behind the panel's edge.
+    so they never hide behind the panel's edge. A chosen rare tag stays a
+    removable chip in the "Other tags" field and also appears as a removable
+    chip in the overview chip row; it never joins "Most used".
   - Several tags can be chosen; a recipe must have **all** chosen tags.
 - **Empty values:** as soon as a range is narrowed, recipes without a value
   for that field are left out (for example a recipe without time when the
@@ -59,10 +65,18 @@ These files are a reference for the implementation, not app code.
   "7 recipes" otherwise. It is a live region, so screen readers hear changes.
 - **Panel behavior:** a change in the panel applies at once; the list behind
   it updates and the main button says "Show 3 recipes". The button, "×",
-  Escape and a tap on the backdrop close the panel.
+  Escape and a tap on the backdrop close the panel. The button only closes
+  the panel; it never gates the results, the count in its label only reflects
+  the current list.
 - **State is kept in the address:** search and filters are part of the URL
-  (for example `#/?q=soup&tags=main&time=60`). Going to a recipe and back, a
+  (for example `#/?q=soup&tags=main&time=15-60`). Going to a recipe and back, a
   reload, or a bookmark restores them.
+  - A range is sent and stored as `field=lower-upper` with the stop values
+    (minutes for time, 0 = Easy / 1 = Medium / 2 = Elaborate for effort,
+    0–10 for kids' favorite), for example `time=15-60`, `effort=0-1`,
+    `kids=5-10`. The upper bound stays empty when the range has no upper
+    limit, that is the top stop "120+" for time (`time=90-`). The full
+    range sends no range parameter at all.
 - **No match:** "No recipes match" with "Clear search and filters".
 - **Kept from #18 and #25:** cards, "New recipe", the empty-database and
   backend-unreachable hints.
