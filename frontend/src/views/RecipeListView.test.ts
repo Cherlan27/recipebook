@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { mountWithPrimeVue } from '../test/mountWithPrimeVue'
 import RecipeListView from './RecipeListView.vue'
 import { routes } from '../router'
 
@@ -21,7 +22,7 @@ async function mountOverview() {
   const router = createRouter({ history: createMemoryHistory(), routes })
   await router.push('/')
   await router.isReady()
-  const wrapper = mount(RecipeListView, { global: { plugins: [router] } })
+  const wrapper = mountWithPrimeVue(RecipeListView, { global: { plugins: [router] } })
   await flushPromises()
   return { wrapper, router }
 }

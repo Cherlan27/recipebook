@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { mountWithPrimeVue } from './test/mountWithPrimeVue'
 import App from './App.vue'
 import { routes } from './router'
 
@@ -15,7 +16,7 @@ describe('App', () => {
     await router.push('/')
     await router.isReady()
 
-    const wrapper = mount(App, { global: { plugins: [router] } })
+    const wrapper = mountWithPrimeVue(App, { global: { plugins: [router] } })
     await flushPromises()
 
     expect(wrapper.html()).not.toBe('')

@@ -1,77 +1,56 @@
+/* Design tokens and base styles shared by all views (design D4, ADR-11).
+   Colors and radii come from the approved mockups
+   (docs/design/issue-18-recipe-styling/mockup.css); #9 and #10 reuse them. */
+
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
+  --primary: #c2410c;        /* orange-700: white text on it has 5.2:1 */
+  --primary-hover: #9a3412;  /* orange-800 */
+  --primary-soft: #ffedd5;   /* orange-100: number badges */
+  --primary-tint: #fff7ed;   /* orange-50: tag background */
+  --primary-border: #fed7aa; /* orange-200: tag border */
+  --ground: #faf7f2;         /* page background, stat tiles */
+  --surface: #ffffff;
+  --line: #ede5da;
+  --text: #334155;           /* slate-700 */
+  --heading: #0f172a;        /* slate-900 */
+  --muted: #64748b;          /* slate-500: only on --surface (white) */
+  --muted-on-ground: #475569; /* slate-600: muted text on --ground (7.1:1) */
+  --radius-card: 14px;
+  --radius-tile: 8px;
+  --radius-badge: 10px;
+  --font: Inter, system-ui, sans-serif;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
+  font-family: var(--font);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  color-scheme: light;
+  color: var(--text);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-  }
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: var(--font);
+}
+
+a {
+  color: var(--primary);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--primary-hover);
 }
 
 h1,
 h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-}
-
-h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
-}
-h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
-}
-p {
   margin: 0;
-}
-
-#app {
-  width: 1126px;
-  max-width: 100%;
-  margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
+  color: var(--heading);
+  font-weight: 700;
 }
