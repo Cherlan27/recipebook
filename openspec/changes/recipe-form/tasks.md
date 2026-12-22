@@ -24,10 +24,10 @@ Every task is test first: write the failing Vitest test, then the minimal code, 
 ## 5. Entry points, dialogs and toasts
 
 - [x] 5.1 Register `ToastService` and `ConfirmationService` in `main.ts` and in `test/mountWithPrimeVue.ts`; put `<Toast>` and `<ConfirmDialog>` in `App.vue` (design D6).
-- [ ] 5.2 Scenario "New recipe from the overview": the button in the overview title row and in the empty-database hint.
-- [ ] 5.3 Scenario "Edit from the detail view" and the "Delete" button in the detail view.
-- [ ] 5.4 Scenarios "Delete confirmed", "Delete cancelled", "Toast after delete": confirmation with the recipe name, focus on "Keep recipe".
-- [ ] 5.5 Toast "Recipe saved." after create and edit (part of requirement "Saves and deletes are confirmed by a toast").
+- [x] 5.2 Scenario "New recipe from the overview": the button in the overview title row and in the empty-database hint.
+- [x] 5.3 Scenario "Edit from the detail view" and the "Delete" button in the detail view.
+- [x] 5.4 Scenarios "Delete confirmed", "Delete cancelled", "Toast after delete": confirmation with the recipe name, focus on "Keep recipe".
+- [x] 5.5 Toast "Recipe saved." after create and edit (part of requirement "Saves and deletes are confirmed by a toast").
 - [x] 5.6 Scenarios "Cancel with changes" and "Cancel without changes": `onBeforeRouteLeave` with the confirm service and a `beforeunload` handler while dirty (design D7).
 
 ## 6. Layout

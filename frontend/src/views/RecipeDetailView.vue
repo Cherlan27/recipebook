@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { useConfirm } from 'primevue/useconfirm'
+import { useToast } from 'primevue/usetoast'
 import Tab from 'primevue/tab'
 import TabList from 'primevue/tablist'
 import TabPanel from 'primevue/tabpanel'
@@ -10,12 +12,17 @@ import Tag from 'primevue/tag'
 import {
   BackendUnavailableError,
   NotFoundError,
+  deleteRecipe,
   fetchRecipe,
   type RecipeDetail,
 } from '../api/recipes'
 import { effortWord, tileValue } from '../display'
 import { toLines } from '../toLines'
 import { useMinWidth } from '../useMinWidth'
+
+const confirm = useConfirm()
+const toast = useToast()
+const router = useRouter()
 
 const recipe = ref<RecipeDetail | null>(null)
 const ingredients = computed(() => toLines(recipe.value?.ingredients ?? null))
@@ -31,6 +38,25 @@ const useTabs = computed(
 const activePart = ref(0)
 
 const id = Number(useRoute().params.id)
+
+/** Delete asks first; the safe choice "Keep recipe" has the focus (design D6). */
+function askDelete() {
+  const target = recipe.value
+  if (target === null) return
+  confirm.require({
+    header: 'Delete this recipe?',
+    message: `“${target.name}” (no. ${target.nr}) will be deleted for good. This cannot be undone.`,
+    rejectLabel: 'Keep recipe',
+    acceptLabel: 'Delete recipe',
+    defaultFocus: 'reject',
+    reject: () => undefined,
+    accept: async () => {
+      await deleteRecipe(id)
+      toast.add({ severity: 'success', summary: `“${target.name}” was deleted.`, life: 3000 })
+      await router.push('/')
+    },
+  })
+}
 
 if (Number.isInteger(id) && id > 0) {
   fetchRecipe(id)
@@ -66,20 +92,57 @@ if (Number.isInteger(id) && id > 0) {
   <template v-else-if="recipe">
     <section class="hero">
       <div class="inner">
-        <RouterLink class="back" to="/">
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            aria-hidden="true"
-          >
-            <path d="M15 6l-6 6 6 6" />
-          </svg>
-          All recipes
-        </RouterLink>
+        <div class="hero-bar">
+          <RouterLink class="back" to="/">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path d="M15 6l-6 6 6 6" />
+            </svg>
+            All recipes
+          </RouterLink>
+          <div class="detail-actions">
+            <RouterLink class="btn btn-secondary" :to="`/recipes/${recipe.id}/edit`">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+              </svg>
+              Edit
+            </RouterLink>
+            <button type="button" class="btn btn-danger-outline" @click="askDelete">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+              </svg>
+              Delete
+            </button>
+          </div>
+        </div>
         <div class="top">
           <div class="title">
             <span class="badge">{{ recipe.nr }}</span>

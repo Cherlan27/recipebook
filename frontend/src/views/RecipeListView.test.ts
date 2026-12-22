@@ -130,7 +130,7 @@ describe('RecipeListView', () => {
     stubRecipes([recipe(5, 12, 'Pasta')])
 
     const { wrapper, router } = await mountOverview()
-    await wrapper.find('a').trigger('click')
+    await wrapper.find('.card').trigger('click')
     await flushPromises()
 
     expect(router.currentRoute.value.fullPath).toBe('/recipes/5')
@@ -143,6 +143,32 @@ describe('RecipeListView', () => {
 
     expect(wrapper.text()).toContain('No recipes yet')
     expect(wrapper.findAll('li')).toHaveLength(0)
+  })
+
+  it('offers "New recipe" in the title row, which opens the empty form', async () => {
+    stubRecipes([recipe(1, 3, 'Soup')])
+
+    const { wrapper, router } = await mountOverview()
+    const link = wrapper.find('.page-title a')
+    expect(link.text()).toBe('New recipe')
+    expect(link.attributes('href')).toBe('/recipes/new')
+
+    await link.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/new')
+  })
+
+  it('offers "New recipe" also in the empty-database hint', async () => {
+    stubRecipes([])
+
+    const { wrapper, router } = await mountOverview()
+    const link = wrapper.find('.message a')
+    expect(link.text()).toBe('New recipe')
+    expect(link.attributes('href')).toBe('/recipes/new')
+
+    await link.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/new')
   })
 
   it('shows a backend-unreachable hint on a network error, not the empty-database hint', async () => {
