@@ -6,7 +6,7 @@ Every task is test first: write the failing Vitest test, then the minimal code, 
 
 ## 2. Form rules
 
-- [ ] 2.1 `recipeForm.ts` with `emptyForm`, `formFromRecipe`, `toWriteBody`, `nextNumber`, `countLines`, `stepKids`, `validate`, `fieldFromLoc` (design D2, D4, D8). Cover: numbers 1, 2, 7 give 8 and an empty list gives 1; empty optional fields become `null`; the name is trimmed; `stepKids` from empty gives 1 / 0 and stops at 0 and 10; blank lines are not counted; a name of only spaces fails.
+- [x] 2.1 `recipeForm.ts` with `emptyForm`, `formFromRecipe`, `toWriteBody`, `nextNumber`, `countLines`, `stepKids`, `validate`, `fieldFromLoc` (design D2, D4, D8). Cover: numbers 1, 2, 7 give 8 and an empty list gives 1; empty optional fields become `null`; the name is trimmed; `stepKids` from empty gives 1 / 0 and stops at 0 and 10; blank lines are not counted; a name of only spaces fails.
 
 ## 3. Form view: create and edit
 
