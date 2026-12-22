@@ -16,7 +16,7 @@ These files are a reference for the implementation, not app code.
 | `detail.html` | "Edit" and "Delete" in the header area; toast after a save |
 | `new.html` | Empty create form |
 | `edit.html` | Filled edit form; the tag field is open with suggestions |
-| `errors.html` | 1: name missing · 2: save failed (no server answer) |
+| `errors.html` | 1: name missing · 2: save failed (no server answer) · 3: saving (button disabled, “Saving …”) · 4: API 422 on a field other than the name |
 | `delete.html` | Delete confirmation on the detail page |
 | `discard.html` | Leaving the form with unsaved changes |
 
@@ -31,10 +31,17 @@ These files are a reference for the implementation, not app code.
   "Medium", "Elaborate" (PrimeVue `SelectButton`). "Not set" makes the empty
   value explicit.
 - **Kids' favorite:** a number field with − and + buttons, 0 to 10, may stay
-  empty (PrimeVue `InputNumber` with `showButtons`).
+  empty (PrimeVue `InputNumber` with `showButtons`). The empty input shows
+  the placeholder "0–10". From an empty field both buttons produce 1;
+  a button is disabled at its bound (− at 0, + at 10).
 - **Tags:** chips with a remove button; typing shows existing tags with their
   use count and "Add new tag …" (PrimeVue `AutoComplete` with `multiple`).
-  Matching ignores case, as the API does.
+  Matching ignores case, as the API does. Enter or comma adds the
+  highlighted suggestion; the "Add new tag …" row is highlighted when the
+  typed text matches no existing tag exactly. The input carries
+  `aria-activedescendant` so screen readers announce the highlighted row. The
+  suggestion list is capped at 280 px height and scrolls; the chip remove
+  button keeps a 44×44 px hit area.
 - **No number in the form:** the user neither sees nor changes the recipe
   number while creating or editing; it stays visible as the badge in the
   overview and the detail page.
@@ -58,11 +65,19 @@ These files are a reference for the implementation, not app code.
   sticks to the bottom of the screen (`position: sticky`). The mockup keeps it
   static, because full-page screenshots would paint a sticky bar across the
   form.
+- **Saving state:** after "Save" or "Create recipe", the submit button is
+  disabled and shows a spinner and the label "Saving …" until the server
+  answers. A second tap cannot send a second request, so a double tap cannot
+  create a duplicate recipe (state 3 in `errors.html`).
 - **After saving:** the detail page of the recipe opens, with the toast
   "Recipe saved." **After deleting:** the overview opens, with the toast
   "“Lentil soup” was deleted."
 - **Delete:** a confirmation dialog. Its default focus is "Keep recipe"; the
-  danger button is red-700 `#b91c1c` (6.5:1 with white).
+  danger button is red-700 `#b91c1c` (6.5:1 with white). "Keep recipe" is
+  first in the DOM, so tab order matches the visual order: on top on the
+  phone, left of the danger button from 640 px. A static page cannot hold the
+  default focus on it; the implementation focuses "Keep recipe" when the
+  dialog opens.
 - **Unsaved changes:** "Cancel", back, or the header link ask before throwing
   input away ("Keep editing" / "Discard changes").
 - **Desktop:** the form mirrors the detail page. "Recipe" and "Details" span
@@ -73,9 +88,9 @@ These files are a reference for the implementation, not app code.
   button below "Add your first recipe to see it here." It is not drawn again
   here.
 
-## Open for the UX review
+## Resolved from the UX review (`ux-review.md`)
 
-- Edit and delete on the phone take a full row above the title. Icon buttons
-  in the orange header would save space but have no text.
-- Should the form offer "Save and add another" for typing in many recipes from
-  the paper book in one go?
+- **Edit and delete stay as labeled full-row buttons** on phone and tablet.
+  Icon buttons in the orange header would save the row but have no text and
+  raise the mistap risk on "Delete", the most destructive action in the app.
+- **No "Save and add another"** for batch entry for now.

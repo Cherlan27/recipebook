@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mockup #25 – Validation and save errors</title>
+<title>Mockup #25 – Saving, validation and save errors</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="../issue-18-recipe-styling/mockup.css">
 <link rel="stylesheet" href="form.css">
@@ -43,7 +43,7 @@
         <div class="tag-field">
           <div class="tag-input"><input id="tags" value="" placeholder="e.g. soup, quick" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-describedby="tags-hint"></div>
         </div>
-        <span class="hint" id="tags-hint">Type to see existing tags. Enter or comma adds the tag.</span>
+        <span class="hint" id="tags-hint">Type to see existing tags. Enter or comma adds the highlighted tag; "Add new tag …" creates the typed text.</span>
       </div>
     </section>
     <section class="form-card wide" aria-labelledby="sec-details">
@@ -60,12 +60,12 @@
         <div class="field">
           <label for="kids" id="kids-label">Kids' favorite</label>
           <div class="stepper">
-            <button type="button" aria-label="Less">−</button>
-            <input class="input" id="kids" inputmode="numeric" value="" placeholder="–" aria-describedby="kids-hint">
-            <button type="button" aria-label="More">+</button>
+            <button type="button" aria-label="Less" aria-describedby="kids-hint">−</button>
+            <input class="input" id="kids" inputmode="numeric" value="" placeholder="0–10" aria-describedby="kids-hint">
+            <button type="button" aria-label="More" aria-describedby="kids-hint" disabled>+</button>
             <span class="of">/ 10</span>
           </div>
-          <span class="hint" id="kids-hint">0 = not liked, 10 = favorite</span>
+          <span class="hint" id="kids-hint">0 = not liked, 10 = favorite. From an empty field both buttons give 1; a button is disabled at 0 and 10.</span>
         </div>
       </div>
       <div class="field">
@@ -132,7 +132,7 @@
         <div class="tag-field">
           <div class="tag-input"><span class="chip">main<button type="button" aria-label="Remove tag main"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span><span class="chip">pasta<button type="button" aria-label="Remove tag pasta"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span><input id="tags" value="" placeholder="" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-describedby="tags-hint"></div>
         </div>
-        <span class="hint" id="tags-hint">Type to see existing tags. Enter or comma adds the tag.</span>
+        <span class="hint" id="tags-hint">Type to see existing tags. Enter or comma adds the highlighted tag; "Add new tag …" creates the typed text.</span>
       </div>
     </section>
     <section class="form-card wide" aria-labelledby="sec-details">
@@ -149,12 +149,12 @@
         <div class="field">
           <label for="kids" id="kids-label">Kids' favorite</label>
           <div class="stepper">
-            <button type="button" aria-label="Less">−</button>
-            <input class="input" id="kids" inputmode="numeric" value="9" placeholder="–" aria-describedby="kids-hint">
-            <button type="button" aria-label="More">+</button>
+            <button type="button" aria-label="Less" aria-describedby="kids-hint">−</button>
+            <input class="input" id="kids" inputmode="numeric" value="9" placeholder="0–10" aria-describedby="kids-hint">
+            <button type="button" aria-label="More" aria-describedby="kids-hint" disabled>+</button>
             <span class="of">/ 10</span>
           </div>
-          <span class="hint" id="kids-hint">0 = not liked, 10 = favorite</span>
+          <span class="hint" id="kids-hint">0 = not liked, 10 = favorite. From an empty field both buttons give 1; a button is disabled at 0 and 10.</span>
         </div>
       </div>
       <div class="field">
@@ -198,6 +198,184 @@ Serve with the sauce and grated Parmesan.</textarea>
   <div class="inner">
     <a class="btn btn-text" href="detail.html">Cancel</a>
     <button class="btn" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Save changes</button>
+  </div>
+</div>
+</div>
+<p class="state-note">State 3 · Saving: the submit button is disabled and shows “Saving …” until the server answers (prevents a double submit)</p>
+<div class="state-frame">
+<header class="app-header">
+  <div class="inner">
+    <a class="back" href="overview.html">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All recipes
+    </a>
+    <span class="brand brand-desktop">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h8M8 11h6"/></svg>
+      Recipebook
+    </span>
+  </div>
+</header>
+<main class="container">
+  <div class="form-head">
+    <a class="back back-desktop" href="overview.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All recipes</a>
+    <h1>New recipe</h1>
+    <p>Only the name is required. Everything else can stay empty.</p>
+  </div>
+  <form class="form-grid" novalidate>
+    <section class="form-card wide" aria-labelledby="sec-recipe3">
+      <h2 id="sec-recipe3">Recipe</h2>
+      <div class="field">
+        <label for="name3">Name<span class="req" aria-hidden="true">*</span></label>
+        <input class="input" id="name3" value="Lentil soup" placeholder="e.g. Lentil soup" required>
+      </div>
+      <div class="field">
+        <label for="tags3">Tags</label>
+        <div class="tag-field">
+          <div class="tag-input"><input id="tags3" value="" placeholder="e.g. soup, quick" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-describedby="tags3-hint"></div>
+        </div>
+        <span class="hint" id="tags3-hint">Type to see existing tags. Enter or comma adds the highlighted tag; "Add new tag …" creates the typed text.</span>
+      </div>
+    </section>
+    <section class="form-card wide" aria-labelledby="sec-details3">
+      <h2 id="sec-details3">Details</h2>
+      <div class="row three">
+        <div class="field">
+          <label for="time3">Time</label>
+          <div class="suffix"><input class="input" id="time3" inputmode="numeric" value="35"><span>min</span></div>
+        </div>
+        <div class="field">
+          <label for="servings3">Serves</label>
+          <div class="suffix"><input class="input" id="servings3" inputmode="numeric" value="4"><span>people</span></div>
+        </div>
+        <div class="field">
+          <label for="kids3" id="kids3-label">Kids' favorite</label>
+          <div class="stepper">
+            <button type="button" aria-label="Less" aria-describedby="kids3-hint">−</button>
+            <input class="input" id="kids3" inputmode="numeric" value="5" placeholder="0–10" aria-describedby="kids3-hint">
+            <button type="button" aria-label="More" aria-describedby="kids3-hint">+</button>
+            <span class="of">/ 10</span>
+          </div>
+          <span class="hint" id="kids3-hint">0 = not liked, 10 = favorite. From an empty field both buttons give 1; a button is disabled at 0 and 10.</span>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label" id="effort3-label">Effort</span>
+        <div class="segments" role="group" aria-labelledby="effort3-label"><button type="button" aria-pressed="true">Not set</button><button type="button" aria-pressed="false">Easy</button><button type="button" aria-pressed="false">Medium</button><button type="button" aria-pressed="false">Elaborate</button></div>
+      </div>
+    </section>
+    <section class="form-card" aria-labelledby="sec-ingredients3">
+      <h2 id="sec-ingredients3">Ingredients</h2>
+      <div class="field">
+        <label for="ingredients3" class="visually-hidden">Ingredients</label>
+        <textarea class="textarea" id="ingredients3" rows="10" placeholder="500 g ground beef&#10;1 onion" aria-describedby="ingredients3-hint">1 l vegetable stock
+200 g red lentils</textarea>
+        <div class="count-line"><span class="hint" id="ingredients3-hint">One ingredient per line.</span><span><strong>2</strong> ingredients</span></div>
+      </div>
+    </section>
+    <section class="form-card" aria-labelledby="sec-steps3">
+      <h2 id="sec-steps3">Steps</h2>
+      <div class="field">
+        <label for="steps3" class="visually-hidden">Steps</label>
+        <textarea class="textarea" id="steps3" rows="10" placeholder="Chop the onion.&#10;Brown the beef." aria-describedby="steps3-hint"></textarea>
+        <div class="count-line"><span class="hint" id="steps3-hint">One step per line. Numbers are added for you.</span><span><strong>0</strong> steps</span></div>
+      </div>
+    </section>
+  </form>
+</main>
+<div class="action-bar">
+  <div class="inner">
+    <a class="btn btn-text" href="overview.html">Cancel</a>
+    <button class="btn" type="submit" disabled aria-describedby="save-status"><span class="spinner" aria-hidden="true"></span>Saving …</button>
+  </div>
+</div>
+<span id="save-status" class="visually-hidden" role="status">Saving, please wait.</span>
+</div>
+<p class="state-note">State 4 · Create, API 422 on a field other than the name: the message appears under the field it names and the summary links to it</p>
+<div class="state-frame">
+<header class="app-header">
+  <div class="inner">
+    <a class="back" href="overview.html">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All recipes
+    </a>
+    <span class="brand brand-desktop">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h8M8 11h6"/></svg>
+      Recipebook
+    </span>
+  </div>
+</header>
+<main class="container">
+  <div class="form-head">
+    <a class="back back-desktop" href="overview.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All recipes</a>
+    <h1>New recipe</h1>
+    <p>Only the name is required. Everything else can stay empty.</p>
+  </div>
+  <div class="alert" role="alert" tabindex="-1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg><div><strong>The recipe was not saved</strong>
+    <p><a href="#time4">Time</a>: Time must be at most 1440 minutes.</p></div></div>
+  <form class="form-grid" novalidate>
+    <section class="form-card wide" aria-labelledby="sec-recipe4">
+      <h2 id="sec-recipe4">Recipe</h2>
+      <div class="field">
+        <label for="name4">Name<span class="req" aria-hidden="true">*</span></label>
+        <input class="input" id="name4" value="Lentil soup" placeholder="e.g. Lentil soup" required>
+      </div>
+      <div class="field">
+        <label for="tags4">Tags</label>
+        <div class="tag-field">
+          <div class="tag-input"><input id="tags4" value="" placeholder="e.g. soup, quick" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-describedby="tags4-hint"></div>
+        </div>
+        <span class="hint" id="tags4-hint">Type to see existing tags. Enter or comma adds the highlighted tag; "Add new tag …" creates the typed text.</span>
+      </div>
+    </section>
+    <section class="form-card wide" aria-labelledby="sec-details4">
+      <h2 id="sec-details4">Details</h2>
+      <div class="row three">
+        <div class="field has-error">
+          <label for="time4">Time</label>
+          <div class="suffix"><input class="input" id="time4" inputmode="numeric" value="99999" aria-describedby="time4-error" aria-invalid="true"><span>min</span></div>
+          <p class="field-error" id="time4-error"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg><span>Time must be at most 1440 minutes.</span></p>
+        </div>
+        <div class="field">
+          <label for="servings4">Serves</label>
+          <div class="suffix"><input class="input" id="servings4" inputmode="numeric" value="4"><span>people</span></div>
+        </div>
+        <div class="field">
+          <label for="kids4" id="kids4-label">Kids' favorite</label>
+          <div class="stepper">
+            <button type="button" aria-label="Less" aria-describedby="kids4-hint">−</button>
+            <input class="input" id="kids4" inputmode="numeric" value="5" placeholder="0–10" aria-describedby="kids4-hint">
+            <button type="button" aria-label="More" aria-describedby="kids4-hint">+</button>
+            <span class="of">/ 10</span>
+          </div>
+          <span class="hint" id="kids4-hint">0 = not liked, 10 = favorite. From an empty field both buttons give 1; a button is disabled at 0 and 10.</span>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label" id="effort4-label">Effort</span>
+        <div class="segments" role="group" aria-labelledby="effort4-label"><button type="button" aria-pressed="true">Not set</button><button type="button" aria-pressed="false">Easy</button><button type="button" aria-pressed="false">Medium</button><button type="button" aria-pressed="false">Elaborate</button></div>
+      </div>
+    </section>
+    <section class="form-card" aria-labelledby="sec-ingredients4">
+      <h2 id="sec-ingredients4">Ingredients</h2>
+      <div class="field">
+        <label for="ingredients4" class="visually-hidden">Ingredients</label>
+        <textarea class="textarea" id="ingredients4" rows="10" placeholder="500 g ground beef&#10;1 onion" aria-describedby="ingredients4-hint">1 l vegetable stock
+200 g red lentils</textarea>
+        <div class="count-line"><span class="hint" id="ingredients4-hint">One ingredient per line.</span><span><strong>2</strong> ingredients</span></div>
+      </div>
+    </section>
+    <section class="form-card" aria-labelledby="sec-steps4">
+      <h2 id="sec-steps4">Steps</h2>
+      <div class="field">
+        <label for="steps4" class="visually-hidden">Steps</label>
+        <textarea class="textarea" id="steps4" rows="10" placeholder="Chop the onion.&#10;Brown the beef." aria-describedby="steps4-hint"></textarea>
+        <div class="count-line"><span class="hint" id="steps4-hint">One step per line. Numbers are added for you.</span><span><strong>0</strong> steps</span></div>
+      </div>
+    </section>
+  </form>
+</main>
+<div class="action-bar">
+  <div class="inner">
+    <a class="btn btn-text" href="overview.html">Cancel</a>
+    <button class="btn" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Create recipe</button>
   </div>
 </div>
 </div>

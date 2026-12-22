@@ -18,6 +18,10 @@
 .btn-danger:hover { background: var(--danger-hover); color: #fff; }
 .btn-danger-outline { background: var(--surface); color: var(--danger); border: 1px solid var(--danger-border); }
 .btn-danger-outline:hover { background: var(--danger-tint); color: var(--danger-hover); }
+/* Saving state (U1): the disabled submit button shows a spinner instead of the check */
+.btn[disabled], .btn[aria-disabled="true"] { opacity: 0.7; cursor: default; }
+.spinner { width: 20px; height: 20px; border-radius: 50%; border: 2.4px solid rgba(255, 255, 255, 0.4); border-top-color: #fff; animation: spin 0.9s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .btn-text { background: transparent; color: var(--primary-hover); }
 .btn-text:hover { background: var(--primary-tint); color: var(--primary-hover); }
 
@@ -48,6 +52,10 @@
 .field .hint { font-size: 13px; line-height: 1.4; color: var(--muted); }
 .input, .textarea { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--field-border); border-radius: var(--radius-tile); background: var(--surface); font: 400 16px var(--font); color: var(--heading); }
 .input::placeholder, .textarea::placeholder { color: var(--muted); }
+/* Desktop (U11): name and tag inputs keep a comfortable measure */
+@media (min-width: 1024px) {
+  #name, .tag-input, .tag-input input { max-width: 640px; }
+}
 .input:focus, .textarea:focus, .input.is-focused, .tag-input.is-focused { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
 .textarea { padding: 10px 12px; font-size: 17px; line-height: 1.5; resize: vertical; }
 .suffix { position: relative; }
@@ -66,6 +74,7 @@
 /* Kids' favorite: number with buttons (PrimeVue InputNumber showButtons) */
 .stepper { display: flex; align-items: center; gap: 8px; }
 .stepper button { width: 44px; height: 44px; border: 1px solid var(--field-border); border-radius: var(--radius-tile); background: var(--surface); color: var(--primary-hover); font: 700 20px var(--font); cursor: pointer; }
+.stepper button[disabled] { color: var(--muted); background: var(--primary-tint); cursor: default; }
 .stepper .input { width: 64px; text-align: center; }
 .stepper .of { font-size: 15px; color: var(--muted); }
 
@@ -73,10 +82,12 @@
 .tag-field { position: relative; }
 .tag-input { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; padding: 5px 8px; border: 1px solid var(--field-border); border-radius: var(--radius-tile); background: var(--surface); }
 .chip { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 2px 0 10px; border-radius: 999px; background: var(--primary-tint); border: 1px solid var(--primary-border); color: var(--primary-hover); font: 600 14px var(--font); }
-.chip button { width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--primary-hover); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+/* The × stays visually small, but the hit area is 44×44 px (WCAG 2.5.5, U5) */
+.chip button { width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--primary-hover); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; position: relative; }
+.chip button::after { content: ""; position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
 .chip button:hover { background: var(--primary-border); }
 .tag-input input { flex: 1; min-width: 100px; height: 32px; border: 0; outline: 0; font: 400 16px var(--font); color: var(--heading); background: transparent; }
-.suggestions { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 6px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-tile); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); }
+.suggestions { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 6px; list-style: none; max-height: 280px; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-tile); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); }
 .suggestions li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border-radius: 6px; font-size: 16px; color: var(--heading); cursor: pointer; }
 .suggestions li .uses { font-size: 13px; color: var(--muted); }
 .suggestions li[aria-selected="true"] { background: var(--primary-tint); }
@@ -108,7 +119,9 @@
 .dialog { width: 100%; max-width: 420px; background: var(--surface); border-radius: var(--radius-card); padding: 22px 20px 18px; box-shadow: 0 20px 48px rgba(15, 23, 42, 0.3); display: flex; flex-direction: column; gap: 10px; }
 .dialog h2 { font-size: 20px; }
 .dialog p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--text); }
-.dialog .buttons { display: flex; flex-direction: column-reverse; gap: 8px; margin-top: 10px; }
+/* "Keep …" is first in the DOM and first in the paint order (U6): on the
+   phone it is on top, from 640 px it sits left of the danger button. */
+.dialog .buttons { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
 
 /* Annotation bars (not app UI), as in #18 states.html */
 .state-note { max-width: 1120px; margin: 0 auto; padding: 24px 16px 8px; font: 700 13px var(--font); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted-dark); }

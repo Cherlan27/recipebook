@@ -39,7 +39,7 @@
         <div class="tag-field">
           <div class="tag-input"><span class="chip">main<button type="button" aria-label="Remove tag main"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span><span class="chip">pasta<button type="button" aria-label="Remove tag pasta"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span><input id="tags" value="" placeholder="" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-describedby="tags-hint"></div>
         </div>
-        <span class="hint" id="tags-hint">Type to see existing tags. Enter or comma adds the tag.</span>
+        <span class="hint" id="tags-hint">Type to see existing tags. Enter or comma adds the highlighted tag; "Add new tag …" creates the typed text.</span>
       </div>
     </section>
     <section class="form-card wide" aria-labelledby="sec-details">
@@ -56,12 +56,12 @@
         <div class="field">
           <label for="kids" id="kids-label">Kids' favorite</label>
           <div class="stepper">
-            <button type="button" aria-label="Less">−</button>
-            <input class="input" id="kids" inputmode="numeric" value="9" placeholder="–" aria-describedby="kids-hint">
-            <button type="button" aria-label="More">+</button>
+            <button type="button" aria-label="Less" aria-describedby="kids-hint">−</button>
+            <input class="input" id="kids" inputmode="numeric" value="9" placeholder="0–10" aria-describedby="kids-hint">
+            <button type="button" aria-label="More" aria-describedby="kids-hint" disabled>+</button>
             <span class="of">/ 10</span>
           </div>
-          <span class="hint" id="kids-hint">0 = not liked, 10 = favorite</span>
+          <span class="hint" id="kids-hint">0 = not liked, 10 = favorite. From an empty field both buttons give 1; a button is disabled at 0 and 10.</span>
         </div>
       </div>
       <div class="field">
@@ -113,8 +113,8 @@ Serve with the sauce and grated Parmesan.</textarea>
     <h2 id="dlg-title">Discard your changes?</h2>
     <p id="dlg-text">You changed this recipe but did not save it. If you leave now, the changes are lost.</p>
     <div class="buttons">
+      <button class="btn btn-secondary" type="button">Keep editing</button>
       <button class="btn btn-danger" type="button">Discard changes</button>
-      <button class="btn btn-secondary" type="button" autofocus>Keep editing</button>
     </div>
   </div>
 </div>
