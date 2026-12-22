@@ -32,6 +32,52 @@ describe('App', () => {
     expect(router.currentRoute.value.name).toBe('recipe-list')
   })
 
+  it('shows the recipe when navigating from the new form to the edit form of another recipe', async () => {
+    // The router reuses the component between the two form routes; the keyed
+    // RouterView must re-create it so the edit form loads its recipe (review R4).
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) =>
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () =>
+            Promise.resolve(
+              url === '/api/recipes/1'
+                ? {
+                    id: 1,
+                    nr: 1,
+                    name: 'Pasta',
+                    effort: null,
+                    time_minutes: null,
+                    servings: null,
+                    kids_favorite: null,
+                    ingredients: null,
+                    steps: null,
+                    tags: [],
+                    created_at: '2026-10-01T10:00:00',
+                    updated_at: '2026-10-01T10:00:00',
+                  }
+                : [],
+            ),
+        }),
+      ),
+    )
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    await router.push('/recipes/new')
+    await router.isReady()
+
+    const wrapper = mountWithPrimeVue(App, { global: { plugins: [router] } })
+    await flushPromises()
+    expect((wrapper.find('#name').element as HTMLInputElement).value).toBe('')
+
+    await router.push('/recipes/1/edit')
+    await flushPromises()
+    expect((wrapper.find('#name').element as HTMLInputElement).value).toBe('Pasta')
+
+    vi.unstubAllGlobals()
+  })
+
   it('shows a toast that a view sends after a save or delete, outside the routed view', async () => {
     await mountApp()
 
