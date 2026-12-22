@@ -42,7 +42,7 @@ These files are a reference for the implementation, not app code.
     so they never hide behind the panel's edge.
   - Several tags can be chosen; a recipe must have **all** chosen tags.
 - **Empty values:** a recipe without a value for a chosen filter is left out
-  (for example a recipe without time when "Up to 30 min" is chosen). The panel
+  (for example a recipe without time when time "30 min" is chosen). The panel
   says so.
 - **Search:** in the recipe name, case does not matter.
 - **Result count:** "3 of 7 recipes" while a search or filter is active,
