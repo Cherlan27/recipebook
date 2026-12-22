@@ -29,7 +29,7 @@
       <div class="stats">
         <div class="stat"><span class="label">Time</span><span class="value">45 min</span></div>
         <div class="stat"><span class="label">Effort</span><span class="value">Medium</span></div>
-        <div class="stat"><span class="label">Serves</span><span class="value">4</span></div>
+        <div class="stat"><span class="label">Serves</span><span class="value">–</span></div>
         <div class="stat"><span class="label">Kids</span><span class="value">9/10</span></div>
       </div>
     </div>
@@ -59,24 +59,36 @@
   <section class="panel" id="panel-steps" role="tabpanel" aria-labelledby="tab-steps" hidden>
     <h2>Steps</h2>
     <ol class="steps">
-      <li>Finely chop the onion, garlic and carrot.</li>
-      <li>Brown the ground beef in a large pan. Add the vegetables and fry for 5 minutes.</li>
-      <li>Stir in the tomato paste and deglaze with the red wine.</li>
-      <li>Add the canned tomatoes, season and simmer for 30 minutes on low heat.</li>
-      <li>Cook the spaghetti in salted water until al dente.</li>
-      <li>Serve with the sauce and grated Parmesan.</li>
+      <li><span class="num">1</span>Finely chop the onion, garlic and carrot.</li>
+      <li><span class="num">2</span>Brown the ground beef in a large pan. Add the vegetables and fry for 5 minutes.</li>
+      <li><span class="num">3</span>Stir in the tomato paste and deglaze with the red wine.</li>
+      <li><span class="num">4</span>Add the canned tomatoes, season and simmer for 30 minutes on low heat.</li>
+      <li><span class="num">5</span>Cook the spaghetti in salted water until al dente.</li>
+      <li><span class="num">6</span>Serve with the sauce and grated Parmesan.</li>
     </ol>
   </section>
 </main>
 <script>
   // Tabs on phone and tablet; on desktop CSS shows both panels side by side.
-  for (const tab of document.querySelectorAll('[role="tab"]')) {
-    tab.addEventListener('click', () => {
-      for (const other of document.querySelectorAll('[role="tab"]')) {
-        const selected = other === tab
-        other.setAttribute('aria-selected', String(selected))
-        document.getElementById(other.getAttribute('aria-controls')).hidden = !selected
-      }
+  // WAI-ARIA tabs pattern: click plus ArrowLeft/ArrowRight, roving tabindex.
+  const tabs = [...document.querySelectorAll('[role="tab"]')]
+  function select(tab) {
+    for (const other of tabs) {
+      const selected = other === tab
+      other.setAttribute('aria-selected', String(selected))
+      other.tabIndex = selected ? 0 : -1
+      document.getElementById(other.getAttribute('aria-controls')).hidden = !selected
+    }
+    tab.focus()
+  }
+  for (const [index, tab] of tabs.entries()) {
+    tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1
+    tab.addEventListener('click', () => select(tab))
+    tab.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+      event.preventDefault()
+      const offset = event.key === 'ArrowRight' ? 1 : tabs.length - 1
+      select(tabs[(index + offset) % tabs.length])
     })
   }
 </script>

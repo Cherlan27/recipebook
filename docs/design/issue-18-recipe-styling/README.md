@@ -24,7 +24,12 @@ implementation uses PrimeVue components; the mockup only shows the target look.
 - **Kitchen readability:** ingredients and steps at 17–18 px, line height ≥ 1.45,
   touch targets ≥ 44 px.
 - **Shared tokens:** the custom properties in `mockup.css` (colors, radii) become
-  the shared base styles that #9 and #10 reuse.
+  the shared base styles that #9 and #10 reuse. Muted text on the page
+  background uses slate-600 `#475569` (WCAG AA); slate-500 stays for white
+  surfaces.
+- **States:** `states.html` shows the three required states: overview without
+  recipes, overview with unreachable backend, and detail not found. Missing
+  values (`–`) follow the overview rule in the hero tiles as well.
 
 ## Variant not chosen
 
