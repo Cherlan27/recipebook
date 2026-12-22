@@ -132,8 +132,8 @@ endif::arc42help[]
 
 *Context*: Issue #18 styles the overview and detail view after approved mockups. Issues #9 (CRUD forms) and #10 (search) need the same components and tokens. The scaffold has no UI library and a dark-mode `style.css`.
 
-*Decision*: PrimeVue 5 in styled mode with the Aura preset, customized to an orange primary palette (`#c2410c`) in `src/theme.ts`, installed light-only (`darkModeSelector: false`). Components are used where they add behavior or accessibility (`Tabs`, `Tag`, `Button`); cards and stat tiles are own markup. Self-hosted Inter via `@fontsource/inter`.
+*Decision*: PrimeVue 4 (pinned to the MIT 4.x line because PrimeVue 5 and `@primeuix/themes` 3 need a commercial PrimeUI License key) in styled mode with the Aura preset, customized to an orange primary palette (`#c2410c`) in `src/theme.ts`, installed light-only (`darkModeSelector: false`). Components are used where they add behavior or accessibility (`Tabs`, `Tag`, `Button`); cards and stat tiles are own markup. Self-hosted Inter via `@fontsource/inter`.
 
 *Rationale*: Styled mode gives forms, tabs and dialogs for #9/#10 without rebuilding them; unstyled mode with own CSS was rejected as rebuilding what Aura gives, and Tailwind was rejected because it offers no components. Self-hosted Inter keeps the Pi deploy offline-capable.
 
-*Consequence*: The Docker image and the Pi deploy grow by the new packages. A later dark mode would revisit the preset and tokens. Full decision record at `docs/adr/0011-primevue-ui-library.md`.
+*Consequence*: The Docker image and the Pi deploy grow by the new packages. A later dark mode would revisit the preset and tokens. When 4.x is no longer maintained, the exit path is own components or another MIT-licensed library. Full decision record at `docs/adr/0011-primevue-ui-library.md`.

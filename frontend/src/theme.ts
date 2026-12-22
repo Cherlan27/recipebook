@@ -2,6 +2,16 @@ import Aura from '@primeuix/themes/aura'
 import { definePreset } from '@primeuix/themes'
 
 /**
+ * The `definePreset` of `@primeuix/themes` 2 returns a generic `Preset`
+ * that loses the `semantic` token types; this type restores them for reads.
+ */
+export interface StyledPreset {
+  semantic?: {
+    primary?: { color?: string }
+  }
+}
+
+/**
  * Aura preset with the app's orange primary palette (design D1, ADR-11).
  * `primary.color` is orange-700 #c2410c; white text on it has 5.2:1 contrast.
  */
@@ -25,4 +35,4 @@ export const preset = definePreset(Aura, {
       activeColor: '#9a3412',
     },
   },
-})
+}) as typeof Aura & StyledPreset

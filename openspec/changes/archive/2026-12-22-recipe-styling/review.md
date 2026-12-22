@@ -39,4 +39,4 @@ Fix: pin `primevue` to `^4.5.5` and `@primeuix/themes` to `^2.0.3` (both MIT); a
 
 - Recommendation: fix
 - Decision: fix
-- Status: open
+- Status: fixed — `frontend/package.json` and the lock file pin `primevue@4.5.5` and `@primeuix/themes@2.0.3` (both MIT), `theme.ts` casts the preset for the v2 `definePreset` types, ADR 0011 and arc42 04/09 record the license reason, and `make check` passes.
