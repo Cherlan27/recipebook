@@ -19,11 +19,11 @@ The screenshot command, its tests, the skill and the ADR/arc42 updates match the
 
 ### Findings
 
-#### R1 · MINOR · `.claude/skills/ux-review/SKILL.md:31`
+#### R1 · MINOR · `.claude/skills/ux-review/SKILL.md:29`
 The skill does not say how to treat findings that an earlier apply already handled.
 When a finished review has one `skip` finding, the next review asks before replacing the file, because `skip` never gets an `Outcome:` line.
 When the human later changes a `skip` to `adopt` and applies again, "implement only the findings with `Decision: adopt`" also covers findings that are already done.
-Proof: read of line 31 against the Apply steps 2 and 4; not run.
+Proof: read of line 29 against the Apply steps 2 and 4; not run.
 Fix: ask only if an `adopt` finding has no `Outcome:`; let apply pass over findings that have one.
 
 - Recommendation: skip — the first case costs one question, the second is visible in the diff
