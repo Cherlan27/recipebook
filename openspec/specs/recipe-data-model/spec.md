@@ -106,7 +106,7 @@ A recipe SHALL be able to carry any number of tags, and a tag SHALL be able to b
 - **THEN** the database rejects it
 
 ### Requirement: Deleting a recipe or a tag removes only its links
-Deleting a recipe SHALL remove the links between that recipe and its tags, and the tags themselves SHALL remain. Deleting a tag SHALL remove it from every recipe it was attached to, and the recipes themselves SHALL remain. The database SHALL enforce this, so that no link refers to a recipe or tag that no longer exists.
+At the database level, deleting a recipe SHALL remove the links between that recipe and its tags, and the tags themselves SHALL remain. Deleting a tag SHALL remove it from every recipe it was attached to, and the recipes themselves SHALL remain. The database SHALL enforce this, so that no link refers to a recipe or tag that no longer exists. Removing tags that no recipe carries anymore is a rule of the recipe API, not of the database.
 
 #### Scenario: Recipe is deleted
 - **GIVEN** two recipes that both carry the tag `"Soup"`

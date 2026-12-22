@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.db.base import Base
 from app.models import Recipe, Tag
+from app.models.tag import normalize_tag_name
 
 pytestmark = pytest.mark.anyio
 
@@ -308,3 +309,12 @@ async def test_deleting_tag_removes_it_from_recipes(db_session):
 
     recipe = await db_session.scalar(select(Recipe))
     assert [t.name for t in recipe.tags] == ["Soup"]
+
+def test_normalize_tag_name_folds_and_trims():
+    decomposed = unicodedata.normalize("NFD", " Österreichisch ")
+
+    name, key = normalize_tag_name(decomposed)
+
+    assert name == unicodedata.normalize("NFC", "Österreichisch")
+    assert key == unicodedata.normalize("NFC", "Österreichisch").casefold()
+
