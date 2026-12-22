@@ -24,20 +24,14 @@
   <div class="form-head">
     <a class="back back-desktop" href="detail.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Recipe</a>
     <h1>Edit recipe</h1>
-    <p>Fields marked <span class="req" aria-hidden="true">*</span> are required. Everything else can stay empty.</p>
+    <p>Only the name is required. Everything else can stay empty.</p>
   </div>
   <form class="form-grid" novalidate>
     <section class="form-card wide" aria-labelledby="sec-recipe">
       <h2 id="sec-recipe">Recipe</h2>
-      <div class="row nr-name">
-        <div class="field">
-          <label for="nr">Number<span class="req" aria-hidden="true">*</span></label>
-          <input class="input" id="nr" inputmode="numeric" value="1" required>
-        </div>
-        <div class="field">
-          <label for="name">Name<span class="req" aria-hidden="true">*</span></label>
-          <input class="input" id="name" value="Spaghetti bolognese" placeholder="e.g. Lentil soup" required>
-        </div>
+      <div class="field">
+        <label for="name">Name<span class="req" aria-hidden="true">*</span></label>
+        <input class="input" id="name" value="Spaghetti bolognese" placeholder="e.g. Lentil soup" required>
       </div>
       <div class="field">
         <label for="tags">Tags</label>

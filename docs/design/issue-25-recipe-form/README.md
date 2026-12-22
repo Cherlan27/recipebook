@@ -14,9 +14,9 @@ These files are a reference for the implementation, not app code.
 |---|---|
 | `overview.html` | "New recipe" button next to the title; toast after a delete |
 | `detail.html` | "Edit" and "Delete" in the header area; toast after a save |
-| `new.html` | Empty create form, number prefilled with the next free one |
+| `new.html` | Empty create form |
 | `edit.html` | Filled edit form; the tag field is open with suggestions |
-| `errors.html` | 1: required fields missing · 2: number taken (`409`) · 3: save failed (no server answer) |
+| `errors.html` | 1: name missing · 2: save failed (no server answer) |
 | `delete.html` | Delete confirmation on the detail page |
 | `discard.html` | Leaving the form with unsaved changes |
 
@@ -35,17 +35,24 @@ These files are a reference for the implementation, not app code.
 - **Tags:** chips with a remove button; typing shows existing tags with their
   use count and "Add new tag …" (PrimeVue `AutoComplete` with `multiple`).
   Matching ignores case, as the API does.
-- **Required fields:** only number and name, marked `*`. The number is
-  prefilled on create (largest number + 1, computed in the frontend).
+- **No number in the form:** the user neither sees nor changes the recipe
+  number while creating or editing; it stays visible as the badge in the
+  overview and the detail page.
+  - Create: the frontend sends the largest number + 1. If the API answers
+    `409` (someone saved at the same moment), it computes the number again and
+    retries once without telling the user.
+  - Edit: the frontend sends the stored number unchanged (`PUT` replaces all
+    fields).
+  - So numbers follow the order of entry; a recipe cannot be renumbered in the
+    app.
+- **Required field:** only the name, marked `*`.
 - **Errors:**
   - Missing required fields are checked in the browser before sending.
   - API `422` messages appear under the field they name (`loc[-1]`).
   - A summary at the top links to each invalid field and gets focus after
     "Save".
-  - Errors of the number/name row stand below the row in full width, prefixed
-    with the field name, because the number column is narrow.
-  - `409`: the message names the recipe that holds the number and offers "Use
-    13 instead" (next free number) and "Open no. 12".
+  - A `409` after the retry is shown like a failed save (summary at the top,
+    input kept).
   - When the server does not answer, the form keeps all input.
 - **Action bar:** "Cancel" and "Create recipe" / "Save changes". In the app it
   sticks to the bottom of the screen (`position: sticky`). The mockup keeps it
