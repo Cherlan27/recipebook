@@ -1,0 +1,74 @@
+# Mockups for issue #25: create, edit and delete recipes in the app
+
+Static HTML, no build step. Open `overview.html` in a browser and follow the
+links: "New recipe" → `new.html`, a card → `detail.html`, "Edit" → `edit.html`,
+"Delete" → `delete.html`. Resize the window for the phone, tablet and desktop
+layouts. The pages use the #18 styles (`../issue-18-recipe-styling/mockup.css`);
+`form.css` adds only the new parts.
+
+These files are a reference for the implementation, not app code.
+
+## Pages
+
+| Page | Shows |
+|---|---|
+| `overview.html` | "New recipe" button next to the title; toast after a delete |
+| `detail.html` | "Edit" and "Delete" in the header area; toast after a save |
+| `new.html` | Empty create form, number prefilled with the next free one |
+| `edit.html` | Filled edit form; the tag field is open with suggestions |
+| `errors.html` | 1: required fields missing · 2: number taken (`409`) · 3: save failed (no server answer) |
+| `delete.html` | Delete confirmation on the detail page |
+| `discard.html` | Leaving the form with unsaved changes |
+
+## Decisions from refinement
+
+- **Own pages, no dialog:** routes `/recipes/new` and `/recipes/:id/edit`. Long
+  ingredient and step lists need the room; the browser back button works.
+- **Ingredients and steps:** one text area each, one entry per line, as stored
+  by the API. A live count ("10 ingredients") shows how the lines are read.
+  Steps are numbered for display, so the user types no numbers.
+- **Effort:** a segmented control with four choices, "Not set", "Easy",
+  "Medium", "Elaborate" (PrimeVue `SelectButton`). "Not set" makes the empty
+  value explicit.
+- **Kids' favorite:** a number field with − and + buttons, 0 to 10, may stay
+  empty (PrimeVue `InputNumber` with `showButtons`).
+- **Tags:** chips with a remove button; typing shows existing tags with their
+  use count and "Add new tag …" (PrimeVue `AutoComplete` with `multiple`).
+  Matching ignores case, as the API does.
+- **Required fields:** only number and name, marked `*`. The number is
+  prefilled on create (largest number + 1, computed in the frontend).
+- **Errors:**
+  - Missing required fields are checked in the browser before sending.
+  - API `422` messages appear under the field they name (`loc[-1]`).
+  - A summary at the top links to each invalid field and gets focus after
+    "Save".
+  - Errors of the number/name row stand below the row in full width, prefixed
+    with the field name, because the number column is narrow.
+  - `409`: the message names the recipe that holds the number and offers "Use
+    13 instead" (next free number) and "Open no. 12".
+  - When the server does not answer, the form keeps all input.
+- **Action bar:** "Cancel" and "Create recipe" / "Save changes". In the app it
+  sticks to the bottom of the screen (`position: sticky`). The mockup keeps it
+  static, because full-page screenshots would paint a sticky bar across the
+  form.
+- **After saving:** the detail page of the recipe opens, with the toast
+  "Recipe saved." **After deleting:** the overview opens, with the toast
+  "“Lentil soup” was deleted."
+- **Delete:** a confirmation dialog. Its default focus is "Keep recipe"; the
+  danger button is red-700 `#b91c1c` (6.5:1 with white).
+- **Unsaved changes:** "Cancel", back, or the header link ask before throwing
+  input away ("Keep editing" / "Discard changes").
+- **Desktop:** the form mirrors the detail page. "Recipe" and "Details" span
+  the full width; ingredients (360 px) and steps sit side by side below.
+- **Inputs:** 16 px or larger (no zoom on iOS), at least 44 px high. Field
+  borders use slate-400 `#94a3b8` (3:1 against white).
+- **Empty overview (from #18 `states.html`):** gets the same "New recipe"
+  button below "Add your first recipe to see it here." It is not drawn again
+  here.
+
+## Open for the UX review
+
+- Edit and delete on the phone take a full row above the title. Icon buttons
+  in the orange header would save space but have no text.
+- Should the form offer "Save and add another" for typing in many recipes from
+  the paper book in one go?

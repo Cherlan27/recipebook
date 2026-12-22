@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup #25 – New recipe</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../issue-18-recipe-styling/mockup.css">
+<link rel="stylesheet" href="form.css">
+</head>
+<body>
+<header class="app-header">
+  <div class="inner">
+    <a class="back" href="overview.html">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All recipes
+    </a>
+    <span class="brand brand-desktop">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h8M8 11h6"/></svg>
+      Recipebook
+    </span>
+  </div>
+</header>
+<main class="container">
+  <div class="form-head">
+    <a class="back back-desktop" href="overview.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>All recipes</a>
+    <h1>New recipe</h1>
+    <p>Fields marked <span class="req" aria-hidden="true">*</span> are required. Everything else can stay empty.</p>
+  </div>
+  <form class="form-grid" novalidate>
+    <section class="form-card wide" aria-labelledby="sec-recipe">
+      <h2 id="sec-recipe">Recipe</h2>
+      <div class="row nr-name">
+        <div class="field">
+          <label for="nr">Number<span class="req" aria-hidden="true">*</span></label>
+          <input class="input" id="nr" inputmode="numeric" value="13" required aria-describedby="nr-hint">
+        <span class="hint" id="nr-hint">Next free number</span>
+        </div>
+        <div class="field">
+          <label for="name">Name<span class="req" aria-hidden="true">*</span></label>
+          <input class="input" id="name" value="" placeholder="e.g. Lentil soup" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="tags">Tags</label>
+        <div class="tag-field">
+          <div class="tag-input"><input id="tags" value="" placeholder="e.g. soup, quick" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-describedby="tags-hint"></div>
+        </div>
+        <span class="hint" id="tags-hint">Type to see existing tags. Enter or comma adds the tag.</span>
+      </div>
+    </section>
+    <section class="form-card wide" aria-labelledby="sec-details">
+      <h2 id="sec-details">Details</h2>
+      <div class="row three">
+        <div class="field">
+          <label for="time">Time</label>
+          <div class="suffix"><input class="input" id="time" inputmode="numeric" value=""><span>min</span></div>
+        </div>
+        <div class="field">
+          <label for="servings">Serves</label>
+          <div class="suffix"><input class="input" id="servings" inputmode="numeric" value=""><span>people</span></div>
+        </div>
+        <div class="field">
+          <label for="kids" id="kids-label">Kids' favorite</label>
+          <div class="stepper">
+            <button type="button" aria-label="Less">−</button>
+            <input class="input" id="kids" inputmode="numeric" value="" placeholder="–" aria-describedby="kids-hint">
+            <button type="button" aria-label="More">+</button>
+            <span class="of">/ 10</span>
+          </div>
+          <span class="hint" id="kids-hint">0 = not liked, 10 = favorite</span>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label" id="effort-label">Effort</span>
+        <div class="segments" role="group" aria-labelledby="effort-label"><button type="button" aria-pressed="true">Not set</button><button type="button" aria-pressed="false">Easy</button><button type="button" aria-pressed="false">Medium</button><button type="button" aria-pressed="false">Elaborate</button></div>
+      </div>
+    </section>
+    <section class="form-card" aria-labelledby="sec-ingredients">
+      <h2 id="sec-ingredients">Ingredients</h2>
+      <div class="field">
+        <label for="ingredients" class="visually-hidden">Ingredients</label>
+        <textarea class="textarea" id="ingredients" rows="10" placeholder="500 g ground beef&#10;1 onion" aria-describedby="ingredients-hint"></textarea>
+        <div class="count-line"><span class="hint" id="ingredients-hint">One ingredient per line.</span><span><strong>0</strong> ingredients</span></div>
+      </div>
+    </section>
+    <section class="form-card" aria-labelledby="sec-steps">
+      <h2 id="sec-steps">Steps</h2>
+      <div class="field">
+        <label for="steps" class="visually-hidden">Steps</label>
+        <textarea class="textarea" id="steps" rows="10" placeholder="Chop the onion.&#10;Brown the beef." aria-describedby="steps-hint"></textarea>
+        <div class="count-line"><span class="hint" id="steps-hint">One step per line. Numbers are added for you.</span><span><strong>0</strong> steps</span></div>
+      </div>
+    </section>
+  </form>
+</main>
+<div class="action-bar">
+  <div class="inner">
+    <a class="btn btn-text" href="overview.html">Cancel</a>
+    <button class="btn" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Create recipe</button>
+  </div>
+</div>
+</body>
+</html>
