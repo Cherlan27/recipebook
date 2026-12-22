@@ -2,7 +2,7 @@ Every code task is test first: write the failing Vitest test, then the minimal c
 
 ## 1. Architecture decision
 
-- [ ] 1.1 Write `docs/adr/0010-playwright-for-design-screenshots.md` (Status Accepted, Context, Decision, Consequences) per design D1 and D3, in the style of ADR 0005. Add it to `docs/arc42/adoc/09_architecture_decisions.adoc` and add the screenshot script as a development tool where arc42 lists dev tooling (check `04_solution_strategy.adoc` and `08_concepts.adoc`; change only what applies).
+- [x] 1.1 Write `docs/adr/0010-playwright-for-design-screenshots.md` (Status Accepted, Context, Decision, Consequences) per design D1 and D3, in the style of ADR 0005. Add it to `docs/arc42/adoc/09_architecture_decisions.adoc` and add the screenshot script as a development tool where arc42 lists dev tooling (check `04_solution_strategy.adoc` and `08_concepts.adoc`; change only what applies).
 
 ## 2. Screenshot planning module
 
