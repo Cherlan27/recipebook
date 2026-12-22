@@ -6,9 +6,9 @@ Every code task is test first: write the failing Vitest test, then the minimal c
 
 ## 2. Screenshot planning module
 
-- [ ] 2.1 Scenario "Folder with two pages" (mockup-ux-review): test that planning a folder `mockups-x` with `overview.html`, `detail.html`, a `mockup.css` and a subfolder with `inner.html` yields exactly the six PNG paths under `<repo>/.ux-review/mockups-x/`; implement page discovery and naming in `frontend/scripts/screenshotPlan.mjs` (design D2, D5).
-- [ ] 2.2 Scenario "Detail page with two tabs on a phone" (naming part): test that the tab file name for page `detail`, width 390, tab 2 is `detail-390-tab-2.png`; implement it in the same module.
-- [ ] 2.3 Scenario "Folder does not exist" and requirement "Invalid input stops the screenshot command": tests for a missing argument, a missing folder and a folder without `.html` files, each giving an error that names the problem; implement the checks in the same module.
+- [x] 2.1 Scenario "Folder with two pages" (mockup-ux-review): test that planning a folder `mockups-x` with `overview.html`, `detail.html`, a `mockup.css` and a subfolder with `inner.html` yields exactly the six PNG paths under `<repo>/.ux-review/mockups-x/`; implement page discovery and naming in `frontend/scripts/screenshotPlan.mjs` (design D2, D5).
+- [x] 2.2 Scenario "Detail page with two tabs on a phone" (naming part): test that the tab file name for page `detail`, width 390, tab 2 is `detail-390-tab-2.png`; implement it in the same module.
+- [x] 2.3 Scenario "Folder does not exist" and requirement "Invalid input stops the screenshot command": tests for a missing argument, a missing folder and a folder without `.html` files, each giving an error that names the problem; implement the checks in the same module.
 
 ## 3. Screenshot command
 
