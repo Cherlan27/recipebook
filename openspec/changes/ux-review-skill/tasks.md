@@ -13,7 +13,7 @@ Every code task is test first: write the failing Vitest test, then the minimal c
 ## 3. Screenshot command
 
 - [x] 3.1 Add the dev dependency `playwright` (1.66.x, `npm install --save-dev --prefix frontend playwright`) and the script `"screenshot": "node scripts/screenshot.mjs"` to `frontend/package.json`; add `.ux-review/` to `.gitignore`. Confirm `npm ci` downloads no browser (design D1).
-- [ ] 3.2 Write `frontend/scripts/screenshot.mjs`: use the planning module, render each page full-page with headless Chromium at each width (wait for `networkidle`, timeout tolerated), then click each visible tab after the first (design D4) and write the tab file; print the written paths; on a planning error print the message and exit with code 1. Needs the external tool Chromium: run `npx --prefix frontend playwright install chromium` once.
+- [x] 3.2 Write `frontend/scripts/screenshot.mjs`: use the planning module, render each page full-page with headless Chromium at each width (wait for `networkidle`, timeout tolerated), then click each visible tab after the first (design D4) and write the tab file; print the written paths; on a planning error print the message and exit with code 1. Needs the external tool Chromium: run `npx --prefix frontend playwright install chromium` once.
 
 ## 4. Skill and contributor docs
 
