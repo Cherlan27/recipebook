@@ -19,12 +19,12 @@ The change implements create, edit and delete with tests for every delta-spec sc
 The spec requirement "Errors are shown at the field and input is kept" says a `422` SHALL be shown under the field it names. Only `name` and `time` have the error markup (`has-error`, `aria-invalid`, `#<field>-error`); the `servings` field does not. The backend rejects negative `servings` (`ge=0` in `backend/app/schemas/recipe.py:30`) and the Serves input takes any numeric text, so when the user types "-1", the message appears only in the summary; the field itself shows no error and no `aria-invalid`. Proof: read the template (lines 449–462 have no error branch) and the schema; the API test in `recipes.test.ts` shows a 422 map is produced, but no view test covers `servings`. Fix: mirror the `time` markup (error class, `aria-invalid`, `#servings-error` paragraph) on the servings field.
 
 - Recommendation: fix
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R2 · MINOR · `frontend/src/views/RecipeDetailView.vue:54`
 The delete `accept` callback is `async` and awaits `deleteRecipe(id)` with no error handling. When the backend does not answer, answers 5xx, or the recipe was deleted meanwhile (404), the rejection is unhandled: the dialog closes, no toast or message appears, and the user stays on the detail page with no feedback — while the form view handles the same failure with a visible message (`failSave` in `RecipeFormView.vue`). Proof: read lines 54–59; PrimeVue calls the callback without awaiting or catching. Fix: catch the error and show a failure message or toast, staying on the page.
 
 - Recommendation: fix
-- Decision: pending
+- Decision: fix
 - Status: open
