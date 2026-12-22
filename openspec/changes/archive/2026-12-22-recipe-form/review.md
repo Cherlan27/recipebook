@@ -28,3 +28,40 @@ The delete `accept` callback is `async` and awaits `deleteRecipe(id)` with no er
 - Recommendation: fix
 - Decision: fix
 - Status: fixed
+## Round 2
+
+Base `8e63383` · Head `e676de3` · 2026-12-22 · Reviewer: human acceptance (product owner) and coordinator, in the running app (dev servers, seeded data, Chromium at 390 and 1280 px)
+
+### Summary
+
+Manual acceptance against the mockups found one CRITICAL readability bug and three smaller defects that the tests do not see (they check classes, not rendered colors or route reuse).
+
+### Findings
+
+#### R3 · CRITICAL · `frontend/src/style.css:645`
+The selected effort segment is unreadable: `.p-togglebutton-checked` gets the orange background and white text, but PrimeVue's inner `.p-togglebutton-content` keeps its own white background in the checked state, so the label is white on white with only a thin orange edge. Found by the product owner; computed styles show `color #fff` on a `#fff` content layer.
+
+- Recommendation: fix
+- Decision: fix – make the inner content layer transparent (no shadow) in the checked state so the orange background shows; check 4.5:1 for the white label.
+- Status: open
+
+#### R4 · MAJOR · `frontend/src/views/RecipeFormView.vue` / `frontend/src/App.vue`
+Going from `/#/recipes/new` directly to `/#/recipes/1/edit` (address bar, back/forward) keeps showing the empty "New recipe" form: the router reuses the same component instance and the form is set up only once. Reproduced at 390 and 1280 px.
+
+- Recommendation: fix
+- Decision: fix – re-create the form when the route changes (e.g. `<RouterView :key="$route.fullPath" />` in `App.vue`, or reload on route param change), with a Vitest test that navigates from new to edit.
+- Status: open
+
+#### R5 · MINOR · `frontend/src/views/RecipeFormView.vue`
+On a new recipe no effort segment is selected; the mockups and the README show "Not set" selected for an empty effort. `null` as option value is probably not matched by `SelectButton`.
+
+- Recommendation: fix
+- Decision: fix – "Not set" is shown selected when effort is empty, on new and on edit; it still sends `null`. Add a test.
+- Status: open
+
+#### R6 · MINOR · `frontend/src/style.css:632`
+At 390 px "Not set" wraps onto two lines and "Elaborate" is clipped: PrimeVue's inner content padding is larger than the mockup's.
+
+- Recommendation: fix
+- Decision: fix – reduce the inner padding so all four labels fit on one line at 390 px, as in `docs/design/issue-25-recipe-form/new.html`.
+- Status: open
