@@ -18,3 +18,6 @@ frontend/dist/
 
 # Mockup screenshots (npm run screenshot)
 .ux-review/
+
+# OpenSpec archive claim file (transient)
+.openspec-archive.lock
