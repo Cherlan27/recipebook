@@ -220,4 +220,18 @@ async def test_create_with_non_string_tag_is_422(client):
     messages = await invalid_field_names(response)
     assert any(key.startswith("tags") for key in messages)
 
+async def test_create_with_taken_number_is_409(client, db_session):
+    db_session.add(Recipe(nr=12, name="Pasta"))
+    await db_session.commit()
+
+    response = client.post("/api/recipes", json={"nr": 12, "name": "New"})
+
+    assert response.status_code == 409
+    detail = response.json()["detail"]
+    assert detail["recipe"] == {"id": 1, "name": "Pasta"}
+    assert "12" in detail["message"]
+    recipes = (await db_session.scalars(select(Recipe))).all()
+    assert [recipe.nr for recipe in recipes] == [12]
+
+
 

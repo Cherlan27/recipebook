@@ -1,5 +1,8 @@
+from typing import NoReturn
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
@@ -41,8 +44,22 @@ async def _resolve_tags(db: AsyncSession, names: list[str]) -> list[Tag]:
     return list(resolved.values())
 
 
+async def _raise_nr_conflict(db: AsyncSession, nr: int) -> NoReturn:
+    """Answer 409 with the existing recipe that holds the number (design D2)."""
+    existing = await db.scalar(select(Recipe).where(Recipe.nr == nr))
+    raise HTTPException(
+        status_code=409,
+        detail={
+            "message": f'Number {nr} is already used by "{existing.name}".',
+            "recipe": {"id": existing.id, "name": existing.name},
+        },
+    )
+
+
 @router.post("", response_model=RecipeDetail, status_code=status.HTTP_201_CREATED)
 async def create_recipe(body: RecipeWrite, db: AsyncSession = Depends(get_db)) -> Recipe:
+    if await db.scalar(select(Recipe.id).where(Recipe.nr == body.nr)) is not None:
+        await _raise_nr_conflict(db, body.nr)
     recipe = Recipe(
         nr=body.nr,
         name=body.name,
@@ -55,6 +72,11 @@ async def create_recipe(body: RecipeWrite, db: AsyncSession = Depends(get_db)) -
         tags=await _resolve_tags(db, body.tags),
     )
     db.add(recipe)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        # Two writes at once: the unique nr constraint caught what the check missed.
+        await db.rollback()
+        await _raise_nr_conflict(db, body.nr)
     await db.refresh(recipe)
     return recipe
