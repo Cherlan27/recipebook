@@ -20,11 +20,11 @@ The spec requirement "Errors are shown at the field and input is kept" says a `4
 
 - Recommendation: fix
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R2 · MINOR · `frontend/src/views/RecipeDetailView.vue:54`
 The delete `accept` callback is `async` and awaits `deleteRecipe(id)` with no error handling. When the backend does not answer, answers 5xx, or the recipe was deleted meanwhile (404), the rejection is unhandled: the dialog closes, no toast or message appears, and the user stays on the detail page with no feedback — while the form view handles the same failure with a visible message (`failSave` in `RecipeFormView.vue`). Proof: read lines 54–59; PrimeVue calls the callback without awaiting or catching. Fix: catch the error and show a failure message or toast, staying on the page.
 
 - Recommendation: fix
 - Decision: fix
-- Status: open
+- Status: fixed
