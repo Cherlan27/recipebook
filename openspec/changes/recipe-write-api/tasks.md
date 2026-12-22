@@ -19,7 +19,7 @@ Every task is test first: write the failing pytest test in `backend/tests/test_r
 
 ## 4. Documentation
 
-- [ ] 4.1 In `docs/arc42/adoc/05_building_block_view.adoc` list `POST`, `PUT` and `DELETE /api/recipes…` where the recipe endpoints are listed (interface lines and the `app/api/routes` row), and state that the API removes unused tags. No ADR.
+- [x] 4.1 In `docs/arc42/adoc/05_building_block_view.adoc` list `POST`, `PUT` and `DELETE /api/recipes…` where the recipe endpoints are listed (interface lines and the `app/api/routes` row), and state that the API removes unused tags. No ADR.
 
 ## 5. Verification
 
