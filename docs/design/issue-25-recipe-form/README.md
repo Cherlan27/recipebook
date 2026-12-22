@@ -32,7 +32,7 @@ These files are a reference for the implementation, not app code.
   value explicit.
 - **Kids' favorite:** a number field with − and + buttons, 0 to 10, may stay
   empty (PrimeVue `InputNumber` with `showButtons`). The empty input shows
-  the placeholder "0–10". From an empty field both buttons produce 1;
+  the placeholder "0–10". From an empty field, + gives 1 and − gives 0;
   a button is disabled at its bound (− at 0, + at 10).
 - **Tags:** chips with a remove button; typing shows existing tags with their
   use count and "Add new tag …" (PrimeVue `AutoComplete` with `multiple`).

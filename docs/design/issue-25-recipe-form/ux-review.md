@@ -35,7 +35,7 @@ or `skip` before `/ux-review apply`.
 - Problem: The empty input shows the placeholder "–" between the "−" and "+" buttons. Both dashes look alike, so the input does not read as a field and users may tap the wrong control. It is also undefined what "−" and "+" produce from the empty state.
 - Suggestion: Use a lighter, clearly field-like placeholder (e.g. "0–10") and define in the README the value both buttons produce from an empty input.
 - Decision: adopt
-- Outcome: done – all four form copies use the placeholder "0–10" and the README defines that both buttons produce 1 from an empty field.
+- Outcome: done – all four form copies use the placeholder "0–10" and the README defines that from an empty field + gives 1 and − gives 0 (corrected by the coordinator).
 
 #### U5 · MINOR · Chip remove button misses the 44 px target rule
 - Source: WCAG 2.5.5 target size; the README rule "Inputs: … at least 44 px high"
