@@ -14,6 +14,7 @@ These files are a reference for the implementation, not app code.
 |---|---|
 | `overview.html` | Search field, "Filters" button with the number of active filters, active filters as removable chips, "3 of 7 recipes" |
 | `filters.html` | The filter panel: bottom sheet on the phone, right side panel from 640 px |
+| `filters-tags.html` | The panel while finding a tag that is not among the most used |
 | `states.html` | 1: no search, no filter · 2: search "soup" · 3: no recipe matches |
 
 ## Decisions from refinement
@@ -25,13 +26,21 @@ These files are a reference for the implementation, not app code.
 - **Search field always visible, filters in a panel:** the "Filters" button
   shows how many filters are active. Active filters appear as removable chips
   above the list, with "Clear all". The search field has a clear button.
-- **Fixed steps instead of free values:**
-  - Time: Any, Up to 15 min, Up to 30 min, Up to 60 min.
-  - Effort: Any, Easy, Easy or medium.
-  - Kids' favorite: Any, 5 or more, 8 or more.
-  - Each group is a single choice; "Any" means no filter.
-- **Tags:** all existing tags with their use count, several can be chosen. A
-  recipe must have **all** chosen tags.
+- **Fixed steps as segments** (the same control as effort in the #25 form,
+  PrimeVue `SelectButton`), one choice per group, "Any" means no filter:
+  - Time, at most: Any, 15 min, 30 min, 60 min.
+  - Effort, at most: Any, Easy, Medium.
+  - Kids' favorite, at least: Any, 5+, 8+.
+  - Active filter chips read "≤ 60 min", "Effort ≤ Medium", "Kids 8+".
+- **Tags scale with a search field:** a chip cloud of all tags grows too long.
+  - "Most used": the 6 tags with the most recipes as toggle buttons with
+    their use count; one tap each.
+  - "Other tags": a search field with suggestions (the same control as the
+    tag input in #25, PrimeVue `AutoComplete` with `multiple`). It suggests
+    only tags outside "Most used"; chosen ones appear as chips in the field.
+    In the panel the suggestions push the content down instead of floating,
+    so they never hide behind the panel's edge.
+  - Several tags can be chosen; a recipe must have **all** chosen tags.
 - **Empty values:** a recipe without a value for a chosen filter is left out
   (for example a recipe without time when "Up to 30 min" is chosen). The panel
   says so.
@@ -52,3 +61,5 @@ These files are a reference for the implementation, not app code.
 
 - Should a change in the panel apply at once (as drawn) or only on "Show …"?
 - Are the fixed steps for time, effort and kids' favorite the right ones?
+- Is "Most used" (6 tags) plus "Other tags" clear, or should chosen rare tags
+  also appear among the quick picks?

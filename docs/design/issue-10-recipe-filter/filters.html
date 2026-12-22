@@ -32,7 +32,7 @@
     </div>
     <a class="btn btn-secondary filter-btn" href="filters.html" aria-label="Filters, 2 active" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Filters<span class="count" aria-hidden="true">2</span></a>
   </div>
-  <div class="active-filters" aria-label="Active filters"><span class="chip">main<button type="button" aria-label="Remove filter main"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span><span class="chip">Up to 60 min<button type="button" aria-label="Remove filter Up to 60 min"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span><button class="link-btn" type="button">Clear all</button></div>
+  <div class="active-filters" aria-label="Active filters"><span class="chip">main<button type="button" aria-label="Remove filter main"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span><span class="chip">≤ 60 min<button type="button" aria-label="Remove filter ≤ 60 min"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span><button class="link-btn" type="button">Clear all</button></div>
   <p class="result-count" role="status">3 of 7 recipes</p>
   <ul class="cards">
     <li><a class="card" href="#">
@@ -70,23 +70,28 @@
   <div class="grip" aria-hidden="true"></div>
   <header><h2 id="filters-title">Filters</h2><button class="close" type="button" aria-label="Close filters"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
   <div class="body">
-    <fieldset class="filter-group">
-      <legend>Tags</legend>
+    <div class="filter-group">
+      <span class="group-label" id="tags-label">Tags</span>
       <p class="hint">Shows recipes that have all chosen tags.</p>
-      <div class="options"><button class="opt" type="button" aria-pressed="true">main <span class="uses">4</span></button><button class="opt" type="button" aria-pressed="false">pasta <span class="uses">2</span></button><button class="opt" type="button" aria-pressed="false">vegetarian <span class="uses">2</span></button><button class="opt" type="button" aria-pressed="false">breakfast <span class="uses">1</span></button><button class="opt" type="button" aria-pressed="false">fish <span class="uses">1</span></button><button class="opt" type="button" aria-pressed="false">soup <span class="uses">1</span></button><button class="opt" type="button" aria-pressed="false">spicy <span class="uses">1</span></button><button class="opt" type="button" aria-pressed="false">sweet <span class="uses">1</span></button></div>
-    </fieldset>
-    <fieldset class="filter-group" role="radiogroup" aria-labelledby="time-legend">
-      <legend id="time-legend">Time</legend>
-      <div class="options"><button class="opt" type="button" role="radio" aria-checked="false">Any</button><button class="opt" type="button" role="radio" aria-checked="false">Up to 15 min</button><button class="opt" type="button" role="radio" aria-checked="false">Up to 30 min</button><button class="opt" type="button" role="radio" aria-checked="true">Up to 60 min</button></div>
-    </fieldset>
-    <fieldset class="filter-group" role="radiogroup" aria-labelledby="effort-legend">
-      <legend id="effort-legend">Effort</legend>
-      <div class="options"><button class="opt" type="button" role="radio" aria-checked="true">Any</button><button class="opt" type="button" role="radio" aria-checked="false">Easy</button><button class="opt" type="button" role="radio" aria-checked="false">Easy or medium</button></div>
-    </fieldset>
-    <fieldset class="filter-group" role="radiogroup" aria-labelledby="kids-legend">
-      <legend id="kids-legend">Kids' favorite</legend>
-      <div class="options"><button class="opt" type="button" role="radio" aria-checked="true">Any</button><button class="opt" type="button" role="radio" aria-checked="false">5 or more</button><button class="opt" type="button" role="radio" aria-checked="false">8 or more</button></div>
-    </fieldset>
+      <span class="sub-label" id="top-label">Most used</span>
+      <div class="options" role="group" aria-labelledby="top-label"><button class="opt" type="button" aria-pressed="true">main <span class="uses">4</span></button><button class="opt" type="button" aria-pressed="false">pasta <span class="uses">2</span></button><button class="opt" type="button" aria-pressed="false">vegetarian <span class="uses">2</span></button><button class="opt" type="button" aria-pressed="false">breakfast <span class="uses">1</span></button><button class="opt" type="button" aria-pressed="false">fish <span class="uses">1</span></button><button class="opt" type="button" aria-pressed="false">soup <span class="uses">1</span></button></div>
+      <label class="sub-label" for="tag-search">Other tags</label>
+      <div class="tag-field">
+        <div class="tag-input"><input id="tag-search" value="" placeholder="Type to find a tag" role="combobox" aria-expanded="false" aria-autocomplete="list"></div>
+      </div>
+    </div>
+    <div class="filter-group">
+      <span class="group-label" id="time-label">Time, at most</span>
+      <div class="segments" role="group" aria-labelledby="time-label"><button type="button" aria-pressed="false">Any</button><button type="button" aria-pressed="false">15 min</button><button type="button" aria-pressed="false">30 min</button><button type="button" aria-pressed="true">60 min</button></div>
+    </div>
+    <div class="filter-group">
+      <span class="group-label" id="effort-label">Effort, at most</span>
+      <div class="segments three" role="group" aria-labelledby="effort-label"><button type="button" aria-pressed="true">Any</button><button type="button" aria-pressed="false">Easy</button><button type="button" aria-pressed="false">Medium</button></div>
+    </div>
+    <div class="filter-group">
+      <span class="group-label" id="kids-label">Kids' favorite, at least</span>
+      <div class="segments three" role="group" aria-labelledby="kids-label"><button type="button" aria-pressed="true">Any</button><button type="button" aria-pressed="false">5+</button><button type="button" aria-pressed="false">8+</button></div>
+    </div>
     <p class="note">Recipes without a value for a chosen filter are left out.</p>
   </div>
   <footer>
