@@ -117,3 +117,13 @@ endif::arc42help[]
 *Rationale*: The server only ever sees `/`, so deep links and reloads work with the existing static mount; ADR-7 stays unchanged. History mode was rejected because it needs an SPA fallback route that must not shadow `/api`. No router was rejected because it gives no deep links and no back button.
 
 *Consequence*: Hash URLs look less clean. ADR-3 stays valid because the router holds no shared state. Switching to history mode later means a backend fallback route and one line in `src/router.ts`. Full decision record at `docs/adr/0009-vue-router-hash-mode.md`.
+
+=== ADR-10: Playwright for design screenshots
+
+*Context*: The UX review of mockups (issue #22) needs screenshots at phone, tablet and desktop width.
+
+*Decision*: The `playwright` library as a frontend dev dependency; `npm run screenshot -- <folder>` renders a mockup folder into the git-ignored `.ux-review/`.
+
+*Rationale*: Headless and reproducible. `@playwright/test` would be a second, unused test runner; Claude in Chrome needs a running browser.
+
+*Consequence*: The browser is installed once by hand (`npx playwright install chromium`); `npm ci`, `make check`, CI and the Docker build download none. Full decision record at `docs/adr/0010-playwright-for-design-screenshots.md`.

@@ -21,6 +21,8 @@ Every piece of work starts from a GitHub issue and maps one-to-one onto:
 Docs-only changes do not need the coordinator: branch, `make check`, PR.
 Issues labelled `refinement needed` are refined first: open questions answered,
 acceptance criteria and Definition of Done verifiable.
+For UI issues, mockups live under `docs/design/<issue-folder>/`; run `/ux-review` on them
+during refinement, before propose.
 
 Commit messages follow the Conventional Commits style used in the history
 (`feat:`, `fix:`, `docs:`, `chore:`, …).

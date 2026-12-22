@@ -49,6 +49,7 @@ endif::arc42help[]
 === Development Tooling
 
 * Root `Makefile` with targets `backend`, `frontend`, and `dev` (starts both servers in parallel) as a single local entry point (see ADR-4).
+* `npm run screenshot -- <folder>` (frontend) renders static mockups with headless Chromium via Playwright for the UX review; it is not part of `make check` (see ADR-10).
 
 === Deployment Strategy
 
