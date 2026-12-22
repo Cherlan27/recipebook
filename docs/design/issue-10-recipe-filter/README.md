@@ -20,8 +20,8 @@ These files are a reference for the implementation, not app code.
 ## Decisions from refinement
 
 - **Filtering happens in the backend:** `GET /api/recipes` gets optional query
-  parameters (search text, tags, maximum time, maximum effort, minimum kids'
-  favorite). The overview sends a new request when a filter changes, and
+  parameters (search text, tags, and a lower and an upper bound for time,
+  effort and kids' favorite). The overview sends a new request when a filter changes, and
   waits about 300 ms after the last keystroke in the search field.
 - **Search field always visible, filters in a panel:** the "Filters" button
   shows how many filters are active. Active filters appear as removable chips
