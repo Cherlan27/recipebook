@@ -26,17 +26,22 @@ These files are a reference for the implementation, not app code.
 - **Search field always visible, filters in a panel:** the "Filters" button
   shows how many filters are active. Active filters appear as removable chips
   above the list, with "Clear all". The search field has a clear button.
-- **Sliders with snapping stops** (PrimeVue `Slider` with `step`) for time,
-  effort and kids' favorite. One rule for all three: one end means "Any" (no
-  filter), and moving away from it filters more strictly. The filled part of
-  the track is the range that stays in the list.
-  - Time, at most: 15, 30, 45, 60, 90, 120 min, then "Any" at the right end.
-  - Effort, at most: Easy, Medium, then "Any" at the right end.
-  - Kids' favorite, at least: "Any" at the left end, then 1 to 10.
-  - The current value stands above the slider in words ("Up to 60 min",
-    "Easy or medium", "8 or more") and is the slider's `aria-valuetext`.
-  - The thumb is 28 px with a 44 px hit area; arrow keys move one stop.
-  - Active filter chips read "≤ 60 min", "Easy or medium", "Kids 8+".
+- **Range sliders with two thumbs** (PrimeVue `Slider` with `range` and
+  `step`) for time, effort and kids' favorite: the user narrows a range from
+  both sides. The filled part between the thumbs is the range that stays in
+  the list; the full range means no filter.
+  - Time: 0, 15, 30, 45, 60, 90, 120, 120+ min ("120+" has no upper limit).
+  - Effort: Easy, Medium, Elaborate.
+  - Kids' favorite: 0 to 10.
+  - The current range stands above the slider in words: "15–60 min", "Up to
+    60 min", "From 30 min", "Easy – Medium", "Medium only", "5 or more",
+    "Any time" / "Any effort" / "Any rating" for the full range.
+  - Each thumb is its own slider for keyboard and screen readers ("Time,
+    from" / "Time, to"); arrow keys move one stop; the thumbs cannot pass
+    each other. Thumbs are 28 px with a 44 px hit area.
+  - Active filter chips read "15–60 min", "Easy – Medium", "Kids 5–10".
+  - The backend gets a lower and an upper bound per field; the full range
+    sends neither.
 - **Tags scale with a search field:** a chip cloud of all tags grows too long.
   - "Most used": the 6 tags with the most recipes as toggle buttons with
     their use count; one tap each.
@@ -46,9 +51,9 @@ These files are a reference for the implementation, not app code.
     In the panel the suggestions push the content down instead of floating,
     so they never hide behind the panel's edge.
   - Several tags can be chosen; a recipe must have **all** chosen tags.
-- **Empty values:** a recipe without a value for a chosen filter is left out
-  (for example a recipe without time when "Up to 30 min" is set). The panel
-  says so.
+- **Empty values:** as soon as a range is narrowed, recipes without a value
+  for that field are left out (for example a recipe without time when the
+  time range is "Up to 30 min"). The full range keeps them. The panel says so.
 - **Search:** in the recipe name, case does not matter.
 - **Result count:** "3 of 7 recipes" while a search or filter is active,
   "7 recipes" otherwise. It is a live region, so screen readers hear changes.
@@ -65,6 +70,6 @@ These files are a reference for the implementation, not app code.
 ## Open for the UX review
 
 - Should a change in the panel apply at once (as drawn) or only on "Show …"?
-- Are the slider stops right, and are sliders precise enough on the phone?
+- Are the slider stops right, and are two thumbs precise enough on the phone?
 - Is "Most used" (6 tags) plus "Other tags" clear, or should chosen rare tags
   also appear among the quick picks?
