@@ -23,7 +23,7 @@ The change implements all five write endpoints' scenarios from the delta specs w
 
 - Recommendation: skip — out of spec scope, unrealistic for the deployment.
 - Decision: fix — the code does not meet design D2 (an `IntegrityError` on `nr` must answer `409`): on `PUT` the autoflush raises it before `_commit_or_conflict`. Fix: (A) catch `IntegrityError` around the whole write, from the first flush to the commit, and tell the constraint apart by the SQLite message: `recipes.nr` gives the D2 `409` (without `recipe` if the holder is gone), any other constraint is re-raised; (B) create tags with `INSERT … ON CONFLICT(name_key) DO NOTHING` and read them back, so a tag race no longer raises at all. Each case gets a deterministic test that simulates the race (e.g. monkeypatch the pre-check or insert the conflicting row first), no threads.
-- Status: open
+- Status: fixed
 
 #### R2 · MINOR · `backend/tests/test_recipes_api.py`
 
