@@ -17,8 +17,8 @@ Every code task is test first: write the failing Vitest test, then the minimal c
 
 ## 4. Skill and contributor docs
 
-- [ ] 4.1 Write `.claude/skills/ux-review/SKILL.md` (frontmatter `name: ux-review`, a `description` that says when to use it): the two steps `review <folder>` and `apply <folder>` exactly as the requirements "A UX review writes decidable findings" and "Apply changes only adopted findings" say; the six review steps from issue #22 (context, render with `npm --prefix frontend run screenshot -- <folder>`, persona scenarios, systematic checks, rating with at most 15 findings, output); the four personas from issue #22; the finding block format per design D6; the one-time Chromium install; the rule that the skill never changes app code.
-- [ ] 4.2 In `CONTRIBUTING.md` (refinement paragraph) and `CLAUDE.md` (Workflow list) add one short line each: mockups for UI issues live under `docs/design/<issue-folder>/`, and `/ux-review` runs on them during refinement, before propose.
+- [x] 4.1 Write `.claude/skills/ux-review/SKILL.md` (frontmatter `name: ux-review`, a `description` that says when to use it): the two steps `review <folder>` and `apply <folder>` exactly as the requirements "A UX review writes decidable findings" and "Apply changes only adopted findings" say; the six review steps from issue #22 (context, render with `npm --prefix frontend run screenshot -- <folder>`, persona scenarios, systematic checks, rating with at most 15 findings, output); the four personas from issue #22; the finding block format per design D6; the one-time Chromium install; the rule that the skill never changes app code.
+- [x] 4.2 In `CONTRIBUTING.md` (refinement paragraph) and `CLAUDE.md` (Workflow list) add one short line each: mockups for UI issues live under `docs/design/<issue-folder>/`, and `/ux-review` runs on them during refinement, before propose.
 
 ## 5. Verification
 
