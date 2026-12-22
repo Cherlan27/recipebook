@@ -43,25 +43,25 @@ The selected effort segment is unreadable: `.p-togglebutton-checked` gets the or
 
 - Recommendation: fix
 - Decision: fix – make the inner content layer transparent (no shadow) in the checked state so the orange background shows; check 4.5:1 for the white label.
-- Status: open
+- Status: fixed
 
 #### R4 · MAJOR · `frontend/src/views/RecipeFormView.vue` / `frontend/src/App.vue`
 Going from `/#/recipes/new` directly to `/#/recipes/1/edit` (address bar, back/forward) keeps showing the empty "New recipe" form: the router reuses the same component instance and the form is set up only once. Reproduced at 390 and 1280 px.
 
 - Recommendation: fix
 - Decision: fix – re-create the form when the route changes (e.g. `<RouterView :key="$route.fullPath" />` in `App.vue`, or reload on route param change), with a Vitest test that navigates from new to edit.
-- Status: open
+- Status: fixed
 
 #### R5 · MINOR · `frontend/src/views/RecipeFormView.vue`
 On a new recipe no effort segment is selected; the mockups and the README show "Not set" selected for an empty effort. `null` as option value is probably not matched by `SelectButton`.
 
 - Recommendation: fix
 - Decision: fix – "Not set" is shown selected when effort is empty, on new and on edit; it still sends `null`. Add a test.
-- Status: open
+- Status: fixed
 
 #### R6 · MINOR · `frontend/src/style.css:632`
 At 390 px "Not set" wraps onto two lines and "Elaborate" is clipped: PrimeVue's inner content padding is larger than the mockup's.
 
 - Recommendation: fix
 - Decision: fix – reduce the inner padding so all four labels fit on one line at 390 px, as in `docs/design/issue-25-recipe-form/new.html`.
-- Status: open
+- Status: fixed
