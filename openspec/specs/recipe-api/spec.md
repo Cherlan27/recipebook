@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Read-only HTTP endpoints that return the stored recipes as JSON, so that the user interface can show an overview and a single recipe.
+HTTP endpoints that return, create, change and delete recipes as JSON, so that the user interface can show an overview and a single recipe and maintain the recipe book.
 
 ## Requirements
 
