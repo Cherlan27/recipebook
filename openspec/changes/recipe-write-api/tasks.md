@@ -10,8 +10,8 @@ Every task is test first: write the failing pytest test in `backend/tests/test_r
 ## 2. Replace
 
 - [x] 2.1 Scenarios "Recipe is changed" and "Unknown recipe is changed": `PUT /api/recipes/{id}` with full replace (design D6). For `updated_at`, set an old value in the database first and assert it changed; assert `created_at` is unchanged (no comparison of two clock reads).
-- [ ] 2.2 Scenario "Recipe keeps its own number" and the `409` of "Number is taken" for `PUT` (another recipe's number).
-- [ ] 2.3 Scenario "Tag is removed from a recipe": `_delete_unused_tags` (design D5) called in `PUT` before commit.
+- [x] 2.2 Scenario "Recipe keeps its own number" and the `409` of "Number is taken" for `PUT` (another recipe's number).
+- [x] 2.3 Scenario "Tag is removed from a recipe": `_delete_unused_tags` (design D5) called in `PUT` before commit.
 
 ## 3. Delete
 
