@@ -5,7 +5,7 @@ Every task is test first: write the failing pytest test in `backend/tests/test_r
 - [x] 1.1 Scenarios "Recipe with all fields is created" and "Recipe with only the required fields is created" (recipe-api): add `RecipeWrite` to `app/schemas/recipe.py` and export it (design D1); add `POST /api/recipes` answering `201` with `RecipeDetail`. Tags may be plain new tags in this task.
 - [x] 1.2 Scenario "Existing and new tags": extract `normalize_tag_name` in `app/models/tag.py` and use it in the `Tag` validator (design D3; the existing tag model tests stay green); add `_resolve_tags` in `recipes.py` and use it in `POST` (design D4).
 - [x] 1.3 Scenarios "Several invalid fields" and "Negative numbers": bounds and the `name` validator in `RecipeWrite`; assert `422`, the field names in `detail[].loc`, a non-empty `msg` each, and that no recipe is stored.
-- [ ] 1.4 Scenario "Number is taken": check the number before insert and map an `IntegrityError` on `nr` to the same `409` body (design D2).
+- [x] 1.4 Scenario "Number is taken": check the number before insert and map an `IntegrityError` on `nr` to the same `409` body (design D2).
 
 ## 2. Replace
 
