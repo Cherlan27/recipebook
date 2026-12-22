@@ -1,5 +1,7 @@
 import { mount, type ComponentMountingOptions, type VueWrapper } from '@vue/test-utils'
 import PrimeVue from 'primevue/config'
+import ConfirmationService from 'primevue/confirmationservice'
+import ToastService from 'primevue/toastservice'
 import type { Component } from 'vue'
 import { preset } from '../theme'
 
@@ -8,6 +10,9 @@ const primeVuePlugin: [typeof PrimeVue, object] = [
   PrimeVue,
   { theme: { preset, options: { darkModeSelector: false } } },
 ]
+
+// Toast and confirmation services, as registered in main.ts (design D6).
+const services = [ToastService, ConfirmationService]
 
 /**
  * Mounts a component with the PrimeVue plugin and the app theme (design D7),
@@ -22,7 +27,7 @@ export function mountWithPrimeVue(
     ...rest,
     global: {
       ...global,
-      plugins: [primeVuePlugin, ...(global?.plugins ?? [])],
+      plugins: [primeVuePlugin, ...services, ...(global?.plugins ?? [])],
     },
   })
 }

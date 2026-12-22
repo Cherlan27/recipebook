@@ -1,0 +1,146 @@
+/* Mockup styles for issue #25 (recipe form). Builds on the #18 tokens and
+   components in ../issue-18-recipe-styling/mockup.css; only new parts are here. */
+:root {
+  --danger: #b91c1c;        /* red-700: white text on it has 6.5:1, as text on white 6.5:1 */
+  --danger-hover: #991b1b;  /* red-800 */
+  --danger-tint: #fef2f2;   /* red-50: error summary background */
+  --danger-border: #fecaca; /* red-200 */
+  --field-border: #94a3b8;  /* slate-400: 3:1 against white (WCAG 1.4.11) */
+  --success: #15803d;       /* green-700 */
+}
+
+/* Buttons: primary .btn comes from #18; these are the other kinds. */
+.btn svg { flex-shrink: 0; }
+.btn { gap: 8px; }
+.btn-secondary { background: var(--surface); color: var(--primary-hover); border: 1px solid var(--primary-border); }
+.btn-secondary:hover { background: var(--primary-tint); color: var(--primary-hover); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { background: var(--danger-hover); color: #fff; }
+.btn-danger-outline { background: var(--surface); color: var(--danger); border: 1px solid var(--danger-border); }
+.btn-danger-outline:hover { background: var(--danger-tint); color: var(--danger-hover); }
+/* Saving state (U1): the disabled submit button shows a spinner instead of the check */
+.btn[disabled], .btn[aria-disabled="true"] { opacity: 0.7; cursor: default; }
+.spinner { width: 20px; height: 20px; border-radius: 50%; border: 2.4px solid rgba(255, 255, 255, 0.4); border-top-color: #fff; animation: spin 0.9s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn-text { background: transparent; color: var(--primary-hover); }
+.btn-text:hover { background: var(--primary-tint); color: var(--primary-hover); }
+
+/* Overview: title row with the "New recipe" button */
+.page-title .titles { display: flex; flex-direction: column; gap: 2px; }
+.page-title { align-items: center; }
+
+/* Detail: actions above the title (phone: two equal buttons) */
+.hero-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.detail-actions { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.form-head .back-desktop { display: none; }
+
+/* Form page */
+.form-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+.form-head h1 { font-size: 26px; }
+.form-head p { margin: 0; font-size: 14px; color: var(--muted-dark); }
+.form-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.form-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 18px 16px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.form-card h2 { font-size: 18px; }
+.row { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.row.three > .field:last-child { grid-column: 1 / -1; }
+
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field > label, .field > .label { font-size: 15px; font-weight: 600; color: var(--heading); }
+.field .req { color: var(--danger); margin-left: 2px; }
+.field .hint { font-size: 13px; line-height: 1.4; color: var(--muted); }
+.input, .textarea { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--field-border); border-radius: var(--radius-tile); background: var(--surface); font: 400 16px var(--font); color: var(--heading); }
+.input::placeholder, .textarea::placeholder { color: var(--muted); }
+/* Desktop (U11): name and tag inputs keep a comfortable measure */
+@media (min-width: 1024px) {
+  #name, .tag-input, .tag-input input { max-width: 640px; }
+}
+.input:focus, .textarea:focus, .input.is-focused, .tag-input.is-focused { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
+.textarea { padding: 10px 12px; font-size: 17px; line-height: 1.5; resize: vertical; }
+.suffix { position: relative; }
+.suffix .input { padding-right: 52px; }
+.suffix span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--muted); pointer-events: none; }
+.count-line { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); }
+.count-line > span:last-child { white-space: nowrap; }
+.count-line strong { color: var(--text); font-weight: 600; }
+
+/* Effort: segmented control (PrimeVue SelectButton) */
+.segments { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--field-border); border-radius: var(--radius-tile); overflow: hidden; }
+.segments button { min-height: 44px; border: 0; background: var(--surface); font: 600 14px var(--font); color: var(--text); cursor: pointer; padding: 0 4px; }
+.segments button + button { border-left: 1px solid var(--field-border); }
+.segments button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+
+/* Kids' favorite: number with buttons (PrimeVue InputNumber showButtons) */
+.stepper { display: flex; align-items: center; gap: 8px; }
+.stepper button { width: 44px; height: 44px; border: 1px solid var(--field-border); border-radius: var(--radius-tile); background: var(--surface); color: var(--primary-hover); font: 700 20px var(--font); cursor: pointer; }
+.stepper button[disabled] { color: var(--muted); background: var(--primary-tint); cursor: default; }
+.stepper .input { width: 64px; text-align: center; }
+.stepper .of { font-size: 15px; color: var(--muted); }
+
+/* Tags: chips input with suggestions (PrimeVue AutoComplete multiple) */
+.tag-field { position: relative; }
+.tag-input { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; padding: 5px 8px; border: 1px solid var(--field-border); border-radius: var(--radius-tile); background: var(--surface); }
+.chip { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 2px 0 10px; border-radius: 999px; background: var(--primary-tint); border: 1px solid var(--primary-border); color: var(--primary-hover); font: 600 14px var(--font); }
+/* The × stays visually small, but the hit area is 44×44 px (WCAG 2.5.5, U5) */
+.chip button { width: 28px; height: 28px; border: 0; border-radius: 50%; background: transparent; color: var(--primary-hover); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; position: relative; }
+.chip button::after { content: ""; position: absolute; top: 50%; left: 50%; width: 44px; height: 44px; transform: translate(-50%, -50%); }
+.chip button:hover { background: var(--primary-border); }
+.tag-input input { flex: 1; min-width: 100px; height: 32px; border: 0; outline: 0; font: 400 16px var(--font); color: var(--heading); background: transparent; }
+.suggestions { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 6px; list-style: none; max-height: 280px; overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-tile); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); }
+.suggestions li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 0 10px; border-radius: 6px; font-size: 16px; color: var(--heading); cursor: pointer; }
+.suggestions li .uses { font-size: 13px; color: var(--muted); }
+.suggestions li[aria-selected="true"] { background: var(--primary-tint); }
+.suggestions li.create { color: var(--primary-hover); font-weight: 600; border-top: 1px solid var(--line); border-radius: 0 0 6px 6px; }
+
+/* Errors */
+.field.has-error .input, .field.has-error .tag-input { border-color: var(--danger); border-width: 2px; }
+.field-error { margin: 0; display: flex; align-items: flex-start; gap: 6px; font-size: 14px; line-height: 1.4; color: var(--danger); }
+.field-error svg { flex-shrink: 0; margin-top: 2px; }
+.alert { display: flex; gap: 10px; padding: 14px 16px; margin-bottom: 16px; border-radius: var(--radius-tile); background: var(--danger-tint); border: 1px solid var(--danger-border); color: var(--heading); font-size: 15px; line-height: 1.45; }
+.alert svg { flex-shrink: 0; color: var(--danger); margin-top: 2px; }
+.alert strong { display: block; color: var(--danger-hover); }
+.alert ul { margin: 4px 0 0; padding-left: 18px; }
+.alert a { color: var(--danger-hover); text-decoration: underline; font-weight: 600; }
+.alert p { margin: 2px 0 0; }
+
+/* Action bar. In the app it sticks to the bottom of the screen while the form
+   scrolls (position: sticky; bottom: 0). The mockup keeps it static at the end,
+   because full-page screenshots would paint a sticky bar across the form. */
+.action-bar { position: static; z-index: 4; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgba(15, 23, 42, 0.06); }
+.action-bar .inner { max-width: 1120px; margin: 0 auto; padding: 10px 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+
+/* Toast (PrimeVue Toast) */
+.toast { position: fixed; z-index: 10; left: 16px; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: var(--radius-tile); background: var(--heading); color: #fff; font-size: 15px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2); }
+.toast svg { color: #86efac; flex-shrink: 0; }
+
+/* Dialog (PrimeVue ConfirmDialog) */
+.backdrop { position: fixed; inset: 0; z-index: 20; background: rgba(15, 23, 42, 0.5); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.dialog { width: 100%; max-width: 420px; background: var(--surface); border-radius: var(--radius-card); padding: 22px 20px 18px; box-shadow: 0 20px 48px rgba(15, 23, 42, 0.3); display: flex; flex-direction: column; gap: 10px; }
+.dialog h2 { font-size: 20px; }
+.dialog p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--text); }
+/* "Keep …" is first in the DOM and first in the paint order (U6): on the
+   phone it is on top, from 640 px it sits left of the danger button. */
+.dialog .buttons { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+
+/* Annotation bars (not app UI), as in #18 states.html */
+.state-note { max-width: 1120px; margin: 0 auto; padding: 24px 16px 8px; font: 700 13px var(--font); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted-dark); }
+.state-frame { border-top: 2px dashed var(--primary-border); }
+
+@media (min-width: 640px) {
+  .dialog .buttons { flex-direction: row; justify-content: flex-end; }
+  .toast { left: auto; right: 24px; bottom: 24px; min-width: 320px; }
+  .detail-actions { flex: 0 0 auto; display: flex; margin-left: auto; }
+  .row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .row.three > .field:last-child { grid-column: auto; }
+}
+
+@media (min-width: 1024px) {
+  .form-head h1 { font-size: 32px; }
+  .form-grid { grid-template-columns: 360px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .form-grid .wide { grid-column: 1 / -1; }
+  .form-card { padding: 22px 24px; }
+  .action-bar .inner { padding: 12px 24px; display: flex; justify-content: flex-end; align-items: center; }
+  .action-bar .btn { min-width: 140px; }
+  .form-head .back-desktop { display: inline-flex; align-self: flex-start; margin-bottom: 4px; }
+}

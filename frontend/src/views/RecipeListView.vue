@@ -27,6 +27,21 @@ load()
   <main class="container">
     <div class="page-title">
       <h1>Recipes</h1>
+      <RouterLink class="btn" to="/recipes/new">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        New recipe
+      </RouterLink>
     </div>
     <div v-if="backendUnavailable" class="message">
       <div class="box">
@@ -39,6 +54,7 @@ load()
       <div class="box">
         <h2>No recipes yet</h2>
         <p>Add your first recipe to see it here.</p>
+        <RouterLink class="btn" to="/recipes/new">New recipe</RouterLink>
       </div>
     </div>
     <ul v-else-if="recipes" class="cards">

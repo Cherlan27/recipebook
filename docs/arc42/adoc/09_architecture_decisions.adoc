@@ -112,7 +112,7 @@ endif::arc42help[]
 
 *Context*: Issue #8 adds the first two views (overview and recipe detail) and needs deep links and a working back button. The backend serves the static frontend at `/` after all routers (ADR-7).
 
-*Decision*: Vue Router in hash mode, with the routes `/` and `/recipes/:id` (addresses like `/#/recipes/5`, using the recipe `id`).
+*Decision*: Vue Router in hash mode, with the routes `/`, `/recipes/new`, `/recipes/:id` and `/recipes/:id/edit` (addresses like `/#/recipes/5`, using the recipe `id`).
 
 *Rationale*: The server only ever sees `/`, so deep links and reloads work with the existing static mount; ADR-7 stays unchanged. History mode was rejected because it needs an SPA fallback route that must not shadow `/api`. No router was rejected because it gives no deep links and no back button.
 
