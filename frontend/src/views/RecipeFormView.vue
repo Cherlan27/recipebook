@@ -80,12 +80,21 @@ const dirty = computed(
   () => snapshot.value !== null && JSON.stringify(form.value) !== snapshot.value,
 )
 
+// SelectButton never matches a null option value (review R5), so 0 stands
+// for "Not set" on screen and maps back to null in the form.
 const effortOptions = [
-  { label: 'Not set', value: null },
+  { label: 'Not set', value: 0 },
   { label: 'Easy', value: 1 },
   { label: 'Medium', value: 2 },
   { label: 'Elaborate', value: 3 },
 ]
+
+const effortModel = computed<number>({
+  get: () => form.value.effort ?? 0,
+  set: (value) => {
+    form.value.effort = value === 0 ? null : value
+  },
+})
 
 // The pt passthrough puts aria-invalid on the InputNumber input itself (review R1).
 const kidsPt = computed(() =>
@@ -515,7 +524,7 @@ function focusField(field: string) {
           <div class="field" :class="{ 'has-error': fieldErrors.effort }">
             <span class="label" id="effort-label">Effort</span>
             <SelectButton
-              v-model="form.effort"
+              v-model="effortModel"
               :options="effortOptions"
               optionLabel="label"
               optionValue="value"

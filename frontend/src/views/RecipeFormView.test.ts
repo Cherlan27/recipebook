@@ -439,6 +439,35 @@ describe('RecipeFormView, edit mode', () => {
 })
 
 describe('RecipeFormView, field help', () => {
+  it('shows "Not set" selected on a new form and still sends a null effort', async () => {
+    const fetchMock = stubApi({
+      'GET /api/recipes': response(200, []),
+      'POST /api/recipes': response(201, detailRecipe({ id: 9, nr: 1 })),
+    })
+
+    const { wrapper } = await mountForm('/recipes/new')
+    const notSet = wrapper.findAll('.effort-select button')[0]!
+    expect(notSet.text()).toBe('Not set')
+    expect(notSet.attributes('aria-pressed')).toBe('true')
+
+    await wrapper.find('#name').setValue('Soup')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(postsTo(fetchMock)[0]).toEqual(expect.objectContaining({ effort: null }))
+  })
+
+  it('shows "Not set" selected when the stored effort is empty', async () => {
+    stubApi({
+      'GET /api/recipes': response(200, []),
+      'GET /api/recipes/4': response(200, detailRecipe({ effort: null })),
+    })
+
+    const { wrapper } = await mountForm('/recipes/4/edit')
+    const notSet = wrapper.findAll('.effort-select button')[0]!
+    expect(notSet.attributes('aria-pressed')).toBe('true')
+  })
+
   it('sends the picked effort and "Not set" as an empty effort', async () => {
     const fetchMock = stubApi({
       'GET /api/recipes': response(200, []),
