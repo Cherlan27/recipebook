@@ -176,3 +176,48 @@ async def test_create_reuses_existing_tag_ignoring_case(client, db_session):
     tags = (await db_session.scalars(select(Tag))).all()
     assert sorted(tag.name for tag in tags) == ["Oven", "Quick"]
 
+async def invalid_field_names(response) -> dict[str, str]:
+    """Map field name to its message from a FastAPI 422 detail."""
+    assert response.status_code == 422
+    messages: dict[str, str] = {}
+    for error in response.json()["detail"]:
+        messages[".".join(str(part) for part in error["loc"][1:])] = error["msg"]
+        assert error["msg"]
+    return messages
+
+
+async def test_create_with_several_invalid_fields_is_422(client, db_session):
+    response = client.post(
+        "/api/recipes",
+        json={"nr": 0, "name": "   ", "effort": 4, "kids_favorite": 11},
+    )
+
+    messages = await invalid_field_names(response)
+    assert set(messages) >= {"nr", "name", "effort", "kids_favorite"}
+    assert (await db_session.scalars(select(Recipe))).all() == []
+
+
+async def test_create_with_negative_numbers_is_422(client, db_session):
+    response = client.post(
+        "/api/recipes", json={"nr": 1, "name": "Soup", "time_minutes": -5, "servings": -1}
+    )
+
+    messages = await invalid_field_names(response)
+    assert set(messages) >= {"time_minutes", "servings"}
+    assert (await db_session.scalars(select(Recipe))).all() == []
+
+
+async def test_create_without_required_fields_is_422(client):
+    response = client.post("/api/recipes", json={})
+
+    messages = await invalid_field_names(response)
+    assert set(messages) >= {"nr", "name"}
+
+
+async def test_create_with_non_string_tag_is_422(client):
+    response = client.post("/api/recipes", json={"nr": 1, "name": "Soup", "tags": [5]})
+
+    messages = await invalid_field_names(response)
+    assert any(key.startswith("tags") for key in messages)
+
+

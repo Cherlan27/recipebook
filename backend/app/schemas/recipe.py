@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictStr, field_validator
 
 from app.models import Tag
 
@@ -23,20 +23,23 @@ class RecipeListItem(BaseModel):
 
 
 class RecipeWrite(BaseModel):
-    nr: int
+    nr: int = Field(ge=1)
     name: str
-    effort: int | None = None
-    time_minutes: int | None = None
-    servings: int | None = None
-    kids_favorite: int | None = None
+    effort: int | None = Field(default=None, ge=1, le=3)
+    time_minutes: int | None = Field(default=None, ge=0)
+    servings: int | None = Field(default=None, ge=0)
+    kids_favorite: int | None = Field(default=None, ge=0, le=10)
     ingredients: str | None = None
     steps: str | None = None
-    tags: list[str] = []
+    tags: list[StrictStr] = []
 
     @field_validator("name")
     @classmethod
     def strip_name(cls, value: str) -> str:
-        return value.strip()
+        name = value.strip()
+        if not name:
+            raise ValueError("Name must not be empty")
+        return name
 
 
 class RecipeDetail(RecipeListItem):
