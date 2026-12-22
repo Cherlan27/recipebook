@@ -96,6 +96,10 @@ Building blocks in `frontend/src` (ADR-9, no shared state, ADR-3):
 | `views/RecipeDetailView.vue` | One recipe with all filled fields, with the not-found and backend-unreachable hints
 | `api/recipes.ts` | Typed `fetchRecipes()` and `fetchRecipe(id)`; throws `NotFoundError` on `404` and `BackendUnavailableError` on network errors and `5xx`
 | `toLines` | Pure function that splits ingredients and steps text into non-empty lines
+| `theme.ts` | PrimeVue Aura preset customized to the app palette (ADR-11); installed light-only (`darkModeSelector: false`)
+| `style.css` | Shared design tokens (colors, radii) as CSS custom properties and base styles for all views
+| `display.ts` | Pure display helpers (`effortWord`, `tileValue`) that map recipe values to their shown text, including `–` for missing values
+| `useMinWidth` | Composable around `window.matchMedia` that switches the detail view between tabs (narrow) and side-by-side layout (wide)
 |===
 
 === Level 2

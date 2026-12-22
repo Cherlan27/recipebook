@@ -79,3 +79,13 @@ A root `Makefile` bundles the start commands for backend and frontend (`make bac
 === Frontend Architecture Style
 
 Vue 3 components are written with the Composition API (`<script setup lang="ts">`) instead of the Options API. This groups logic by feature rather than by option type and gives better TypeScript type inference. State management via Pinia is deliberately deferred until a feature needs real cross-component state.
+
+=== Design Tokens and Accessibility
+
+The look follows the approved mockups (`docs/design/issue-18-recipe-styling/`) at phone, tablet and desktop width (issue #18).
+
+* **Tokens in two places.** The color palette and radii of the mockups become the app's tokens: the PrimeVue preset carries the primary palette (`#c2410c`), and `src/style.css` defines the app tokens as CSS custom properties (`--ground`, `--surface`, `--line`, `--heading`, `--text`, `--muted`, `--muted-on-ground`, radii). Issues #9 and #10 reuse them instead of picking new colors.
+* **Light mode only.** The interface stays light regardless of the system setting; the preset is installed with `darkModeSelector: false`.
+* **Readability while cooking.** Ingredients and steps text is at least 17 px, touch targets at least 44 px, and text contrast at least 4.5:1 (muted text on the page background uses slate-600 `#475569`, slate-500 only on white surfaces).
+* **Layout rules.** Cards are 1 column below 640 px, 2 columns from 640 px, 3 columns from 1024 px. Ingredients and steps are tabs below 1024 px and side by side from 1024 px; the switch happens in script (`useMinWidth`), not by hiding markup in CSS, so no duplicate text reaches screen readers or tests.
+* **Display rules as pure functions.** `src/display.ts` maps recipe values to shown text (`effortWord`, `tileValue`); unit-tested in isolation, called from both views.

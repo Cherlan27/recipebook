@@ -45,6 +45,8 @@ endif::arc42help[]
 
 * Vue 3 with TypeScript and the Composition API (`<script setup>`) instead of the Options API — better type inference, logic grouped by feature rather than by option type (see ADR-2).
 * No state management (Pinia) in the scaffold — introduced only once a feature needs real cross-component state, most likely the recipe list (see ADR-3).
+* PrimeVue 5 in styled mode with the Aura preset, an orange primary palette (`#c2410c`), and light mode only — components (`Tabs`, `Tag`, `Button`) are used where they add behavior or accessibility, cards and tiles are own markup (see ADR-11).
+* Self-hosted Inter font (`@fontsource/inter`) — works offline on the Pi and sends no request to Google (see ADR-11).
 
 === Development Tooling
 
