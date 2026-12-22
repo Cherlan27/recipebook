@@ -646,6 +646,13 @@ h2 {
   background: var(--primary);
   color: #fff;
 }
+/* PrimeVue's inner content layer would keep a white background (unreadable
+   label) and pad the text so the labels wrap at 390 px (review R3, R6). */
+.effort-select.p-selectbutton .p-togglebutton .p-togglebutton-content {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
 
 /* Kids' favorite: number with − and + (PrimeVue InputNumber showButtons). */
 .stepper {
