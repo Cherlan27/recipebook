@@ -1,32 +1,71 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import Button from 'primevue/button'
+import Tag from 'primevue/tag'
 import { BackendUnavailableError, fetchRecipes, type RecipeListItem } from '../api/recipes'
+import { effortWord, tileValue } from '../display'
 
 const recipes = ref<RecipeListItem[] | null>(null)
 const backendUnavailable = ref(false)
 
-fetchRecipes()
-  .then((list) => {
-    recipes.value = list
-  })
-  .catch((error) => {
-    if (!(error instanceof BackendUnavailableError)) throw error
-    backendUnavailable.value = true
-  })
+function load() {
+  backendUnavailable.value = false
+  fetchRecipes()
+    .then((list) => {
+      recipes.value = list
+    })
+    .catch((error) => {
+      if (!(error instanceof BackendUnavailableError)) throw error
+      backendUnavailable.value = true
+    })
+}
+
+load()
 </script>
 
 <template>
-  <main>
-    <h1>Recipes</h1>
-    <p v-if="backendUnavailable">The backend is not reachable. Try again later.</p>
-    <p v-else-if="recipes?.length === 0">No recipes yet.</p>
-    <ul v-else-if="recipes">
+  <main class="container">
+    <div class="page-title">
+      <h1>Recipes</h1>
+    </div>
+    <div v-if="backendUnavailable" class="message">
+      <div class="box">
+        <h2>Recipes could not be loaded</h2>
+        <p>The backend is not reachable. Try again later.</p>
+        <Button label="Try again" @click="load" />
+      </div>
+    </div>
+    <div v-else-if="recipes?.length === 0" class="message">
+      <div class="box">
+        <h2>No recipes yet</h2>
+        <p>Add your first recipe to see it here.</p>
+      </div>
+    </div>
+    <ul v-else-if="recipes" class="cards">
       <li v-for="recipe in recipes" :key="recipe.id">
-        <RouterLink :to="`/recipes/${recipe.id}`">{{ recipe.nr }} {{ recipe.name }}</RouterLink>
-        <span v-if="recipe.effort !== null"> Effort {{ recipe.effort }}/3</span>
-        <span v-if="recipe.time_minutes !== null"> {{ recipe.time_minutes }} min</span>
-        <span v-if="recipe.kids_favorite !== null"> Kids' favorite: {{ recipe.kids_favorite }}/10</span>
-        <span v-for="tag in recipe.tags" :key="tag"> {{ tag }}</span>
+        <RouterLink class="card" :to="`/recipes/${recipe.id}`">
+          <div class="head">
+            <span class="badge">{{ recipe.nr }}</span>
+            <span class="name">{{ recipe.name }}</span>
+          </div>
+          <div class="stats">
+            <div class="stat">
+              <span class="label">Time</span>
+              <span class="value">{{ tileValue(recipe.time_minutes, (n) => `${n} min`) }}</span>
+            </div>
+            <div class="stat">
+              <span class="label">Effort</span>
+              <span class="value">{{ effortWord(recipe.effort) }}</span>
+            </div>
+            <div class="stat">
+              <span class="label">Kids</span>
+              <span class="value">{{ tileValue(recipe.kids_favorite, (n) => `${n}/10`) }}</span>
+            </div>
+          </div>
+          <div v-if="recipe.tags.length > 0" class="tags">
+            <Tag v-for="tag in recipe.tags" :key="tag" :value="tag" class="tag" />
+          </div>
+        </RouterLink>
       </li>
     </ul>
   </main>
