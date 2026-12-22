@@ -10,25 +10,25 @@ Every task is test first: write the failing Vitest test, then the minimal code, 
 
 ## 3. Form view: create and edit
 
-- [ ] 3.1 Routes `/recipes/new` (before `/recipes/:id`) and `/recipes/:id/edit` to `views/RecipeFormView.vue` (design D1). Scenario "Recipe with only a name": sends `nr` 8 and opens the detail view.
-- [ ] 3.2 Scenario "Number taken by a parallel save": reloads the list and retries once on `ConflictError`; a second conflict shows the save-failed message.
-- [ ] 3.3 Scenario "Name and tags changed": the edit form loads recipe 4, sends a full replace with `nr` 12, opens the detail view. An unknown id shows the not-found hint of the detail view.
-- [ ] 3.4 Scenarios "Effort and kids' favorite", "Kids' favorite bounds", "Line count": `SelectButton` with four options, `InputNumber` with buttons and placeholder "0–10", text areas with live counts (design D8).
-- [ ] 3.5 Scenarios "Existing tag suggested" and "Chip removed": `AutoComplete` multiple with suggestions and use counts from the list, "Add new tag “…”", no case duplicate (design D5).
+- [x] 3.1 Routes `/recipes/new` (before `/recipes/:id`) and `/recipes/:id/edit` to `views/RecipeFormView.vue` (design D1). Scenario "Recipe with only a name": sends `nr` 8 and opens the detail view.
+- [x] 3.2 Scenario "Number taken by a parallel save": reloads the list and retries once on `ConflictError`; a second conflict shows the save-failed message.
+- [x] 3.3 Scenario "Name and tags changed": the edit form loads recipe 4, sends a full replace with `nr` 12, opens the detail view. An unknown id shows the not-found hint of the detail view.
+- [x] 3.4 Scenarios "Effort and kids' favorite", "Kids' favorite bounds", "Line count": `SelectButton` with four options, `InputNumber` with buttons and placeholder "0–10", text areas with live counts (design D8).
+- [x] 3.5 Scenarios "Existing tag suggested" and "Chip removed": `AutoComplete` multiple with suggestions and use counts from the list, "Add new tag “…”", no case duplicate (design D5).
 
 ## 4. Saving and errors
 
-- [ ] 4.1 Scenario "Double tap": the submit button is disabled and reads "Saving …" while the request is open.
-- [ ] 4.2 Scenarios "Name missing", "API rejects a field", "Server not reachable": field messages under the field, the summary at the top with links and focus, input kept.
+- [x] 4.1 Scenario "Double tap": the submit button is disabled and reads "Saving …" while the request is open.
+- [x] 4.2 Scenarios "Name missing", "API rejects a field", "Server not reachable": field messages under the field, the summary at the top with links and focus, input kept.
 
 ## 5. Entry points, dialogs and toasts
 
-- [ ] 5.1 Register `ToastService` and `ConfirmationService` in `main.ts` and in `test/mountWithPrimeVue.ts`; put `<Toast>` and `<ConfirmDialog>` in `App.vue` (design D6).
+- [x] 5.1 Register `ToastService` and `ConfirmationService` in `main.ts` and in `test/mountWithPrimeVue.ts`; put `<Toast>` and `<ConfirmDialog>` in `App.vue` (design D6).
 - [ ] 5.2 Scenario "New recipe from the overview": the button in the overview title row and in the empty-database hint.
 - [ ] 5.3 Scenario "Edit from the detail view" and the "Delete" button in the detail view.
 - [ ] 5.4 Scenarios "Delete confirmed", "Delete cancelled", "Toast after delete": confirmation with the recipe name, focus on "Keep recipe".
 - [ ] 5.5 Toast "Recipe saved." after create and edit (part of requirement "Saves and deletes are confirmed by a toast").
-- [ ] 5.6 Scenarios "Cancel with changes" and "Cancel without changes": `onBeforeRouteLeave` with the confirm service and a `beforeunload` handler while dirty (design D7).
+- [x] 5.6 Scenarios "Cancel with changes" and "Cancel without changes": `onBeforeRouteLeave` with the confirm service and a `beforeunload` handler while dirty (design D7).
 
 ## 6. Layout
 

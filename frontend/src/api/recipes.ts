@@ -34,8 +34,11 @@ export class BackendUnavailableError extends Error {}
 
 /** Thrown on 422: `fields` maps the field name (last `loc` entry) to the API message (design D3). */
 export class ValidationError extends Error {
-  constructor(readonly fields: Record<string, string>) {
+  readonly fields: Record<string, string>
+
+  constructor(fields: Record<string, string>) {
     super('The recipe has invalid fields')
+    this.fields = fields
   }
 }
 

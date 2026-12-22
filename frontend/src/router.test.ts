@@ -17,6 +17,21 @@ describe('routes', () => {
     expect(resolved.params.id).toBe('5')
   })
 
+  it('resolves /recipes/new to the empty form, not read as an id', () => {
+    const memoryRouter = createRouter({ history: createMemoryHistory(), routes })
+    const resolved = memoryRouter.resolve('/recipes/new')
+
+    expect(resolved.name).toBe('recipe-form-new')
+  })
+
+  it('resolves /recipes/:id/edit to the form in edit mode with the id as parameter', () => {
+    const memoryRouter = createRouter({ history: createMemoryHistory(), routes })
+    const resolved = memoryRouter.resolve('/recipes/5/edit')
+
+    expect(resolved.name).toBe('recipe-form-edit')
+    expect(resolved.params.id).toBe('5')
+  })
+
   it('puts the route in the URL hash', () => {
     const hashRouter = createRouter({ history: createWebHashHistory(), routes })
 
