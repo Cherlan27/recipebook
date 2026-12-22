@@ -91,10 +91,12 @@ Building blocks in `frontend/src` (ADR-9, no shared state, ADR-3):
 [cols="1,3", options="header"]
 |===
 | **Name** | **Responsibility**
-| `router.ts` | Vue Router in hash mode: `/` (overview) and `/recipes/:id` (detail)
-| `views/RecipeListView.vue` | Overview of all recipes, with the empty-database and backend-unreachable hints
-| `views/RecipeDetailView.vue` | One recipe with all filled fields, with the not-found and backend-unreachable hints
-| `api/recipes.ts` | Typed `fetchRecipes()` and `fetchRecipe(id)`; throws `NotFoundError` on `404` and `BackendUnavailableError` on network errors and `5xx`
+| `router.ts` | Vue Router in hash mode: `/` (overview), `/recipes/new` (new-recipe form, before `/recipes/:id` so "new" is never read as an id), `/recipes/:id` (detail) and `/recipes/:id/edit` (edit form)
+| `views/RecipeListView.vue` | Overview of all recipes, with the empty-database and backend-unreachable hints and the "New recipe" button
+| `views/RecipeDetailView.vue` | One recipe with all filled fields, with the not-found and backend-unreachable hints; "Edit" opens the form, "Delete" asks first and toasts after the delete
+| `views/RecipeFormView.vue` | One form for creating and editing a recipe: browser-side check, error summary, saving state, one retry on a taken number, and a confirm before leaving with unsaved changes
+| `recipeForm.ts` | Pure form rules: `emptyForm`, `formFromRecipe`, `toWriteBody`, `nextNumber`, `countLines`, `stepKids`, `validate` and `fieldFromLoc`; the form view only binds them
+| `api/recipes.ts` | Typed reads `fetchRecipes()` and `fetchRecipe(id)` and writes `createRecipe()`, `replaceRecipe()`, `deleteRecipe()`; throws `NotFoundError` on `404`, `BackendUnavailableError` on network errors and `5xx`, `ValidationError` with a field-to-message map on `422` and `ConflictError` on `409`
 | `toLines` | Pure function that splits ingredients and steps text into non-empty lines
 | `theme.ts` | PrimeVue Aura preset customized to the app palette (ADR-11); installed light-only (`darkModeSelector: false`)
 | `style.css` | Shared design tokens (colors, radii) as CSS custom properties and base styles for all views

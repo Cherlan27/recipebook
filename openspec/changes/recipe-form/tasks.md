@@ -36,7 +36,7 @@ Every task is test first: write the failing Vitest test, then the minimal code, 
 
 ## 7. Documentation
 
-- [ ] 7.1 arc42 chapter 05: list `RecipeFormView.vue`, `recipeForm.ts`, the new routes and the write calls in the frontend table. Chapter 09 (ADR 9 summary): add the routes `/recipes/new` and `/recipes/:id/edit`. No ADR.
+- [x] 7.1 arc42 chapter 05: list `RecipeFormView.vue`, `recipeForm.ts`, the new routes and the write calls in the frontend table. Chapter 09 (ADR 9 summary): add the routes `/recipes/new` and `/recipes/:id/edit`. No ADR.
 
 ## 8. Verification
 
