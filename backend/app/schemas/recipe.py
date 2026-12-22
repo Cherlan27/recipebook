@@ -22,6 +22,23 @@ class RecipeListItem(BaseModel):
         return sorted(tag.name for tag in tags)
 
 
+class RecipeWrite(BaseModel):
+    nr: int
+    name: str
+    effort: int | None = None
+    time_minutes: int | None = None
+    servings: int | None = None
+    kids_favorite: int | None = None
+    ingredients: str | None = None
+    steps: str | None = None
+    tags: list[str] = []
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, value: str) -> str:
+        return value.strip()
+
+
 class RecipeDetail(RecipeListItem):
     servings: int | None
     ingredients: str | None

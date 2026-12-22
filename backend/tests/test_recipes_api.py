@@ -112,3 +112,53 @@ async def test_detail_of_unknown_id_is_404(client):
     response = client.get("/api/recipes/999")
 
     assert response.status_code == 404
+
+
+async def test_create_recipe_with_all_fields(client):
+    response = client.post(
+        "/api/recipes",
+        json={
+            "nr": 12,
+            "name": " Pasta ",
+            "effort": 2,
+            "time_minutes": 25,
+            "servings": 4,
+            "kids_favorite": 7,
+            "ingredients": "200 g Pasta",
+            "steps": "Boil",
+            "tags": ["Quick"],
+        },
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["id"] == 1
+    assert body["name"] == "Pasta"
+    assert body["nr"] == 12
+    assert body["effort"] == 2
+    assert body["time_minutes"] == 25
+    assert body["servings"] == 4
+    assert body["kids_favorite"] == 7
+    assert body["ingredients"] == "200 g Pasta"
+    assert body["steps"] == "Boil"
+    assert body["tags"] == ["Quick"]
+
+    fetched = client.get(f"/api/recipes/{body['id']}")
+    assert fetched.status_code == 200
+    assert fetched.json() == body
+
+
+async def test_create_recipe_with_only_required_fields(client):
+    response = client.post("/api/recipes", json={"nr": 3, "name": "Soup"})
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["nr"] == 3
+    assert body["name"] == "Soup"
+    assert body["effort"] is None
+    assert body["time_minutes"] is None
+    assert body["servings"] is None
+    assert body["kids_favorite"] is None
+    assert body["ingredients"] is None
+    assert body["steps"] is None
+    assert body["tags"] == []
