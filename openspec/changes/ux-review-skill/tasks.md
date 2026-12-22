@@ -22,7 +22,7 @@ Every code task is test first: write the failing Vitest test, then the minimal c
 
 ## 5. Verification
 
-- [ ] 5.1 Run `make check` twice in a row; both pass.
-- [ ] 5.2 Manual check for the scenarios "Folder with two pages" and "Detail page with two tabs on a phone": run `npm --prefix frontend run screenshot -- ../recipebook-worktrees/issue-18-recipe-styling/docs/design/issue-18-recipe-styling` from the worktree root; check that `.ux-review/issue-18-recipe-styling/` holds the six page files plus `detail-390-tab-2.png` and `detail-768-tab-2.png`, no tab file for 1280, and that `git status` is clean.
+- [x] 5.1 Run `make check` twice in a row; both pass.
+- [x] 5.2 Manual check for the scenarios "Folder with two pages" and "Detail page with two tabs on a phone": run `npm --prefix frontend run screenshot -- ../recipebook-worktrees/issue-18-recipe-styling/docs/design/issue-18-recipe-styling` from the worktree root; check that `.ux-review/issue-18-recipe-styling/` holds the six page files plus `detail-390-tab-2.png` and `detail-768-tab-2.png`, no tab file for 1280, and that `git status` is clean.
 
 Notes (human steps, not worker tasks): scenario "Check on a fresh clone" is verified by the CI run of the PR. Scenarios "Review of the #18 mockups", "One finding still pending" and "Adopted and skipped findings" are verified after merge by running `/ux-review` on branch `issue-18-recipe-styling`.
