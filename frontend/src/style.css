@@ -203,6 +203,114 @@ h2 {
   margin-top: 12px;
 }
 
+/* Detail hero (header area), per detail.html */
+
+.hero {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.hero .inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 16px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.hero .title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hero h1 {
+  font-size: 24px;
+  line-height: 1.2;
+}
+.hero .stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.hero .top {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  align-self: flex-start;
+}
+
+/* Ingredients and steps */
+
+.parts {
+  padding: 0 16px 32px;
+}
+.parts h2 {
+  font-size: 20px;
+  margin-bottom: 4px;
+}
+.ingredients {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0;
+}
+.ingredients li {
+  font-size: 18px;
+  line-height: 1.45;
+  padding: 8px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ingredients li + li {
+  border-top: 1px solid var(--line);
+}
+.ingredients li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  flex-shrink: 0;
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.steps li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 18px;
+  line-height: 1.5;
+}
+/* The number is real text in a span, so screen readers announce it. */
+.steps .num {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-badge);
+  background: var(--primary);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.recipe-tabs {
+  background: var(--surface);
+}
+
 /* Tablet: two cards per row; desktop: three cards per row */
 @media (min-width: 640px) {
   .cards {
@@ -231,5 +339,56 @@ h2 {
   }
   .stat .value {
     font-size: 15px;
+  }
+
+  /* Detail: hero row, both parts side by side, no tabs */
+  .hero .inner {
+    padding: 16px 24px 28px;
+  }
+  .hero .top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .hero h1 {
+    font-size: 36px;
+  }
+  .hero .badge {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 17px;
+  }
+  .hero .stats {
+    grid-template-columns: repeat(4, 104px);
+    gap: 8px;
+  }
+  .hero .stat {
+    padding: 8px 12px;
+  }
+  .hero .stat .value {
+    font-size: 16px;
+  }
+  .parts {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 32px 24px 40px;
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    padding: 22px 24px;
+  }
+  .parts h2 {
+    font-size: 22px;
+  }
+  .ingredients li {
+    font-size: 17px;
   }
 }

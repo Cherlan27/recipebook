@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { mountWithPrimeVue } from '../test/mountWithPrimeVue'
 import RecipeDetailView from './RecipeDetailView.vue'
@@ -16,6 +16,19 @@ function stubFetch(response: Partial<Response> | Error) {
 
 function stubRecipe(recipe: unknown) {
   stubFetch({ ok: true, status: 200, json: () => Promise.resolve(recipe) })
+}
+
+/** Stubs window.matchMedia so useMinWidth reports the given width (jsdom has none). */
+function stubWidth(minWidth: boolean) {
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => ({
+      matches: minWidth,
+      media: '',
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })),
+  )
 }
 
 async function mountDetail(id: number | string = 5) {
@@ -54,12 +67,20 @@ const fullRecipe = {
   tags: ['Pasta', 'Quick'],
 }
 
+/** Maps the tile label to the tile value, e.g. { Time: '45 min', ... }. */
+function tiles(root: DOMWrapper<Element> | VueWrapper): Record<string, string> {
+  return Object.fromEntries(
+    root.findAll('.stat').map((stat) => [stat.find('.label').text(), stat.find('.value').text()]),
+  )
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
 })
 
 describe('RecipeDetailView', () => {
   it('requests the recipe of the route id', async () => {
+    stubWidth(true)
     stubRecipe(fullRecipe)
 
     await mountDetail(5)
@@ -67,49 +88,77 @@ describe('RecipeDetailView', () => {
     expect(fetch).toHaveBeenCalledWith('/api/recipes/5')
   })
 
-  it('shows all fields of a recipe with all fields filled', async () => {
+  it('shows nr, name, tiles, tags, ingredients and steps of a recipe with all fields filled', async () => {
+    stubWidth(true)
     stubRecipe(fullRecipe)
 
     const wrapper = await mountDetail()
 
-    const text = wrapper.text()
-    expect(text).toContain('12')
-    expect(text).toContain('Pasta')
-    expect(text).toContain('Effort 2/3')
-    expect(text).toContain('25 min')
-    expect(text).toContain('4 servings')
-    expect(text).toContain("Kids' favorite: 7/10")
-    expect(text).toContain('Quick')
-    expect(text).toContain('200 g Pasta')
-    expect(text).toContain('Cook pasta')
+    expect(wrapper.find('.badge').text()).toBe('12')
+    expect(wrapper.find('h1').text()).toBe('Pasta')
+    expect(tiles(wrapper)).toEqual({ Time: '25 min', Effort: 'Medium', Serves: '4', Kids: '7/10' })
+    expect(wrapper.find('.tags').text()).toContain('Quick')
+    expect(wrapper.text()).toContain('200 g Pasta')
+    expect(wrapper.text()).toContain('Cook pasta')
+  })
+
+  it('shows 7/10 in the Kids tile of a rated recipe', async () => {
+    stubWidth(true)
+    stubRecipe({ ...minimalRecipe, kids_favorite: 7 })
+
+    const wrapper = await mountDetail()
+
+    expect(tiles(wrapper)['Kids']).toBe('7/10')
+    expect(wrapper.text()).not.toContain("Kids' favorite")
   })
 
   it('shows a rating of 0 as 0/10', async () => {
+    stubWidth(true)
     stubRecipe({ ...minimalRecipe, kids_favorite: 0 })
 
     const wrapper = await mountDetail()
 
-    expect(wrapper.text()).toContain("Kids' favorite: 0/10")
+    expect(tiles(wrapper)['Kids']).toBe('0/10')
   })
 
-  it('shows only nr and name, and no labels, for a recipe with only the required fields', async () => {
+  it('shows a dash and no /10 value for an unrated recipe', async () => {
+    stubWidth(true)
     stubRecipe(minimalRecipe)
 
     const wrapper = await mountDetail()
 
-    const text = wrapper.text()
-    expect(text).toContain('12')
-    expect(text).toContain('Bread')
-    expect(text).not.toContain('Effort')
-    expect(text).not.toContain('min')
-    expect(text).not.toContain('servings')
-    expect(text).not.toContain("Kids' favorite")
-    expect(text).not.toContain('Tags')
-    expect(text).not.toContain('Ingredients')
-    expect(text).not.toContain('Steps')
+    expect(tiles(wrapper)['Kids']).toBe('–')
+    expect(wrapper.text()).not.toContain('/10')
   })
 
-  it('shows ingredients as a bulleted list and steps as a numbered list, one entry per non-empty line', async () => {
+  it('shows nr, name and a dash in all four tiles, and nothing else, for a recipe with only the required fields', async () => {
+    stubWidth(true)
+    stubRecipe(minimalRecipe)
+
+    const wrapper = await mountDetail()
+
+    expect(wrapper.find('.badge').text()).toBe('12')
+    expect(wrapper.find('h1').text()).toBe('Bread')
+    expect(tiles(wrapper)).toEqual({ Time: '–', Effort: '–', Serves: '–', Kids: '–' })
+    expect(wrapper.find('.tags').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Ingredients')
+    expect(wrapper.text()).not.toContain('Steps')
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+  })
+
+  it('shows a link back to the overview labelled "All recipes"', async () => {
+    stubWidth(true)
+    stubRecipe(fullRecipe)
+
+    const wrapper = await mountDetail()
+
+    const back = wrapper.find('a.back')
+    expect(back.text()).toBe('All recipes')
+    expect(back.attributes('href')).toBe('/')
+  })
+
+  it('shows ingredients and steps line-wise, one entry per non-empty line, with step numbers as text', async () => {
+    stubWidth(true)
     stubRecipe({
       ...minimalRecipe,
       ingredients: '200 g Pasta\n\n1 Onion\n',
@@ -121,10 +170,72 @@ describe('RecipeDetailView', () => {
     const ingredients = wrapper.findAll('ul > li').map((item) => item.text())
     const steps = wrapper.findAll('ol > li').map((item) => item.text())
     expect(ingredients).toEqual(['200 g Pasta', '1 Onion'])
-    expect(steps).toEqual(['Boil water', 'Cook pasta'])
+    expect(steps).toEqual(['1Boil water', '2Cook pasta'])
+  })
+
+  it('shows Ingredients and Steps as tabs on a phone, with ingredients selected first', async () => {
+    stubWidth(false)
+    stubRecipe({
+      ...minimalRecipe,
+      ingredients: '200 g Pasta\n1 Onion',
+      steps: 'Boil water\nCook pasta\nServe',
+    })
+
+    const wrapper = await mountDetail()
+
+    const tabs = wrapper.findAll('[role="tab"]')
+    expect(tabs.map((tab) => tab.text())).toEqual(['Ingredients (2)', 'Steps (3)'])
+    const panels = wrapper.findAll('[role="tabpanel"]')
+    expect(panels[0]!.isVisible()).toBe(true)
+    expect(panels[0]!.text()).toContain('200 g Pasta')
+    expect(panels[1]!.isVisible()).toBe(false)
+  })
+
+  it('shows the steps and hides the ingredients when the Steps tab is selected on a phone', async () => {
+    stubWidth(false)
+    stubRecipe({
+      ...minimalRecipe,
+      ingredients: '200 g Pasta\n1 Onion',
+      steps: 'Boil water\nCook pasta\nServe',
+    })
+
+    const wrapper = await mountDetail()
+
+    await wrapper.findAll('[role="tab"]')[1]!.trigger('click')
+    await flushPromises()
+
+    const panels = wrapper.findAll('[role="tabpanel"]')
+    expect(panels[1]!.isVisible()).toBe(true)
+    expect(panels[1]!.text()).toContain('Boil water')
+    expect(panels[0]!.isVisible()).toBe(false)
+  })
+
+  it('shows both parts side by side with their headings and no tabs on a desktop', async () => {
+    stubWidth(true)
+    stubRecipe({
+      ...minimalRecipe,
+      ingredients: '200 g Pasta\n1 Onion',
+      steps: 'Boil water\nCook pasta\nServe',
+    })
+
+    const wrapper = await mountDetail()
+
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+    expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(['Ingredients', 'Steps'])
+  })
+
+  it('shows the steps without tabs on a phone when there are no ingredients', async () => {
+    stubWidth(false)
+    stubRecipe({ ...minimalRecipe, steps: 'Boil water\nCook pasta' })
+
+    const wrapper = await mountDetail()
+
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Boil water')
   })
 
   it('shows a not-found hint with a link to the overview for an unknown recipe', async () => {
+    stubWidth(true)
     stubFetch({ ok: false, status: 404 })
 
     const wrapper = await mountDetail(999)
@@ -134,6 +245,7 @@ describe('RecipeDetailView', () => {
   })
 
   it('shows the not-found hint, without a request, for an id that is not a positive integer', async () => {
+    stubWidth(true)
     stubFetch({ ok: false, status: 422 })
 
     for (const id of ['abc', '0', '-3', '1.5']) {
@@ -146,6 +258,7 @@ describe('RecipeDetailView', () => {
   })
 
   it('shows a backend-unreachable hint when the backend answers with 500', async () => {
+    stubWidth(true)
     stubFetch({ ok: false, status: 500 })
 
     const wrapper = await mountDetail()
