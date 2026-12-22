@@ -27,7 +27,7 @@ Proof: read of line 29 against the Apply steps 2 and 4; not run.
 Fix: ask only if an `adopt` finding has no `Outcome:`; let apply pass over findings that have one.
 
 - Recommendation: skip — the first case costs one question, the second is visible in the diff
-- Decision: pending
+- Decision: skip
 - Status: open
 
 ### Nits
