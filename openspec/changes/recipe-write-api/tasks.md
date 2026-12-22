@@ -23,6 +23,6 @@ Every task is test first: write the failing pytest test in `backend/tests/test_r
 
 ## 5. Verification
 
-- [ ] 5.1 Run `make check` twice in a row; both pass.
+- [x] 5.1 Run `make check` twice in a row; both pass.
 
 Note (human step after merge, not a worker task): Definition of Done of #9 – on the Raspberry Pi, create, change and delete a recipe with `curl`.
