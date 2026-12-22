@@ -21,8 +21,31 @@ These files are a reference for the implementation, not app code.
 
 - **Filtering happens in the backend:** `GET /api/recipes` gets optional query
   parameters (search text, tags, and a lower and an upper bound for time,
-  effort and kids' favorite). The overview sends a new request when a filter changes, and
-  waits about 300 ms after the last keystroke in the search field.
+  effort and kids' favorite). Rules from the critical check of this decision,
+  so it keeps working as the book grows:
+  - **Requests:** the search waits about 300 ms after the last keystroke; a
+    slider sends when the thumb is released, not while it moves. A new
+    request cancels the previous one, and only the answer to the latest
+    request may update the list (no out-of-order answers).
+  - **Answer shape:** the list answers `{"items": [...], "total": <all
+    recipes>}` instead of a bare array, so "3 of 7 recipes" needs no second
+    request and paging (`limit`/`offset`) can be added later without breaking
+    the API. Paging itself is not built now. This changes the API contract:
+    an ADR is needed before it is implemented, and every caller of the list
+    (overview, #25 form) moves to the new shape.
+  - **Tags with counts:** `GET /api/tags` answers every tag with the number
+    of recipes that carry it. "Most used", the "Other tags" suggestions and
+    the tag suggestions of the #25 form use it, never the filtered list.
+  - **Search with umlauts:** SQLite's `LIKE` ignores case only for ASCII, so
+    "käse" would miss "Käsespätzle". Recipes get a normalized search key of
+    the name (NFC, trimmed, casefolded, as `tags.name_key`), filled by a
+    migration for existing recipes; the search normalizes the input the same
+    way and escapes `%` and `_`. Full-text search (SQLite FTS5) is left for
+    later.
+  - **Invalid parameters** (for example `time=60-15`, `effort=0-9`, text where
+    a number belongs) answer `422`, like the write endpoints.
+  - **No extra indexes:** below about 10,000 recipes a scan of the table is
+    faster than maintaining indexes on time, effort and kids' favorite.
 - **Search field always visible, filters in a panel:** the "Filters" button
   shows how many filters are active. Active filters appear as removable chips
   above the list, with "Clear all". The search field has a clear button.
