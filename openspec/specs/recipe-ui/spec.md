@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets the user browse all recipes in an overview and open a single recipe in a detail view, with clear hints when there is nothing to show or the backend cannot be reached.
+Lets the user browse all recipes in an overview, open a single recipe in a detail view, and create, edit and delete recipes in a form, with clear hints when there is nothing to show or the backend cannot be reached.
 
 ## Requirements
 
