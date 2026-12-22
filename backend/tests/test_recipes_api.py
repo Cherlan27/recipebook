@@ -294,6 +294,17 @@ async def test_put_with_another_recipes_number_is_409(client, db_session):
     assert detail["recipe"] == {"id": 2, "name": "Soup"}
     assert "13" in detail["message"]
 
+async def test_put_removes_the_tag_no_recipe_carries(client, db_session):
+    db_session.add(Recipe(nr=1, name="Dish", tags=[Tag(name="Quick")]))
+    await db_session.commit()
+
+    response = client.put("/api/recipes/1", json={"nr": 1, "name": "Dish", "tags": []})
+
+    assert response.status_code == 200
+    assert response.json()["tags"] == []
+    assert (await db_session.scalars(select(Tag))).all() == []
+
+
 
 
 

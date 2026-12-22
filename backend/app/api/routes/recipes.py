@@ -1,7 +1,7 @@
 from typing import NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -42,6 +42,17 @@ async def _resolve_tags(db: AsyncSession, names: list[str]) -> list[Tag]:
             await db.flush()
         resolved[key] = tag
     return list(resolved.values())
+
+
+async def _delete_unused_tags(db: AsyncSession) -> None:
+    """Remove every tag no recipe carries anymore, in the current transaction (design D5)."""
+    await db.flush()  # write pending tag links first, so the DELETE sees the current state
+    await db.execute(
+        text(
+            "DELETE FROM tags WHERE NOT EXISTS "
+            "(SELECT 1 FROM recipe_tags WHERE tag_id = tags.id)"
+        )
+    )
 
 
 async def _commit_or_conflict(db: AsyncSession, nr: int) -> None:
@@ -107,6 +118,7 @@ async def replace_recipe(
     recipe.ingredients = body.ingredients
     recipe.steps = body.steps
     recipe.tags = await _resolve_tags(db, body.tags)
+    await _delete_unused_tags(db)
     await _commit_or_conflict(db, body.nr)
     await db.refresh(recipe)
     return recipe
