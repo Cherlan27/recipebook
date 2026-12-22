@@ -1,5 +1,7 @@
 import { createApp } from 'vue'
 import PrimeVue from 'primevue/config'
+import ConfirmationService from 'primevue/confirmationservice'
+import ToastService from 'primevue/toastservice'
 import '@fontsource/inter/400.css'
 import '@fontsource/inter/600.css'
 import '@fontsource/inter/700.css'
@@ -12,4 +14,6 @@ import { preset } from './theme'
 createApp(App)
   .use(router)
   .use(PrimeVue, { theme: { preset, options: { darkModeSelector: false } } })
+  .use(ToastService)
+  .use(ConfirmationService)
   .mount('#app')
