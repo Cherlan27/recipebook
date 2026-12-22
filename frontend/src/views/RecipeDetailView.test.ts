@@ -330,6 +330,41 @@ describe('RecipeDetailView', () => {
     expect(router.currentRoute.value.fullPath).toBe('/')
   })
 
+  it('stays on the detail view and shows a failure toast when the delete gets no answer', async () => {
+    stubWidth(true)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init?: { method?: string }) =>
+        init?.method === 'DELETE'
+          ? Promise.reject(new TypeError('Failed to fetch'))
+          : Promise.resolve({
+              ok: true,
+              status: 200,
+              json: () => Promise.resolve(minimalRecipe),
+            }),
+      ),
+    )
+    const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
+    const toastSpy = vi.spyOn(ToastEventBus, 'emit')
+
+    const { wrapper, router } = await mountDetail(5)
+    await wrapper.find('.detail-actions button').trigger('click')
+
+    const options = lastConfirm(confirmSpy)
+    await (options!['accept'] as () => Promise<void>)()
+    await flushPromises()
+
+    expect(toastSpy).toHaveBeenCalledWith(
+      'add',
+      expect.objectContaining({
+        severity: 'error',
+        summary: 'Could not delete the recipe.',
+      }),
+    )
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/5')
+    expect(wrapper.text()).toContain('Bread')
+  })
+
   it('sends no delete request and stays on the detail view after "Keep recipe"', async () => {
     stubWidth(true)
     stubMethodApi({

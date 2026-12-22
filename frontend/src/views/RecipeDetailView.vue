@@ -52,7 +52,13 @@ function askDelete() {
     defaultFocus: 'reject',
     reject: () => undefined,
     accept: async () => {
-      await deleteRecipe(id)
+      try {
+        await deleteRecipe(id)
+      } catch {
+        // A failed delete keeps the user here and says so (review R2).
+        toast.add({ severity: 'error', summary: 'Could not delete the recipe.', life: 5000 })
+        return
+      }
       toast.add({ severity: 'success', summary: `“${target.name}” was deleted.`, life: 3000 })
       await router.push('/')
     },
