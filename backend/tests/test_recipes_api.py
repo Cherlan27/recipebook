@@ -273,6 +273,28 @@ async def test_put_unknown_recipe_is_404(client):
 
     assert response.status_code == 404
 
+async def test_put_with_its_own_number_is_200(client, db_session):
+    db_session.add(Recipe(nr=12, name="Pasta"))
+    await db_session.commit()
+
+    response = client.put("/api/recipes/1", json={"nr": 12, "name": "Pasta al forno"})
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "Pasta al forno"
+
+
+async def test_put_with_another_recipes_number_is_409(client, db_session):
+    db_session.add_all([Recipe(nr=12, name="Pasta"), Recipe(nr=13, name="Soup")])
+    await db_session.commit()
+
+    response = client.put("/api/recipes/1", json={"nr": 13, "name": "Pasta"})
+
+    assert response.status_code == 409
+    detail = response.json()["detail"]
+    assert detail["recipe"] == {"id": 2, "name": "Soup"}
+    assert "13" in detail["message"]
+
+
 
 
 

@@ -44,6 +44,15 @@ async def _resolve_tags(db: AsyncSession, names: list[str]) -> list[Tag]:
     return list(resolved.values())
 
 
+async def _commit_or_conflict(db: AsyncSession, nr: int) -> None:
+    try:
+        await db.commit()
+    except IntegrityError:
+        # Two writes at once: the unique nr constraint caught what the check missed.
+        await db.rollback()
+        await _raise_nr_conflict(db, nr)
+
+
 async def _raise_nr_conflict(db: AsyncSession, nr: int) -> NoReturn:
     """Answer 409 with the existing recipe that holds the number (design D2)."""
     existing = await db.scalar(select(Recipe).where(Recipe.nr == nr))
@@ -72,12 +81,7 @@ async def create_recipe(body: RecipeWrite, db: AsyncSession = Depends(get_db)) -
         tags=await _resolve_tags(db, body.tags),
     )
     db.add(recipe)
-    try:
-        await db.commit()
-    except IntegrityError:
-        # Two writes at once: the unique nr constraint caught what the check missed.
-        await db.rollback()
-        await _raise_nr_conflict(db, body.nr)
+    await _commit_or_conflict(db, body.nr)
     await db.refresh(recipe)
     return recipe
 
@@ -89,6 +93,11 @@ async def replace_recipe(
     recipe = await db.get(Recipe, recipe_id)
     if recipe is None:
         raise HTTPException(status_code=404, detail="Recipe not found")
+    other_id = await db.scalar(
+        select(Recipe.id).where(Recipe.nr == body.nr, Recipe.id != recipe_id)
+    )
+    if other_id is not None:
+        await _raise_nr_conflict(db, body.nr)
     recipe.nr = body.nr
     recipe.name = body.name
     recipe.effort = body.effort
@@ -98,6 +107,6 @@ async def replace_recipe(
     recipe.ingredients = body.ingredients
     recipe.steps = body.steps
     recipe.tags = await _resolve_tags(db, body.tags)
-    await db.commit()
+    await _commit_or_conflict(db, body.nr)
     await db.refresh(recipe)
     return recipe
