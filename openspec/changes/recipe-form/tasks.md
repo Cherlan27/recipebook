@@ -2,7 +2,7 @@ Every task is test first: write the failing Vitest test, then the minimal code, 
 
 ## 1. API client
 
-- [ ] 1.1 `createRecipe`, `replaceRecipe`, `deleteRecipe` in `api/recipes.ts` with a `RecipeWrite` type; `ValidationError` (field → message map from `detail[].loc[-1]`) on `422`, `ConflictError` on `409`, `NotFoundError` on `404`, `BackendUnavailableError` on network errors and `5xx` (design D3).
+- [x] 1.1 `createRecipe`, `replaceRecipe`, `deleteRecipe` in `api/recipes.ts` with a `RecipeWrite` type; `ValidationError` (field → message map from `detail[].loc[-1]`) on `422`, `ConflictError` on `409`, `NotFoundError` on `404`, `BackendUnavailableError` on network errors and `5xx` (design D3).
 
 ## 2. Form rules
 
