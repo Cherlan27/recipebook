@@ -588,6 +588,7 @@ describe('RecipeFormView, unsaved changes', () => {
     expect(options!['header']).toBe('Discard your changes?')
     expect(options!['rejectLabel']).toBe('Keep editing')
     expect(options!['acceptLabel']).toBe('Discard changes')
+    expect(options!['acceptClass']).toBe('confirm-danger')
     expect(options!['defaultFocus']).toBe('reject')
     expect(router.currentRoute.value.fullPath).toBe('/recipes/new')
 

@@ -32,7 +32,7 @@ Every task is test first: write the failing Vitest test, then the minimal code, 
 
 ## 6. Layout
 
-- [ ] 6.1 Port the form styles and tokens from `docs/design/issue-25-recipe-form/form.css` into `style.css` (design D9): cards, fields, sticky action bar, error summary, chips (44 px remove target), suggestion list max 280 px, desktop grid with ingredients 360 px and steps beside, name and tag inputs max 640 px from 1024 px. Check the build; the visual check is task 8.
+- [x] 6.1 Port the form styles and tokens from `docs/design/issue-25-recipe-form/form.css` into `style.css` (design D9): cards, fields, sticky action bar, error summary, chips (44 px remove target), suggestion list max 280 px, desktop grid with ingredients 360 px and steps beside, name and tag inputs max 640 px from 1024 px. Check the build; the visual check is task 8.
 
 ## 7. Documentation
 

@@ -48,6 +48,7 @@ function askDelete() {
     message: `“${target.name}” (no. ${target.nr}) will be deleted for good. This cannot be undone.`,
     rejectLabel: 'Keep recipe',
     acceptLabel: 'Delete recipe',
+    acceptClass: 'confirm-danger',
     defaultFocus: 'reject',
     reject: () => undefined,
     accept: async () => {

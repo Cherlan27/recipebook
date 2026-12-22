@@ -316,6 +316,7 @@ describe('RecipeDetailView', () => {
     expect(options!['message']).toContain('Bread')
     expect(options!['rejectLabel']).toBe('Keep recipe')
     expect(options!['acceptLabel']).toBe('Delete recipe')
+    expect(options!['acceptClass']).toBe('confirm-danger')
     expect(options!['defaultFocus']).toBe('reject')
 
     await (options!['accept'] as () => Promise<void>)()

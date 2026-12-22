@@ -275,6 +275,7 @@ function askDiscard(): Promise<'accept' | 'reject'> {
         'You changed this recipe but did not save it. If you leave now, the changes are lost.',
       rejectLabel: 'Keep editing',
       acceptLabel: 'Discard changes',
+      acceptClass: 'confirm-danger',
       defaultFocus: 'reject',
       accept: () => resolve('accept'),
       reject: () => resolve('reject'),
