@@ -15,7 +15,7 @@ Every task is test first: write the failing pytest test in `backend/tests/test_r
 
 ## 3. Delete
 
-- [ ] 3.1 Scenarios "Recipe is deleted", "Unknown recipe is deleted" and "Last recipe with a tag is deleted": `DELETE /api/recipes/{id}` answering `204`, `404` for an unknown id, `_delete_unused_tags` before commit. The data-model tests for deleting directly in the database stay unchanged and green.
+- [x] 3.1 Scenarios "Recipe is deleted", "Unknown recipe is deleted" and "Last recipe with a tag is deleted": `DELETE /api/recipes/{id}` answering `204`, `404` for an unknown id, `_delete_unused_tags` before commit. The data-model tests for deleting directly in the database stay unchanged and green.
 
 ## 4. Documentation
 
