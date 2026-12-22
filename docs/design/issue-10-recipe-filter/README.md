@@ -26,12 +26,17 @@ These files are a reference for the implementation, not app code.
 - **Search field always visible, filters in a panel:** the "Filters" button
   shows how many filters are active. Active filters appear as removable chips
   above the list, with "Clear all". The search field has a clear button.
-- **Fixed steps as segments** (the same control as effort in the #25 form,
-  PrimeVue `SelectButton`), one choice per group, "Any" means no filter:
-  - Time, at most: Any, 15 min, 30 min, 60 min.
-  - Effort, at most: Any, Easy, Medium.
-  - Kids' favorite, at least: Any, 5+, 8+.
-  - Active filter chips read "≤ 60 min", "Effort ≤ Medium", "Kids 8+".
+- **Sliders with snapping stops** (PrimeVue `Slider` with `step`) for time,
+  effort and kids' favorite. One rule for all three: one end means "Any" (no
+  filter), and moving away from it filters more strictly. The filled part of
+  the track is the range that stays in the list.
+  - Time, at most: 15, 30, 45, 60, 90, 120 min, then "Any" at the right end.
+  - Effort, at most: Easy, Medium, then "Any" at the right end.
+  - Kids' favorite, at least: "Any" at the left end, then 1 to 10.
+  - The current value stands above the slider in words ("Up to 60 min",
+    "Easy or medium", "8 or more") and is the slider's `aria-valuetext`.
+  - The thumb is 28 px with a 44 px hit area; arrow keys move one stop.
+  - Active filter chips read "≤ 60 min", "Easy or medium", "Kids 8+".
 - **Tags scale with a search field:** a chip cloud of all tags grows too long.
   - "Most used": the 6 tags with the most recipes as toggle buttons with
     their use count; one tap each.
@@ -42,7 +47,7 @@ These files are a reference for the implementation, not app code.
     so they never hide behind the panel's edge.
   - Several tags can be chosen; a recipe must have **all** chosen tags.
 - **Empty values:** a recipe without a value for a chosen filter is left out
-  (for example a recipe without time when time "30 min" is chosen). The panel
+  (for example a recipe without time when "Up to 30 min" is set). The panel
   says so.
 - **Search:** in the recipe name, case does not matter.
 - **Result count:** "3 of 7 recipes" while a search or filter is active,
@@ -60,6 +65,6 @@ These files are a reference for the implementation, not app code.
 ## Open for the UX review
 
 - Should a change in the panel apply at once (as drawn) or only on "Show …"?
-- Are the fixed steps for time, effort and kids' favorite the right ones?
+- Are the slider stops right, and are sliders precise enough on the phone?
 - Is "Most used" (6 tags) plus "Other tags" clear, or should chosen rare tags
   also appear among the quick picks?

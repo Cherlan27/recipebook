@@ -81,16 +81,19 @@
       </div>
     </div>
     <div class="filter-group">
-      <span class="group-label" id="time-label">Time, at most</span>
-      <div class="segments" role="group" aria-labelledby="time-label"><button type="button" aria-pressed="false">Any</button><button type="button" aria-pressed="false">15 min</button><button type="button" aria-pressed="false">30 min</button><button type="button" aria-pressed="true">60 min</button></div>
+      <div class="slider-head"><label class="group-label" for="time">Time</label><output for="time" class="slider-value">Up to 60 min</output></div>
+      <input class="range" type="range" id="time" min="0" max="6" step="1" value="3" style="--fill:50.0%" aria-valuetext="Up to 60 min">
+      <div class="ticks" aria-hidden="true"><span>15</span><span>30</span><span>45</span><span>60</span><span>90</span><span>120</span><span>Any</span></div>
     </div>
     <div class="filter-group">
-      <span class="group-label" id="effort-label">Effort, at most</span>
-      <div class="segments three" role="group" aria-labelledby="effort-label"><button type="button" aria-pressed="true">Any</button><button type="button" aria-pressed="false">Easy</button><button type="button" aria-pressed="false">Medium</button></div>
+      <div class="slider-head"><label class="group-label" for="effort">Effort</label><output for="effort" class="slider-value">Any effort</output></div>
+      <input class="range" type="range" id="effort" min="0" max="2" step="1" value="2" style="--fill:100.0%" aria-valuetext="Any effort">
+      <div class="ticks" aria-hidden="true"><span>Easy</span><span>Medium</span><span>Any</span></div>
     </div>
     <div class="filter-group">
-      <span class="group-label" id="kids-label">Kids' favorite, at least</span>
-      <div class="segments three" role="group" aria-labelledby="kids-label"><button type="button" aria-pressed="true">Any</button><button type="button" aria-pressed="false">5+</button><button type="button" aria-pressed="false">8+</button></div>
+      <div class="slider-head"><label class="group-label" for="kids">Kids' favorite</label><output for="kids" class="slider-value">Any rating</output></div>
+      <input class="range at-least" type="range" id="kids" min="0" max="10" step="1" value="0" style="--fill:0.0%" aria-valuetext="Any rating">
+      <div class="ticks" aria-hidden="true"><span>Any</span><span></span><span></span><span></span><span></span><span>5</span><span></span><span></span><span></span><span></span><span>10</span></div>
     </div>
     <p class="note">Recipes without a value for a chosen filter are left out.</p>
   </div>
