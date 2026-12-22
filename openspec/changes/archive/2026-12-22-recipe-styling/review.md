@@ -26,3 +26,17 @@ None.
 
 ### Nits
 - N1 · `frontend/src/display.ts:24`, `theme.ts:28`, `useMinWidth.ts:14`, `test/mountWithPrimeVue.ts:28`, `test/setup.ts:7`, both views, `style.css:394` — new and touched files end without a newline (`\ No newline at end of file` in the diff); add trailing newlines when convenient.
+## Round 2
+
+Base `origin/main` @ 7e0b797 · Head 38247a4 · 2026-12-22 · Reviewer: human (manual acceptance), recorded by the coordinator
+
+### Findings
+
+#### R2 · CRITICAL · `frontend/package.json:15-16`
+PrimeVue 5 and `@primeuix/themes` 3 are no longer MIT: they ship under the commercial "PrimeUI License" (`node_modules/primevue/LICENSE.md`) and need a license key. Without one, every page shows a red "Invalid PrimeUI License" banner. ADR 0011 does not mention the license.
+Proof: seen in the running app at http://localhost:5173; `npm view primevue@5.0.0 license` → `SEE LICENSE IN LICENSE.md`, `npm view primevue@4.5.5 license` → `MIT`, `npm view @primeuix/themes@2.0.3 license` → `MIT`.
+Fix: pin `primevue` to `^4.5.5` and `@primeuix/themes` to `^2.0.3` (both MIT); adapt the code to the PrimeVue 4 API where `vue-tsc` or the tests need it; record the license reason, the pin and the exit path (own components or another MIT library) in ADR 0011 and arc42 chapters 04 and 09 (replace "PrimeVue 5" with "PrimeVue 4").
+
+- Recommendation: fix
+- Decision: fix
+- Status: open
