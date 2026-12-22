@@ -1,7 +1,9 @@
+from collections.abc import Callable
 from datetime import datetime
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import Select, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Recipe, Tag
 
@@ -338,6 +340,115 @@ async def test_delete_removes_only_tags_no_recipe_carries(client, db_session):
     db_session.expire_all()
     recipe_b = await db_session.scalar(select(Recipe).where(Recipe.nr == 2))
     assert [tag.name for tag in recipe_b.tags] == ["Soup"]
+
+
+def _selects_model(statement, model) -> bool:
+    """True when `statement` is a SELECT whose entity is `model`."""
+    return isinstance(statement, Select) and any(
+        description.get("entity") is model
+        for description in statement.column_descriptions
+    )
+
+
+def _patch_scalar(monkeypatch, is_missed: Callable[[object], bool]) -> None:
+    """Make `AsyncSession.scalar` answer `None` for statements `is_missed` accepts.
+
+    Used to simulate a race deterministically: the pre-check of a route misses a row
+    that exists in the database, no threads or sleeps needed.
+    """
+    real_scalar = AsyncSession.scalar
+
+    async def scalar(self, statement, *args, **kwargs):
+        if is_missed(statement):
+            return None
+        return await real_scalar(self, statement, *args, **kwargs)
+
+    monkeypatch.setattr(AsyncSession, "scalar", scalar)
+
+
+@pytest.fixture
+def miss_first_recipe_select(monkeypatch):
+    """The first SELECT of a Recipe in the request misses; later ones see the truth."""
+    missed = False
+
+    def is_missed(statement) -> bool:
+        nonlocal missed
+        if not missed and _selects_model(statement, Recipe):
+            missed = True
+            return True
+        return False
+
+    _patch_scalar(monkeypatch, is_missed)
+
+
+@pytest.fixture
+def miss_every_recipe_select(monkeypatch):
+    """Every SELECT of a Recipe in the request misses: no recipe holds the number."""
+    _patch_scalar(monkeypatch, lambda statement: _selects_model(statement, Recipe))
+
+
+@pytest.fixture
+def miss_every_tag_select(monkeypatch):
+    """Every SELECT of a Tag in the request misses, even when the tag exists."""
+    _patch_scalar(monkeypatch, lambda statement: _selects_model(statement, Tag))
+
+
+async def test_post_whose_number_check_missed_the_race_is_409(
+    client, db_session, miss_first_recipe_select
+):
+    db_session.add(Recipe(nr=12, name="Pasta"))
+    await db_session.commit()
+
+    response = client.post("/api/recipes", json={"nr": 12, "name": "New"})
+
+    assert response.status_code == 409
+    detail = response.json()["detail"]
+    assert detail["recipe"] == {"id": 1, "name": "Pasta"}
+    assert "12" in detail["message"]
+    recipes = (await db_session.scalars(select(Recipe))).all()
+    assert [recipe.nr for recipe in recipes] == [12]
+
+
+async def test_put_whose_number_check_missed_the_race_is_409(
+    client, db_session, miss_first_recipe_select
+):
+    db_session.add_all([Recipe(nr=12, name="Pasta"), Recipe(nr=13, name="Soup")])
+    await db_session.commit()
+
+    response = client.put("/api/recipes/1", json={"nr": 13, "name": "Pasta"})
+
+    assert response.status_code == 409
+    detail = response.json()["detail"]
+    assert detail["recipe"] == {"id": 2, "name": "Soup"}
+    assert "13" in detail["message"]
+
+
+async def test_number_race_whose_holder_is_gone_is_409_without_recipe(
+    client, db_session, miss_every_recipe_select
+):
+    db_session.add(Recipe(nr=12, name="Pasta"))
+    await db_session.commit()
+
+    response = client.post("/api/recipes", json={"nr": 12, "name": "New"})
+
+    assert response.status_code == 409
+    detail = response.json()["detail"]
+    assert "recipe" not in detail
+    assert "12" in detail["message"]
+
+
+async def test_tag_created_by_a_concurrent_write_is_reused(
+    client, db_session, miss_every_tag_select
+):
+    db_session.add(Tag(name="Quick"))
+    await db_session.commit()
+
+    response = client.post("/api/recipes", json={"nr": 1, "name": "Soup", "tags": ["quick"]})
+
+    assert response.status_code == 201
+    assert response.json()["tags"] == ["Quick"]
+    tags = (await db_session.scalars(select(Tag))).all()
+    assert [tag.name for tag in tags] == ["Quick"]
 
 
 

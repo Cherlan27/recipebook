@@ -1,3 +1,4 @@
+from collections.abc import Awaitable, Callable
 from typing import NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -27,7 +28,11 @@ async def get_recipe(recipe_id: int, db: AsyncSession = Depends(get_db)) -> Reci
 
 
 async def _resolve_tags(db: AsyncSession, names: list[str]) -> list[Tag]:
-    """Map tag names to stored tags: reuse by case-folded name, create what is new."""
+    """Map tag names to stored tags: reuse by case-folded name, create what is new.
+
+    New tags go in with `ON CONFLICT DO NOTHING`, so two writes racing on the same
+    new tag name reuse the winner's tag instead of failing on the unique constraint.
+    """
     resolved: dict[str, Tag] = {}
     for name in names:
         if not name.strip():
@@ -37,9 +42,16 @@ async def _resolve_tags(db: AsyncSession, names: list[str]) -> list[Tag]:
             continue
         tag = await db.scalar(select(Tag).where(Tag.name_key == key))
         if tag is None:
-            tag = Tag(name=tag_name)
-            db.add(tag)
-            await db.flush()
+            await db.execute(
+                text(
+                    "INSERT INTO tags (name, name_key) VALUES (:name, :name_key) "
+                    "ON CONFLICT(name_key) DO NOTHING"
+                ),
+                {"name": tag_name, "name_key": key},
+            )
+            tag = (
+                await db.execute(select(Tag).where(Tag.name_key == key))
+            ).scalar_one()
         resolved[key] = tag
     return list(resolved.values())
 
@@ -55,18 +67,37 @@ async def _delete_unused_tags(db: AsyncSession) -> None:
     )
 
 
-async def _commit_or_conflict(db: AsyncSession, nr: int) -> None:
+async def _commit_or_conflict(
+    db: AsyncSession, nr: int, write: Callable[[], Awaitable[Recipe]]
+) -> Recipe:
+    """Run the write and commit it; answer 409 when the unique nr constraint catches a race.
+
+    The write includes the pre-check and every flush it triggers, so an `IntegrityError`
+    anywhere (design D2) is told apart by the constraint: only `recipes.nr` becomes a 409,
+    any other constraint is re-raised.
+    """
     try:
+        recipe = await write()
         await db.commit()
-    except IntegrityError:
-        # Two writes at once: the unique nr constraint caught what the check missed.
+    except IntegrityError as exc:
         await db.rollback()
+        if "recipes.nr" not in str(exc.orig):
+            raise
         await _raise_nr_conflict(db, nr)
+    return recipe
 
 
 async def _raise_nr_conflict(db: AsyncSession, nr: int) -> NoReturn:
-    """Answer 409 with the existing recipe that holds the number (design D2)."""
+    """Answer 409 with the existing recipe that holds the number (design D2).
+
+    The holder may be gone by now; then the body carries only the message, no `recipe`.
+    """
     existing = await db.scalar(select(Recipe).where(Recipe.nr == nr))
+    if existing is None:
+        raise HTTPException(
+            status_code=409,
+            detail={"message": f"Number {nr} is already used."},
+        )
     raise HTTPException(
         status_code=409,
         detail={
@@ -78,21 +109,24 @@ async def _raise_nr_conflict(db: AsyncSession, nr: int) -> NoReturn:
 
 @router.post("", response_model=RecipeDetail, status_code=status.HTTP_201_CREATED)
 async def create_recipe(body: RecipeWrite, db: AsyncSession = Depends(get_db)) -> Recipe:
-    if await db.scalar(select(Recipe.id).where(Recipe.nr == body.nr)) is not None:
-        await _raise_nr_conflict(db, body.nr)
-    recipe = Recipe(
-        nr=body.nr,
-        name=body.name,
-        effort=body.effort,
-        time_minutes=body.time_minutes,
-        servings=body.servings,
-        kids_favorite=body.kids_favorite,
-        ingredients=body.ingredients,
-        steps=body.steps,
-        tags=await _resolve_tags(db, body.tags),
-    )
-    db.add(recipe)
-    await _commit_or_conflict(db, body.nr)
+    async def write() -> Recipe:
+        if await db.scalar(select(Recipe.id).where(Recipe.nr == body.nr)) is not None:
+            await _raise_nr_conflict(db, body.nr)
+        recipe = Recipe(
+            nr=body.nr,
+            name=body.name,
+            effort=body.effort,
+            time_minutes=body.time_minutes,
+            servings=body.servings,
+            kids_favorite=body.kids_favorite,
+            ingredients=body.ingredients,
+            steps=body.steps,
+            tags=await _resolve_tags(db, body.tags),
+        )
+        db.add(recipe)
+        return recipe
+
+    recipe = await _commit_or_conflict(db, body.nr, write)
     await db.refresh(recipe)
     return recipe
 
@@ -104,24 +138,27 @@ async def replace_recipe(
     recipe = await db.get(Recipe, recipe_id)
     if recipe is None:
         raise HTTPException(status_code=404, detail="Recipe not found")
-    other_id = await db.scalar(
-        select(Recipe.id).where(Recipe.nr == body.nr, Recipe.id != recipe_id)
-    )
-    if other_id is not None:
-        await _raise_nr_conflict(db, body.nr)
-    recipe.nr = body.nr
-    recipe.name = body.name
-    recipe.effort = body.effort
-    recipe.time_minutes = body.time_minutes
-    recipe.servings = body.servings
-    recipe.kids_favorite = body.kids_favorite
-    recipe.ingredients = body.ingredients
-    recipe.steps = body.steps
-    recipe.tags = await _resolve_tags(db, body.tags)
-    await _delete_unused_tags(db)
-    await _commit_or_conflict(db, body.nr)
-    await db.refresh(recipe)
-    return recipe
+    async def write() -> Recipe:
+        other_id = await db.scalar(
+            select(Recipe.id).where(Recipe.nr == body.nr, Recipe.id != recipe_id)
+        )
+        if other_id is not None:
+            await _raise_nr_conflict(db, body.nr)
+        recipe.nr = body.nr
+        recipe.name = body.name
+        recipe.effort = body.effort
+        recipe.time_minutes = body.time_minutes
+        recipe.servings = body.servings
+        recipe.kids_favorite = body.kids_favorite
+        recipe.ingredients = body.ingredients
+        recipe.steps = body.steps
+        recipe.tags = await _resolve_tags(db, body.tags)
+        await _delete_unused_tags(db)
+        return recipe
+
+    replaced = await _commit_or_conflict(db, body.nr, write)
+    await db.refresh(replaced)
+    return replaced
 
 
 @router.delete("/{recipe_id}", status_code=status.HTTP_204_NO_CONTENT)
