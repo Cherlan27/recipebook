@@ -304,6 +304,42 @@ async def test_put_removes_the_tag_no_recipe_carries(client, db_session):
     assert response.json()["tags"] == []
     assert (await db_session.scalars(select(Tag))).all() == []
 
+async def test_delete_recipe(client, db_session):
+    db_session.add(Recipe(nr=1, name="Dish", tags=[Tag(name="Quick")]))
+    await db_session.commit()
+
+    response = client.delete("/api/recipes/1")
+
+    assert response.status_code == 204
+    assert client.get("/api/recipes/1").status_code == 404
+
+
+async def test_delete_unknown_recipe_is_404(client):
+    response = client.delete("/api/recipes/999")
+
+    assert response.status_code == 404
+
+
+async def test_delete_removes_only_tags_no_recipe_carries(client, db_session):
+    soup = Tag(name="Soup")
+    db_session.add_all(
+        [
+            Recipe(nr=1, name="A", tags=[soup, Tag(name="Quick")]),
+            Recipe(nr=2, name="B", tags=[soup]),
+        ]
+    )
+    await db_session.commit()
+
+    response = client.delete("/api/recipes/1")
+
+    assert response.status_code == 204
+    tags = (await db_session.scalars(select(Tag))).all()
+    assert [tag.name for tag in tags] == ["Soup"]
+    db_session.expire_all()
+    recipe_b = await db_session.scalar(select(Recipe).where(Recipe.nr == 2))
+    assert [tag.name for tag in recipe_b.tags] == ["Soup"]
+
+
 
 
 
