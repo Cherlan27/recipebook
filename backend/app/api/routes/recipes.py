@@ -80,3 +80,24 @@ async def create_recipe(body: RecipeWrite, db: AsyncSession = Depends(get_db)) -
         await _raise_nr_conflict(db, body.nr)
     await db.refresh(recipe)
     return recipe
+
+
+@router.put("/{recipe_id}", response_model=RecipeDetail)
+async def replace_recipe(
+    recipe_id: int, body: RecipeWrite, db: AsyncSession = Depends(get_db)
+) -> Recipe:
+    recipe = await db.get(Recipe, recipe_id)
+    if recipe is None:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    recipe.nr = body.nr
+    recipe.name = body.name
+    recipe.effort = body.effort
+    recipe.time_minutes = body.time_minutes
+    recipe.servings = body.servings
+    recipe.kids_favorite = body.kids_favorite
+    recipe.ingredients = body.ingredients
+    recipe.steps = body.steps
+    recipe.tags = await _resolve_tags(db, body.tags)
+    await db.commit()
+    await db.refresh(recipe)
+    return recipe

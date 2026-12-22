@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import pytest
 from sqlalchemy import select
 
@@ -232,6 +234,45 @@ async def test_create_with_taken_number_is_409(client, db_session):
     assert "12" in detail["message"]
     recipes = (await db_session.scalars(select(Recipe))).all()
     assert [recipe.nr for recipe in recipes] == [12]
+
+async def test_put_replaces_the_recipe(client, db_session):
+    old_time = datetime(2020, 1, 1)
+    recipe = Recipe(
+        nr=5, name="Pasta", effort=2, tags=[Tag(name="Quick")],
+        created_at=old_time, updated_at=old_time,
+    )
+    db_session.add(recipe)
+    await db_session.commit()
+    recipe_id = recipe.id
+
+    response = client.put(
+        f"/api/recipes/{recipe_id}",
+        json={"nr": 6, "name": "Pasta al forno", "tags": ["Oven"]},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["nr"] == 6
+    assert body["name"] == "Pasta al forno"
+    assert body["effort"] is None
+    assert body["time_minutes"] is None
+    assert body["servings"] is None
+    assert body["kids_favorite"] is None
+    assert body["ingredients"] is None
+    assert body["steps"] is None
+    assert body["tags"] == ["Oven"]
+
+    db_session.expire_all()
+    stored = await db_session.get(Recipe, recipe_id)
+    assert stored.created_at == old_time
+    assert stored.updated_at != old_time
+
+
+async def test_put_unknown_recipe_is_404(client):
+    response = client.put("/api/recipes/999", json={"nr": 1, "name": "Soup"})
+
+    assert response.status_code == 404
+
 
 
 
