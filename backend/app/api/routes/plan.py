@@ -22,12 +22,15 @@ async def list_plan(
     """All entries from `start` to `end`, both included, by date and insertion order."""
     if start > end:
         raise HTTPException(status_code=422, detail="`from` must not be after `to`")
-    rows = await db.scalars(
-        select(PlannedRecipe)
+    # The time is read from the recipe (review R4): the outer join answers
+    # null for an entry whose recipe was deleted.
+    rows = await db.execute(
+        select(PlannedRecipe, Recipe.time_minutes)
+        .outerjoin(Recipe, PlannedRecipe.recipe_id == Recipe.id)
         .where(PlannedRecipe.date >= start, PlannedRecipe.date <= end)
         .order_by(PlannedRecipe.date, PlannedRecipe.id)
     )
-    return list(rows)
+    return [_entry(entry, time) for entry, time in rows]
 
 
 @router.post("")
@@ -39,15 +42,14 @@ async def add_to_plan(body: PlanWrite, db: AsyncSession = Depends(get_db)) -> Re
         raise HTTPException(status_code=404, detail="Recipe not found")
     result = await db.execute(
         text(
-            "INSERT INTO planned_recipes (date, recipe_id, recipe_name, time_minutes) "
-            "VALUES (:date, :recipe_id, :recipe_name, :time_minutes) "
+            "INSERT INTO planned_recipes (date, recipe_id, recipe_name) "
+            "VALUES (:date, :recipe_id, :recipe_name) "
             "ON CONFLICT(recipe_id, date) DO NOTHING"
         ),
         {
             "date": body.date.isoformat(),
             "recipe_id": recipe.id,
             "recipe_name": recipe.name,
-            "time_minutes": recipe.time_minutes,
         },
     )
     await db.commit()
@@ -61,9 +63,20 @@ async def add_to_plan(body: PlanWrite, db: AsyncSession = Depends(get_db)) -> Re
         status.HTTP_201_CREATED if result.rowcount == 1 else status.HTTP_200_OK
     )
     return Response(
-        content=PlannedRecipeEntry.model_validate(stored).model_dump_json(),
+        content=_entry(stored, recipe.time_minutes).model_dump_json(),
         status_code=code,
         media_type="application/json",
+    )
+
+
+def _entry(entry: PlannedRecipe, time_minutes: int | None) -> PlannedRecipeEntry:
+    """The API answer of one entry: the stored name, the recipe's current time."""
+    return PlannedRecipeEntry(
+        id=entry.id,
+        date=entry.date,
+        recipe_id=entry.recipe_id,
+        name=entry.recipe_name,
+        time_minutes=time_minutes,
     )
 
 

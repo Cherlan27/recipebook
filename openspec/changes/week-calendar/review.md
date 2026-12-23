@@ -53,7 +53,7 @@ Fix: drop the column from model, migration, ADR 15 and arc42; read the time with
 
 - Recommendation: fix — wrong data, and cheap only before the first deploy
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R5 · MAJOR · `frontend/src/components/RecipePlanDialog.vue:171`
 The error is in a `v-else-if` behind the day info. If the chosen day already has another recipe, a failed "Plan" shows nothing. The test for "Planning fails" uses an empty day only; mockup state 11 shows both texts.
@@ -123,7 +123,7 @@ Fix: `sqlite_autoincrement=True` in the model and the same migration, with a tes
 
 - Recommendation: fix — silent loss in a shared plan, cheap before the first deploy
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R13 · MINOR · `frontend/src/views/CalendarView.vue:131`
 `load()` turns every failure into "The backend is not reachable", also an error in `afterLoad()` or in reading the answer, and logs nothing. When a later change breaks `afterLoad()`, users see a false cause, and `make check-ui` finds no page error.

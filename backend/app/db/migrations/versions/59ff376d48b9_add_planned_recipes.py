@@ -23,10 +23,10 @@ def upgrade() -> None:
     sa.Column('date', sa.Date(), nullable=False),
     sa.Column('recipe_id', sa.Integer(), nullable=True),
     sa.Column('recipe_name', sa.Text(), nullable=False),
-    sa.Column('time_minutes', sa.Integer(), nullable=True),
     sa.ForeignKeyConstraint(['recipe_id'], ['recipes.id'], name=op.f('fk_planned_recipes_recipe_id_recipes'), ondelete='SET NULL'),
     sa.PrimaryKeyConstraint('id', name=op.f('pk_planned_recipes')),
-    sa.UniqueConstraint('recipe_id', 'date', name=op.f('uq_planned_recipes_recipe_id'))
+    sa.UniqueConstraint('recipe_id', 'date', name=op.f('uq_planned_recipes_recipe_id')),
+    sqlite_autoincrement=True
     )
     # ### end Alembic commands ###
 

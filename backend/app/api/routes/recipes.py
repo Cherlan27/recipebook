@@ -191,11 +191,7 @@ async def delete_recipe(recipe_id: int, db: AsyncSession = Depends(get_db)) -> N
     if recipe is None:
         raise HTTPException(status_code=404, detail="Recipe not found")
     # The entries survive the recipe (ADR-15): the foreign key clears `recipe_id`,
-    # this statement clears the time in the same transaction.
-    await db.execute(
-        text("UPDATE planned_recipes SET time_minutes = NULL WHERE recipe_id = :recipe_id"),
-        {"recipe_id": recipe_id},
-    )
+    # and the plan answers their time as null from then on (the join, review R4).
     await db.delete(recipe)
     await _delete_unused_tags(db)
     await db.commit()

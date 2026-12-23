@@ -6,8 +6,9 @@ from pydantic import BaseModel, ConfigDict
 class PlannedRecipeEntry(BaseModel):
     """One planned recipe of a day (meal-plan-api spec).
 
-    `name` and `time_minutes` are stored in the entry, not read from the recipe:
-    the entry survives the deletion of its recipe (ADR-15).
+    `name` is stored in the entry, so the entry survives the deletion of its
+    recipe (ADR-15); `time_minutes` is read from the recipe with an outer join,
+    so entries show the current time and deleted recipes answer `null` (R4).
     """
 
     model_config = ConfigDict(from_attributes=True)

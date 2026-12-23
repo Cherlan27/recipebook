@@ -4,6 +4,7 @@ from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import PlannedRecipe, Recipe
@@ -19,9 +20,7 @@ async def seed_recipe(db_session: AsyncSession, nr: int, name: str, time_minutes
 
 
 async def seed_entry(db_session: AsyncSession, day: date, recipe: Recipe) -> PlannedRecipe:
-    entry = PlannedRecipe(
-        date=day, recipe_id=recipe.id, recipe_name=recipe.name, time_minutes=recipe.time_minutes
-    )
+    entry = PlannedRecipe(date=day, recipe_id=recipe.id, recipe_name=recipe.name)
     db_session.add(entry)
     await db_session.commit()
     return entry
@@ -161,6 +160,36 @@ async def test_renamed_recipe_shows_the_new_name_in_its_entries(client, db_sessi
 
     assert renamed.status_code == 200
     assert [item["name"] for item in read_plan(client).json()] == ["Rotes Curry"]
+
+
+async def test_edited_time_shows_the_new_time_in_its_entries(client, db_session):
+    # Review R4: the entry shows the current time of the recipe, not a copy.
+    curry = await seed_recipe(db_session, 1, "Curry", time_minutes=40)
+    await seed_entry(db_session, date(2026, 12, 24), curry)
+    body = {
+        "nr": 1, "name": "Curry", "effort": None, "time_minutes": 99,
+        "servings": None, "kids_favorite": None, "ingredients": None, "steps": None, "tags": [],
+    }
+
+    edited = client.put("/api/recipes/1", json=body)
+
+    assert edited.status_code == 200
+    assert [item["time_minutes"] for item in read_plan(client).json()] == [99]
+
+
+async def test_entry_of_a_directly_deleted_recipe_has_no_time(client, db_session):
+    # Review R4 and the spec scenario "Recipe row is deleted directly in the
+    # database": the entry remains with the name, without recipe and without time.
+    curry = await seed_recipe(db_session, 1, "Curry", time_minutes=40)
+    await seed_entry(db_session, date(2026, 12, 24), curry)
+
+    await db_session.execute(text("DELETE FROM recipes WHERE id = 1"))
+    await db_session.commit()
+
+    items = read_plan(client).json()
+    assert [(item["name"], item["recipe_id"], item["time_minutes"]) for item in items] == [
+        ("Curry", None, None)
+    ]
 
 
 async def test_deleted_recipe_keeps_its_entries_with_name_and_no_recipe(client, db_session):
