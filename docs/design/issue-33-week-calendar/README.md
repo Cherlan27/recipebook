@@ -6,8 +6,8 @@ links: "Add" → `add.html`, a recipe → `detail-from-calendar.html`, "Plan" �
 navigation opens the detail page, because the overview does not change.
 In the examples, today is Wednesday, 23 December 2026.
 
-These files are a reference for the implementation, not app code. The colors are
-those of #32 (approved, not merged yet); `calendar.css` holds a copy of them.
+These files are a reference for the implementation, not app code. The colors
+come from `sage.css` of #32.
 
 ## Pages
 

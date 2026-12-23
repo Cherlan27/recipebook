@@ -1,19 +1,5 @@
 /* Mockup styles for issue #33 (week calendar). Builds on the styles of #18, #25,
-   #10 and #5; only new parts are here. */
-
-/* Colors of issue #32 (approved, not merged yet). When #32 is on main, link its
-   sage.css instead of this block. */
-:root {
-  --primary: #4f6b4a;
-  --primary-hover: #3d5439;
-  --primary-soft: #e6ede2;
-  --primary-tint: #f8faf7;
-  --primary-border: #cbd9c4;
-  --ground: #f7f8f4;
-  --line: #e1e7dc;
-  --field-border: #7d8b78;
-}
-.btn-secondary:hover, .btn-text:hover { background: var(--primary-soft); }
+   #10, #5 and #32; only new parts are here. */
 
 /* Navigation. Phone and tablet: own row below the header, equal columns for any
    number of areas. From 1024 px: inside the header. */
