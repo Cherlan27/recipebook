@@ -160,45 +160,51 @@ export default function register(check, { shots }) {
   )
 
   // Navigation layout (task 5.2): a second full-width row below 1024 px with
-  // equal columns, inside the header from 1024 px.
+  // equal columns, inside the header from 1024 px. Review R14: at all five
+  // widths and with the 50-character username, which must not overflow the
+  // header.
   check(
     'Navigation layout',
-    { phone: 'row:equal:current', desktop: 'inside:current' },
+    [
+      '320:row:equal:current:fits',
+      '390:row:equal:current:fits',
+      '768:row:equal:current:fits',
+      '1024:inside:current:fits',
+      '1280:inside:current:fits',
+    ],
     async (page) => {
       await pinClock(page)
       await page.goto('/#/calendar')
       await page.locator('.day').first().waitFor()
 
-      const phone = await page.evaluate(() => {
-        const brand = document.querySelector('.app-header .brand').getBoundingClientRect()
-        const nav = document.querySelector('.main-nav').getBoundingClientRect()
-        const links = [...document.querySelectorAll('.main-nav a')].map((link) => link.getBoundingClientRect().width)
-        const current = document.querySelector('.main-nav a[aria-current]')?.textContent?.trim()
-        return {
-          row: nav.top >= brand.bottom - 2 && nav.width >= innerWidth - 2,
-          equal: Math.max(...links) - Math.min(...links) <= 1,
-          current,
-        }
-      })
-
-      await page.setViewportSize({ width: 1280, height: 850 })
-      await page.waitForTimeout(150)
-      const desktop = await page.evaluate(() => {
-        const brand = document.querySelector('.app-header .brand').getBoundingClientRect()
-        const nav = document.querySelector('.main-nav').getBoundingClientRect()
-        return {
-          inside: Math.abs((nav.top + nav.height / 2) - (brand.top + brand.height / 2)) < 8 && nav.left > brand.right,
-          current: document.querySelector('.main-nav a[aria-current]')?.textContent?.trim(),
-        }
-      })
-      await page.screenshot({ path: `${shots}/calendar-nav-desktop.png` })
-
-      return {
-        phone: `${phone.row ? 'row' : 'ROW'}:${phone.equal ? 'equal' : 'UNEQUAL'}:${phone.current === 'Calendar' ? 'current' : 'CURRENT'}`,
-        desktop: `${desktop.inside ? 'inside' : 'OUTSIDE'}:${desktop.current === 'Calendar' ? 'current' : 'CURRENT'}`,
+      const results = []
+      for (const width of [320, 390, 768, 1024, 1280]) {
+        await page.setViewportSize({ width, height: 850 })
+        await page.waitForTimeout(150)
+        const state = await page.evaluate(() => {
+          const brand = document.querySelector('.app-header .brand').getBoundingClientRect()
+          const nav = document.querySelector('.main-nav').getBoundingClientRect()
+          const links = [...document.querySelectorAll('.main-nav a')].map((link) => link.getBoundingClientRect().width)
+          return {
+            row: nav.top >= brand.bottom - 2 && nav.width >= innerWidth - 2,
+            equal: Math.max(...links) - Math.min(...links) <= 1,
+            inside: Math.abs((nav.top + nav.height / 2) - (brand.top + brand.height / 2)) < 8 && nav.left > brand.right,
+            current: document.querySelector('.main-nav a[aria-current]')?.textContent?.trim(),
+            fits: document.querySelector('.app-header').scrollWidth <= innerWidth,
+          }
+        })
+        const shape =
+          width < 1024
+            ? `${state.row ? 'row' : 'ROW'}:${state.equal ? 'equal' : 'UNEQUAL'}`
+            : `${state.inside ? 'inside' : 'OUTSIDE'}`
+        results.push(
+          `${width}:${shape}:${state.current === 'Calendar' ? 'current' : 'CURRENT'}:${state.fits ? 'fits' : 'OVERFLOW'}`,
+        )
+        await page.screenshot({ path: `${shots}/calendar-nav-${width}.png` })
       }
+      return results
     },
-    { width: 390, touch: true },
+    { width: 390, touch: true, user: 'Maximiliane-Wilhelmina von Hohenstein-Beispielhaus' },
   )
 
   // Today is below the first screen on the phone: the calendar opens with
@@ -233,7 +239,7 @@ export default function register(check, { shots }) {
   // both with a week in the address and with the plain /calendar (design D6).
   check(
     'Back from a recipe',
-    { withWeek: 'same', withoutWeek: 'same' },
+    { withWeek: 'same', withoutWeek: 'same', viaLink: 'same' },
     async (page, context) => {
       await pinClock(page)
       // The past week carries every recipe on its Monday and one on its
@@ -278,7 +284,25 @@ export default function register(check, { shots }) {
         same: Math.abs(window.scrollY - expected.low) <= 5 && expected.low > 0,
       }), { heading: HEADINGS.current, low: lowNow })
 
-      return { withWeek: withWeek.heading && withWeek.same ? 'same' : 'DIFFERENT', withoutWeek: withoutWeek.heading && withoutWeek.same ? 'same' : 'DIFFERENT' }
+      // Review R14: with the "Calendar" link on the recipe page, not only
+      // with the browser back (design D6).
+      await openCalendar(page, '?week=2026-12-07')
+      const lowLink = await page.evaluate(() => {
+        window.scrollTo(0, document.documentElement.scrollHeight)
+        return window.scrollY
+      })
+      await page.locator('.meal a.open').last().click()
+      await page.waitForURL(/#\/recipes\/\d+\?week=2026-12-07/)
+      await page.locator('a.back').filter({ hasText: 'Calendar' }).click()
+      await page.locator('.day').first().waitFor()
+      await page.waitForTimeout(300)
+      const viaLink = await page.evaluate((expected) => ({
+        heading: document.querySelector('.week-bar h2')?.textContent === expected.heading,
+        same: Math.abs(window.scrollY - expected.low) <= 5 && expected.low > 0,
+      }), { heading: HEADINGS.past, low: lowLink })
+
+      const same = (value) => (value.heading && value.same ? 'same' : 'DIFFERENT')
+      return { withWeek: same(withWeek), withoutWeek: same(withoutWeek), viaLink: same(viaLink) }
     },
     { width: 390, touch: true },
   )

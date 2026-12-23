@@ -141,7 +141,7 @@ Fix: extend these three checks.
 
 - Recommendation: fix — the scenarios name these cases
 - Decision: fix
-- Status: open
+- Status: fixed
 
 ### Nits
 

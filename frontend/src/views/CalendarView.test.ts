@@ -314,15 +314,27 @@ describe('loading, errors and changes by others (task 7.3)', () => {
   })
 
   it('loads the week again when the page becomes visible', async () => {
-    const { calls } = stubPlan([])
+    // Review R14: the check proves the scenario, not only the request: the
+    // new recipe shows and the new today is marked (spec: "Page becomes
+    // visible again").
+    const { calls, store } = stubPlan([])
     await mountCalendar()
     const before = calls.filter((call) => call.startsWith('GET /api/plan?')).length
+
+    // Another person adds a recipe while the calendar is in the background,
+    // and the day moves on to Thursday, the 24th.
+    store.push(entry('2026-12-25', 2, 'Curry'))
+    vi.setSystemTime(new Date('2026-12-24T12:00:00Z'))
 
     Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
     document.dispatchEvent(new Event('visibilitychange'))
     await flushPromises()
 
     expect(calls.filter((call) => call.startsWith('GET /api/plan?')).length).toBe(before + 1)
+    expect(viewText()).toContain('Curry')
+    const today = dayElements().filter((day) => day.classList.contains('today'))
+    expect(today).toHaveLength(1)
+    expect(today[0]!.textContent).toContain('24 Dec')
   })
 
   it('shows a skeleton per day while the week has no data yet', async () => {
