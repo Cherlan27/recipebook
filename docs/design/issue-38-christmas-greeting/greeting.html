@@ -33,7 +33,7 @@
       <path fill="#fff" stroke="#dfe6da" stroke-width="2" stroke-linejoin="round" d="M120 153 C108 143 88 148 82 158 C77 166 68 167 62 163 C68 181 102 182 120 167 C138 182 172 181 178 163 C172 167 163 166 158 158 C152 148 132 143 120 153 Z"/>
       <ellipse cx="120" cy="144" rx="13" ry="11" fill="#e58b74"/>
       <!-- hat, fold, brim, bobble -->
-      <path fill="#d0312d" d="M50 92 C54 44 90 10 136 12 C178 14 206 46 212 92 C204 78 194 70 182 68 L188 92 Z"/>
+      <path fill="#d0312d" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M50 92 C54 44 90 10 136 12 C178 14 206 46 212 92 C204 78 194 70 182 68 L188 92 Z"/>
       <path fill="none" stroke="#a82420" stroke-width="4" stroke-linecap="round" d="M182 68 C176 54 166 45 154 41"/>
       <rect x="38" y="78" width="164" height="30" rx="15" fill="#fff" stroke="#dfe6da" stroke-width="2"/>
       <circle cx="212" cy="100" r="17" fill="#fff" stroke="#dfe6da" stroke-width="2"/>
@@ -42,5 +42,11 @@
     <a class="greeting-continue" href="../issue-32-sage-colors/overview.html" autofocus>Continue</a>
   </div>
 </div>
+<script>
+  // Mockup only: a tap anywhere and Esc do the same as "Continue".
+  const next = document.querySelector('.greeting-continue')
+  document.querySelector('.greeting').addEventListener('click', (e) => { if (!next.contains(e.target)) next.click() })
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') next.click() })
+</script>
 </body>
 </html>

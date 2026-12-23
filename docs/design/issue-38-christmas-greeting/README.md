@@ -9,10 +9,14 @@ This file is a reference for the implementation, not app code.
 
 - **When:** on December 24, 25 and 26 at every opening of the app (product owner,
   2026-12-23). Changing pages inside the app does not show it again.
-- **Full screen, dark sage:** the app header color of #32 as the background. The red
-  hat and the white beard stand out on it, and white text has 8.3:1.
+- **Decided once per page load:** when the first page after the start or after the login
+  opens. It never appears later in the same page load: not past midnight, not when the
+  server becomes reachable again, not after a second login.
+- **Full screen, dark sage:** the app header color of #32 as the background. White
+  text on it has 8.3:1. Red on this green has only 1.6:1, so the hat has a white outline.
 - **Text in English** like the rest of the app: "Hoho, Merry Christmas", "Continue".
-- **One action:** "Continue" has the focus from the start; Esc does the same. In the
+- **One action:** a tap or click anywhere closes the greeting, for wet or busy hands in
+  the kitchen. "Continue" is the visible way: it has the focus from the start; Esc does the same. In the
   app it is a real button, in the mockup it is a link.
 - **The Santa is decorative** for screen readers. The heading names the dialog.
 - **The Santa laughs** (product owner, 2026-12-23): his head shakes and his mouth opens in
