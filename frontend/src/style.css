@@ -1319,6 +1319,24 @@ h2 {
 .app-header a:focus-visible,
 .logout:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 
+/* Main navigation (issue #33, mockups in docs/design/issue-33-week-calendar):
+   phone and tablet, a row of its own below the brand with equal columns for any
+   number of areas; from 1024 px, inside the header beside the brand. */
+.app-header .inner { flex-wrap: wrap; height: auto; min-height: 56px; }
+.app-header .account { margin-left: auto; max-width: calc(100% - 150px); }
+.main-nav { order: 3; flex: 0 0 calc(100% + 32px); margin: 0 -16px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-top: 1px solid rgba(255, 255, 255, 0.25); }
+.main-nav a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 4px; border-top: 3px solid transparent; border-bottom: 3px solid transparent; color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; }
+.main-nav a:hover { background: var(--primary-hover); color: #fff; }
+.main-nav a[aria-current] { border-bottom-color: #fff; background: var(--primary-hover); }
+.main-nav a:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+
+@media (min-width: 1024px) {
+  .app-header .inner { flex-wrap: nowrap; }
+  .app-header .account { max-width: 40%; }
+  .main-nav { order: 0; flex: 0 0 auto; margin: 0 0 0 16px; display: flex; gap: 4px; border-top: 0; }
+  .main-nav a { min-height: 64px; padding: 0 16px; gap: 8px; font-size: 16px; }
+}
+
 /* Login page */
 .login-page { max-width: 432px; margin: 0 auto; padding: 32px 16px 40px; }
 .login-brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 20px; color: var(--primary); font-size: 22px; font-weight: 700; }

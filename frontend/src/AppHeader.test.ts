@@ -77,6 +77,24 @@ describe('AppHeader (task 8.1)', () => {
     expect(header.get('a.brand').attributes('href')).toBe('/')
   })
 
+  it.each([
+    ['/', 'Recipes'],
+    ['/recipes/1', 'Recipes'],
+    ['/recipes/1/edit', 'Recipes'],
+    ['/calendar', 'Calendar'],
+  ])('marks %s as the %s area with aria-current', async (path, area) => {
+    currentUser.value = 'Anna'
+    stubApi()
+    const { wrapper } = await mountApp(path)
+
+    const nav = wrapper.get('header.app-header nav.main-nav')
+    const links = nav.findAll('a')
+    expect(links.map((link) => link.text())).toEqual(['Recipes', 'Calendar'])
+    const current = links.filter((link) => link.attributes('aria-current') !== undefined)
+    expect(current).toHaveLength(1)
+    expect(current[0]!.text()).toBe(area)
+  })
+
   it('shows no header on the login page and while nobody is logged in', async () => {
     const loggedIn = await mountApp('/login')
     expect(loggedIn.wrapper.find('header').exists()).toBe(false)
@@ -85,6 +103,43 @@ describe('AppHeader (task 8.1)', () => {
     currentUser.value = null
     const guest = await mountApp('/')
     expect(guest.wrapper.find('header').exists()).toBe(false)
+  })
+})
+
+describe('main navigation (issue #33)', () => {
+  it('opens the calendar and the overview between the areas', async () => {
+    currentUser.value = 'Anna'
+    stubApi()
+    const { wrapper, router } = await mountApp('/')
+
+    await wrapper.get('nav.main-nav a[href="/calendar"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/calendar')
+    expect(wrapper.get('nav.main-nav a[aria-current]').text()).toBe('Calendar')
+
+    await wrapper.get('nav.main-nav a[href="/"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/')
+    expect(wrapper.get('nav.main-nav a[aria-current]').text()).toBe('Recipes')
+  })
+
+  it('keeps the form with its input when "Keep editing" stops the navigation', async () => {
+    currentUser.value = 'Anna'
+    stubApi()
+    const { wrapper, router } = await mountApp('/recipes/1/edit')
+
+    await wrapper.get('#name').setValue('Soup with bread')
+    await wrapper.get('nav.main-nav a[href="/calendar"]').trigger('click')
+    await flushPromises()
+
+    expect(document.body.textContent).toContain('Discard your changes?')
+    const keep = [...document.querySelectorAll('button')].find((b) => b.textContent?.includes('Keep editing'))
+    expect(keep).toBeDefined()
+    ;(keep as HTMLButtonElement).click()
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/recipes/1/edit')
+    expect((wrapper.get('#name').element as HTMLInputElement).value).toBe('Soup with bread')
   })
 })
 

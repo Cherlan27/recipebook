@@ -1,11 +1,6 @@
 /** The plan API of the week calendar (meal-plan-api spec, design D2). */
 
-import {
-  BackendUnavailableError,
-  NotFoundError,
-  getJson,
-  sendJson,
-} from './client'
+import { NotFoundError, getJson, sendJson } from './client'
 
 export interface PlannedRecipeEntry {
   id: number

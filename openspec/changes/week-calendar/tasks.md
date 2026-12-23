@@ -25,8 +25,8 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 5. Navigation
 
-- [ ] 5.1 Scenarios "Header content", "Navigation between the areas", "Navigation with unsaved input": links in `AppHeader.vue` with `aria-current`, route `/calendar` with a first `CalendarView.vue`.
-- [ ] 5.2 Styles of the header from `calendar.css`: own row below 1024 px, equal columns for any number of areas, inside the header from 1024 px.
+- [x] 5.1 Scenarios "Header content", "Navigation between the areas", "Navigation with unsaved input": links in `AppHeader.vue` with `aria-current`, route `/calendar` with a first `CalendarView.vue`.
+- [x] 5.2 Styles of the header from `calendar.css`: own row below 1024 px, equal columns for any number of areas, inside the header from 1024 px.
 
 ## 6. Toasts with an action
 

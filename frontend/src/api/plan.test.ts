@@ -9,7 +9,7 @@ import {
 } from './plan'
 
 function stubFetch(response: Partial<Response> | Error) {
-  const fetchMock = vi.fn(() =>
+  const fetchMock = vi.fn((_url: string, _init?: RequestInit) =>
     response instanceof Error ? Promise.reject(response) : Promise.resolve(response as Response),
   )
   vi.stubGlobal('fetch', fetchMock)
@@ -31,11 +31,14 @@ describe('fetchPlan', () => {
 
   it('passes the abort signal to fetch', async () => {
     const controller = new AbortController()
-    stubFetch({ ok: true, status: 200, json: () => Promise.resolve([]) })
+    const fetchMock = stubFetch({ ok: true, status: 200, json: () => Promise.resolve([]) })
 
     await fetchPlan('2026-12-21', '2026-12-27', controller.signal)
 
-    expect(vi.mocked(fetch).mock.calls[0]![1]).toMatchObject({ signal: controller.signal })
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/plan?from=2026-12-21&to=2026-12-27',
+      expect.objectContaining({ signal: controller.signal }),
+    )
   })
 
   it('throws UnauthenticatedError on 401 and BackendUnavailableError when unreachable', async () => {
