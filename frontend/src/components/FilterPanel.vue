@@ -169,7 +169,7 @@ function timeRangeToStops(range: FieldRange | null): [number, number] {
   return [nearestStop(range.lo), range.hi === null ? TIME_TOP : nearestStop(range.hi)]
 }
 
-function timeStopsToRange(stops: [number, number]): FieldRange | null {
+function stopsToTimeRange(stops: [number, number]): FieldRange | null {
   const [lo, hi] = stops
   if (lo === 0 && hi === TIME_TOP) return null
   return { lo: TIME_STOPS[lo], hi: hi === TIME_TOP ? null : TIME_STOPS[hi] }
@@ -180,7 +180,7 @@ function plainRangeToStops(range: FieldRange | null, lo: number, hi: number): [n
 }
 
 function rangeOf(field: RangeField): FieldRange | null {
-  if (field === 'time') return timeStopsToRange(timeStops.value)
+  if (field === 'time') return stopsToTimeRange(timeStops.value)
   if (field === 'effort') return stopsToPlainRange(effortStops.value, 1, 3)
   return stopsToPlainRange(kidsStops.value, 0, 10)
 }
@@ -364,7 +364,7 @@ const kidsModel = computed({
   set: onStopsInput('kids'),
 })
 
-const timeValueText = computed(() => timeText(timeStopsToRange(timeStops.value)))
+const timeValueText = computed(() => timeText(stopsToTimeRange(timeStops.value)))
 const effortValueText = computed(() =>
   effortText(stopsToPlainRange(effortStops.value, 1, 3)),
 )

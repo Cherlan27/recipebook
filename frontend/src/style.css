@@ -1,16 +1,19 @@
 /* Design tokens and base styles shared by all views (design D4, ADR-11).
    Colors and radii come from the approved mockups
-   (docs/design/issue-18-recipe-styling/mockup.css); #9 and #10 reuse them. */
+   (docs/design/issue-18-recipe-styling/mockup.css); #9 and #10 reuse them.
+   Issue #32 replaces the former palette with sage green (ADR-14); the values
+   come from docs/design/issue-32-sage-colors/sage.css. */
 
 :root {
-  --primary: #c2410c;        /* orange-700: white text on it has 5.2:1 */
-  --primary-hover: #9a3412;  /* orange-800 */
-  --primary-soft: #ffedd5;   /* orange-100: number badges */
-  --primary-tint: #fff7ed;   /* orange-50: tag background */
-  --primary-border: #fed7aa; /* orange-200: tag border */
-  --ground: #faf7f2;         /* page background, stat tiles */
+  --primary: #4f6b4a;              /* sage-600: white text on it has 5.9:1 */
+  --primary-hover: #3d5439;        /* sage-700: white text on it has 8.3:1 */
+  --primary-soft: #e6ede2;         /* sage-100: number badges */
+  --primary-tint: #f8faf7;         /* sage-50: tag background */
+  --primary-border: #cbd9c4;       /* sage-200: tag border */
+  --primary-border-hover: #a9bfa0; /* sage-300: card border on hover */
+  --ground: #f7f8f4;               /* page background, stat tiles */
   --surface: #ffffff;
-  --line: #ede5da;
+  --line: #e1e7dc;
   --text: #334155;           /* slate-700 */
   --heading: #0f172a;        /* slate-900 */
   --muted: #64748b;          /* slate-500: only on --surface (white) */
@@ -19,7 +22,7 @@
   --danger-hover: #991b1b;    /* red-800 */
   --danger-tint: #fef2f2;     /* red-50: error summary background */
   --danger-border: #fecaca;   /* red-200 */
-  --field-border: #94a3b8;    /* slate-400: 3:1 against white (WCAG 1.4.11) */
+  --field-border: #7d8b78;    /* 3.6:1 against white (WCAG 1.4.11) */
   --radius-card: 14px;
   --radius-tile: 8px;
   --radius-badge: 10px;
@@ -160,7 +163,7 @@ h2 {
 }
 .card:hover {
   color: inherit;
-  border-color: #fdba74;
+  border-color: var(--primary-border-hover);
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
 }
 .card:focus-visible {
@@ -980,7 +983,7 @@ h2 {
   padding: 0 6px;
   border-radius: 999px;
   background: var(--primary);
-  color: #fff; /* 5.2:1 on --primary */
+  color: #fff; /* 5.9:1 on --primary */
   font-size: 13px;
   font-weight: 700;
   display: inline-flex;
@@ -1005,7 +1008,7 @@ h2 {
   border: 0;
   background: transparent;
   font: 600 14px var(--font);
-  color: var(--primary-hover); /* 8.3:1 on --ground */
+  color: var(--primary-hover); /* 7.8:1 on --ground */
   cursor: pointer;
   text-decoration: underline;
 }
@@ -1157,7 +1160,7 @@ h2 {
 .opt[aria-pressed='true'] {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff; /* 5.2:1 on --primary */
+  color: #fff; /* 5.9:1 on --primary */
 }
 .opt .uses {
   font-weight: 400;
@@ -1179,7 +1182,7 @@ h2 {
 .slider-value {
   font-size: 15px;
   font-weight: 700;
-  color: var(--primary-hover); /* 8.3:1 on --surface */
+  color: var(--primary-hover); /* 8.3:1 on --surface (white) */
 }
 /* The wrap gives the 28 px thumbs their 44 px hit area, as in the mockup
    (.dual), so the thumb never touches the tick labels (R12). Grid keeps the

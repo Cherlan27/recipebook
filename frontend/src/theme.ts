@@ -7,32 +7,51 @@ import { definePreset } from '@primeuix/themes'
  */
 export interface StyledPreset {
   semantic?: {
-    primary?: { color?: string }
+    primary?: { [step: number]: string }
+    colorScheme?: {
+      light?: {
+        primary?: {
+          color?: string
+          contrastColor?: string
+          hoverColor?: string
+          activeColor?: string
+        }
+      }
+    }
   }
 }
 
 /**
- * Aura preset with the app's orange primary palette (design D1, ADR-11).
- * `primary.color` is orange-700 #c2410c; white text on it has 5.2:1 contrast.
+ * Aura preset with the app's sage green primary palette (issue #32, ADR-14).
+ * The light color scheme carries the component colors: Aura derives them from
+ * `{primary.500}` and wins over `semantic.primary.color`, so a color set only
+ * there never reaches the browser. `color` is sage-600 `#4f6b4a`; white text
+ * on it has 5.9:1 contrast. Hover and active are sage-700 `#3d5439` (8.3:1).
  */
 export const preset = definePreset(Aura, {
   semantic: {
     primary: {
-      50: '#fff7ed',
-      100: '#ffedd5',
-      200: '#fed7aa',
-      300: '#fdba74',
-      400: '#fb923c',
-      500: '#f97316',
-      600: '#ea580c',
-      700: '#c2410c',
-      800: '#9a3412',
-      900: '#7c2d12',
-      950: '#431407',
-      color: '#c2410c',
-      contrastColor: '#ffffff',
-      hoverColor: '#9a3412',
-      activeColor: '#9a3412',
+      50: '#f8faf7',
+      100: '#e6ede2',
+      200: '#cbd9c4',
+      300: '#a9bfa0',
+      400: '#839e79',
+      500: '#64825b',
+      600: '#4f6b4a',
+      700: '#3d5439',
+      800: '#33452f',
+      900: '#2b3928',
+      950: '#151f13',
+    },
+    colorScheme: {
+      light: {
+        primary: {
+          color: '#4f6b4a',
+          contrastColor: '#ffffff',
+          hoverColor: '#3d5439',
+          activeColor: '#3d5439',
+        },
+      },
     },
   },
 }) as typeof Aura & StyledPreset

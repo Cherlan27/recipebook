@@ -6,8 +6,8 @@ Colors only: no change to layout, sizes, fonts or texts. The approved values are
 
 ## 2. Palette
 
-- [ ] 2.1 Scenario "Preset and style tokens agree": change `theme.test.ts` from `#c2410c` to the sage values (this change is intended): steps 50–950, `semantic.colorScheme.light.primary` with color `#4f6b4a`, contrast `#ffffff`, hover and active `#3d5439`, and equality with `--primary`, `--primary-hover`, `--primary-soft` (100), `--primary-tint` (50), `--primary-border` (200) and `--primary-border-hover` (300) read from `style.css`. See it fail, then change `theme.ts` (design D2) and the tokens in `style.css`, including `--ground`, `--line` and `--field-border`. Tokens in `style.css` hold hex values, not `var()`.
-- [ ] 2.2 Replace the hard-coded `#fdba74` in `.card:hover` with `--primary-border-hover`. Update every comment in `style.css` and `theme.ts` that names orange or a contrast value of an old color; calculate the new values.
+- [x] 2.1 Scenario "Preset and style tokens agree": change `theme.test.ts` from `#c2410c` to the sage values (this change is intended): steps 50–950, `semantic.colorScheme.light.primary` with color `#4f6b4a`, contrast `#ffffff`, hover and active `#3d5439`, and equality with `--primary`, `--primary-hover`, `--primary-soft` (100), `--primary-tint` (50), `--primary-border` (200) and `--primary-border-hover` (300) read from `style.css`. See it fail, then change `theme.ts` (design D2) and the tokens in `style.css`, including `--ground`, `--line` and `--field-border`. Tokens in `style.css` hold hex values, not `var()`.
+- [x] 2.2 Replace the hard-coded `#fdba74` in `.card:hover` with `--primary-border-hover`. Update every comment in `style.css` and `theme.ts` that names orange or a contrast value of an old color; calculate the new values.
 
 ## 3. States from the UX review and tab icon
 
