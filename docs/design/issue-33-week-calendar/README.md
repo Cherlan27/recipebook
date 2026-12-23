@@ -54,7 +54,7 @@ those of #32 (approved, not merged yet); `calendar.css` holds a copy of them.
 - **Picker:** shows time, effort and the kids' rating; on the phone below the name.
 - **Remove:** no question first. A toast offers "Undo". Toasts with an action stay
   for at least 10 seconds, and the time stops while the toast has the pointer or
-  the focus. Other toasts keep their 3 seconds.
+  the focus. Other toasts keep their duration (3 s, errors 5 s).
 - **Failed changes:** the calendar shows the state of the server again, and a toast
   offers "Try again". The date dialog stays open and keeps the chosen day.
 - **While the week is loading**, "Add" is disabled, because the picker cannot know
