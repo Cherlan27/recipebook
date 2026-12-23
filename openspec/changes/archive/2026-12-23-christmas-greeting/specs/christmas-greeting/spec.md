@@ -39,7 +39,7 @@ On December 24, 25 and 26 of every year, by the local date of the device, the in
 - **THEN** no greeting appears, neither before nor after
 
 ### Requirement: Content and closing
-The greeting SHALL cover the whole window and show a Santa, the heading "Hoho, Merry Christmas" the button "Continue" and, as small text in the bottom right corner, the button "Don't show again today". It SHALL be a modal dialog named by its heading; the picture SHALL be hidden from screen readers. While it is open, the focus SHALL stay inside and the page behind it SHALL NOT scroll or take the focus. "Continue", Escape and a click or tap anywhere outside the buttons SHALL close it.
+The greeting SHALL cover the whole window and show a Santa, the heading "Hoho, Merry Christmas", the button "Continue" and, as small text in the bottom right corner, the button "Don't show again today". It SHALL be a modal dialog named by its heading; the picture SHALL be hidden from screen readers. While it is open, the focus SHALL stay inside and the page behind it SHALL NOT scroll or take the focus. "Continue", Escape and a click or tap anywhere outside the buttons SHALL close it.
 
 #### Scenario: Greeting is open
 - **WHEN** the greeting appears
