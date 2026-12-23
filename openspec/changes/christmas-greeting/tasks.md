@@ -16,8 +16,8 @@
 
 ## 4. Browser checks
 
-- [ ] 4.1 `frontend/ui-checks/greeting.check.mjs` with the date set to 24 December 2026: scenarios "Login after the start", "Greeting is open" (focus also after the page behind has loaded, Tab, no scrolling behind), "Closing" (button, Escape, click, touch), "Layout" (all four sizes), "Laughing" and "Reduced motion"; contrast of heading and button at least 4.5:1.
-- [ ] 4.2 In the same file: no greeting on 23 December, and the greeting comes back after a reload on 24 December, but not after "Don't show again today".
+- [x] 4.1 `frontend/ui-checks/greeting.check.mjs` with the date set to 24 December 2026: scenarios "Login after the start", "Greeting is open" (focus also after the page behind has loaded, Tab, no scrolling behind), "Closing" (button, Escape, click, touch), "Layout" (all four sizes), "Laughing" and "Reduced motion"; contrast of heading and button at least 4.5:1.
+- [x] 4.2 In the same file: no greeting on 23 December, and the greeting comes back after a reload on 24 December, but not after "Don't show again today".
 
 ## 5. Documentation
 
