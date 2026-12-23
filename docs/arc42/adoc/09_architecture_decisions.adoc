@@ -136,7 +136,7 @@ endif::arc42help[]
 
 *Rationale*: Styled mode gives forms, tabs and dialogs for #9/#10 without rebuilding them; unstyled mode with own CSS was rejected as rebuilding what Aura gives, and Tailwind was rejected because it offers no components. Self-hosted Inter keeps the Pi deploy offline-capable.
 
-*Consequence*: The Docker image and the Pi deploy grow by the new packages. A later dark mode would revisit the preset and tokens. When 4.x is no longer maintained, the exit path is own components or another MIT-licensed library. Full decision record at `docs/adr/0011-primevue-ui-library.md`.
+*Consequence*: The Docker image and the Pi deploy grow by the new packages. A later dark mode would revisit the preset and tokens. When 4.x is no longer maintained, the exit path is own components or another MIT-licensed library. Full decision record at `docs/adr/0011-primevue-ui-library.md`. ADR-14 (2026-12-23) replaces the orange primary palette with sage green; the library choice stays.
 
 === ADR-12: Filtered recipe list with query parameters and an `{items, total}` envelope
 
@@ -157,3 +157,13 @@ endif::arc42help[]
 *Rationale*: Database sessions make logout and blocking work at once; JWT was rejected because a token stays valid until it expires. Basic auth in the proxy was rejected because it has no login page and no clean logout.
 
 *Consequence*: After the upgrade the app is locked until the first account is created. Until #28 passwords travel over HTTP in the home network. Full decision record at `docs/adr/0013-accounts-with-database-sessions.md`.
+
+=== ADR-14: Sage green color palette
+
+*Context*: The product owner wants a calmer sage green look instead of the orange primary of ADR-11 (issue #32). A browser check showed that Aura's light color scheme overrides `semantic.primary.color`, so the preset orange never reached the components.
+
+*Decision*: Primary is sage-600 `#4f6b4a`, hover and active sage-700 `#3d5439` (white text 5.9:1 and 8.3:1; classic sage `#9caf88` was rejected at 2.4:1). The preset sets the colors in `semantic.colorScheme.light.primary` and keeps the sage steps 50–950 in `semantic.primary`. The tokens stay in two places (preset and `style.css`); a test keeps them equal. Field borders darken to `#7d8b78` (3.6:1 on white); red stays for errors and delete. PrimeVue 4 and Aura stay.
+
+*Rationale*: Setting the light color scheme fixes the override without moving the scale, which would no longer match the approved mockups. Pointing the own CSS tokens at `--p-primary-*` was rejected because it ties the own styles to PrimeVue for only five duplicated values.
+
+*Consequence*: Every page turns sage; the tab icon becomes the approved sage favicon. Full decision record at `docs/adr/0014-sage-color-palette.md`.

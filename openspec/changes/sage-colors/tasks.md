@@ -2,7 +2,7 @@ Colors only: no change to layout, sizes, fonts or texts. The approved values are
 
 ## 1. Architecture decision
 
-- [ ] 1.1 Write `docs/adr/0014-sage-color-palette.md` (Status Accepted, Context, Decision, Consequences) per design D1–D3, in the style of ADR 0013. In `docs/adr/0011-primevue-ui-library.md` add under Status that ADR 0014 replaces the color choice; change nothing else there. Add ADR-14 to `docs/arc42/adoc/09_architecture_decisions.adoc` and name it in the ADR-11 entry; update the color statements in `04_solution_strategy.adoc` and `08_concepts.adoc` ("Tokens in two places": a test keeps both equal).
+- [x] 1.1 Write `docs/adr/0014-sage-color-palette.md` (Status Accepted, Context, Decision, Consequences) per design D1–D3, in the style of ADR 0013. In `docs/adr/0011-primevue-ui-library.md` add under Status that ADR 0014 replaces the color choice; change nothing else there. Add ADR-14 to `docs/arc42/adoc/09_architecture_decisions.adoc` and name it in the ADR-11 entry; update the color statements in `04_solution_strategy.adoc` and `08_concepts.adoc` ("Tokens in two places": a test keeps both equal).
 
 ## 2. Palette
 
