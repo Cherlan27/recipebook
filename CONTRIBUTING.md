@@ -80,7 +80,9 @@ unit tests do not see layout, colors, focus or a view that is re-created. An iss
 checks for its own scenarios; a rendered defect gets a check that fails first. Checks run
 logged in as a test account, each with its own session; the `user` option picks another
 account (`null`: not logged in) and `consoleErrors` (a regex) lists the console errors the
-check expects. Screenshots at 390, 768 and 1280 px land in `frontend/.ux-review/ui-checks/`.
+check expects. Unit tests and browser checks start on 23 December 2026, 12:00 local time,
+and the clock ticks on (`frontend/scripts/startClock.mjs`), so the Christmas greeting does
+not cover the app; the `date` option of a check sets another start. Screenshots at 390, 768 and 1280 px land in `frontend/.ux-review/ui-checks/`.
 Once per machine: `npx --prefix frontend playwright install chromium`. The checks do not
 replace your acceptance against the mockups before the merge.
 

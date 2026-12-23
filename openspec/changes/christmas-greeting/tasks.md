@@ -21,10 +21,10 @@
 
 ## 5. Documentation
 
-- [ ] 5.1 arc42 chapter 05: rows for the component and the date rule. `CONTRIBUTING.md` or the comments of the test setup name the fixed start date.
+- [x] 5.1 arc42 chapter 05: rows for the component and the date rule. `CONTRIBUTING.md` or the comments of the test setup name the fixed start date.
 
 ## 6. Verification
 
-- [ ] 6.1 Run `make check`; it passes twice in a row.
-- [ ] 6.2 Run `make check-ui`; it passes.
-- [ ] 6.3 Compare the screenshots of the greeting with the mockup at 390 and 1280 px.
+- [x] 6.1 Run `make check`; it passes twice in a row.
+- [x] 6.2 Run `make check-ui`; it passes.
+- [x] 6.3 Compare the screenshots of the greeting with the mockup at 390 and 1280 px.
