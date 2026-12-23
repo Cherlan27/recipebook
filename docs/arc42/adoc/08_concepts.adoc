@@ -101,3 +101,12 @@ The look follows the approved mockups (`docs/design/issue-18-recipe-styling/`) a
 * **Readability while cooking.** Ingredients and steps text is at least 17 px, touch targets at least 44 px, and text contrast at least 4.5:1 (muted text on the page background uses slate-600 `#475569`, slate-500 only on white surfaces).
 * **Layout rules.** Cards are 1 column below 640 px, 2 columns from 640 px, 3 columns from 1024 px. Ingredients and steps are tabs below 1024 px and side by side from 1024 px; the switch happens in script (`useMinWidth`), not by hiding markup in CSS, so no duplicate text reaches screen readers or tests.
 * **Display rules as pure functions.** `src/display.ts` maps recipe values to shown text (`effortWord`, `tileValue`); unit-tested in isolation, called from both views.
+
+=== Week Calendar: Dates, Today and Toasts
+
+The week calendar (issue #33) plans recipes for days and keeps the history of what was cooked (ADR-15).
+
+* **Dates without a time zone.** `planned_recipes.date` is a plain `Date` (stored as `YYYY-MM-DD`), and the API takes and answers plain dates only — it never sends a clock and has no "today" parameter. A day is a day, not an instant, so no conversion between the UTC server and local users can shift it.
+* **Today comes from the client.** "Today", the current week and the marks in the dialogs are the local date of the device: `src/week.ts` computes them with pure functions on `YYYY-MM-DD` strings (design D4), tested against New Year, leap days, daylight saving changes and midnight. The server answers `GET /api/recipes/{id}/planned-dates` with all dates, and the client derives "Last planned", "Next planned" and the suggested day (design D3).
+* **The week is in the address.** `/calendar?week=YYYY-MM-DD` holds the shown week (any date means its week); paging uses `router.replace`, so the browser's back button leaves the calendar (design D5).
+* **Toasts with an action own their timer.** PrimeVue 4 pauses `life` only under the pointer, not on focus, and "Undo" needs at least ten seconds: a toast with an action is sent without `life`, and `components/ToastActionMessage.vue` in the `message` slot counts the ten seconds and stops the time while the toast has the pointer or the focus (design D7). Toasts without an action keep their look and duration.

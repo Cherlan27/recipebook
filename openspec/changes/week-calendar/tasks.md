@@ -60,8 +60,8 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 11. Documentation
 
-- [ ] 11.1 arc42: chapter 05 (table, `plan.py`, `CalendarView.vue`, picker, date dialog, `week.ts`), chapter 08 (dates without time zone, today comes from the client, toasts with an action), chapter 09 (ADR 15).
-- [ ] 11.2 `CLAUDE.md`: add the new model to the list in "Architecture".
+- [x] 11.1 arc42: chapter 05 (table, `plan.py`, `CalendarView.vue`, picker, date dialog, `week.ts`), chapter 08 (dates without time zone, today comes from the client, toasts with an action), chapter 09 (ADR 15).
+- [x] 11.2 `CLAUDE.md`: add the new model to the list in "Architecture".
 
 ## 12. Verification
 
