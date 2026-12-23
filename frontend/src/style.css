@@ -677,6 +677,8 @@ h2 {
 .stepper button[disabled] {
   color: var(--muted);
   background: var(--primary-tint);
+  /* The light border makes the disabled button look inactive (UX review U3). */
+  border-color: var(--line);
   cursor: default;
 }
 .stepper .of {

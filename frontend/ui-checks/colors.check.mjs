@@ -127,6 +127,20 @@ export default function register(check) {
     const button = (await contrast(page.getByRole('button', { name: 'Create recipe' }))) >= 4.5
     return [tag, badge, quickTag, field, fieldBorder, button]
   })
+  check('a disabled stepper button looks inactive', [true, true, true], async (page) => {
+    // Recipe 6 (Pfannkuchen) has kids' favorite 10, so "More" is disabled.
+    await page.goto('/#/recipes/6/edit')
+    await page.locator('#kids').waitFor()
+    return page.evaluate(() => {
+      const more = document.querySelector(".stepper [aria-label='More']")
+      const less = document.querySelector(".stepper [aria-label='Less']")
+      return [
+        more.disabled === true,
+        getComputedStyle(more).borderTopColor === 'rgb(225, 231, 220)', // --line
+        getComputedStyle(less).borderTopColor === 'rgb(125, 139, 120)', // --field-border
+      ]
+    })
+  })
   check('hover is visible on secondary and text buttons', ['rgb(230, 237, 226)', 'rgb(230, 237, 226)'], async (page) => {
     // "Edit" in a detail view is .btn-secondary, "Cancel" in the form is .btn-text.
     await page.goto('/#/recipes/1')
