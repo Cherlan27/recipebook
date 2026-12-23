@@ -24,8 +24,27 @@ export default function register(check, { shots }) {
   }
 
   /**
+   * True once the dialog and its mask have no running or pending animation
+   * left and the dialog has no enter/leave transition class: the opening
+   * scale-up ended and the dialog has its final size. The mask keeps its
+   * "enter-active" class for good (PrimeVue), so only its animations count.
+   */
+  const dialogSettled = (page) =>
+    page.waitForFunction(() => {
+      const dialog = document.querySelector('.login-dialog')
+      const mask = document.querySelector('.p-dialog-mask')
+      if (dialog === null) return false
+      const inTransition = /(?:^|\s)\S*(?:enter|leave)\S*(?:\s|$)/.test(dialog.getAttribute('class') ?? '')
+      const unfinished = [dialog, ...(mask === null ? [] : [mask])].some((element) =>
+        element.getAnimations({ subtree: true }).some((animation) => animation.playState !== 'finished'),
+      )
+      return !inTransition && !unfinished
+    })
+
+  /**
    * Opens the new recipe form with a name, drops the session, and asks to save:
-   * the save answers 401 and the login dialog appears above the form.
+   * the save answers 401 and the login dialog appears above the form. The checks
+   * measure and shoot the dialog, so they wait until its opening animation ended.
    */
   const openDialog = async (page, context, name) => {
     await page.goto('/#/recipes/new')
@@ -34,6 +53,7 @@ export default function register(check, { shots }) {
     await context.clearCookies()
     await page.getByRole('button', { name: 'Create recipe' }).click()
     await page.locator('#dialog-login-password').waitFor()
+    await dialogSettled(page)
   }
 
   check('login page, then the wanted page', ['/login', 0, true, '/?q=soup'], async (page) => {
