@@ -23,3 +23,8 @@ class PlannedRecipe(Base):
     recipe_id: Mapped[int | None] = mapped_column(ForeignKey("recipes.id", ondelete="SET NULL"))
     recipe_name: Mapped[str] = mapped_column(Text)
     time_minutes: Mapped[int | None] = mapped_column(Integer)
+
+    @property
+    def name(self) -> str:
+        """The stored name of the recipe; the API schema answers it as `name`."""
+        return self.recipe_name

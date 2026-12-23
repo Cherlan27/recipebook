@@ -11,12 +11,12 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 3. Plan API
 
-- [ ] 3.1 Scenarios "Week with entries", "Period without entries", "Invalid period": `app/api/routes/plan.py`, schemas in `app/schemas/plan.py`, included in the protected router of `main.py`.
-- [ ] 3.2 Scenarios "Several recipes on one day", "Same recipe twice on one day", "Unknown recipe or invalid date" (design D2).
-- [ ] 3.3 Scenarios "Entry is removed" and "Unknown entry".
-- [ ] 3.4 Scenarios "Recipe is renamed" (update in the transaction of `PUT /api/recipes/{id}`) and "Recipe is deleted" (design D1).
-- [ ] 3.5 Scenarios "Dates in ascending order" and "Recipe that was never planned": `GET /api/recipes/{id}/planned-dates` (design D3).
-- [ ] 3.6 Scenario "Without a session": the existing protection test covers the new routes; extend it if it does not.
+- [x] 3.1 Scenarios "Week with entries", "Period without entries", "Invalid period": `app/api/routes/plan.py`, schemas in `app/schemas/plan.py`, included in the protected router of `main.py`.
+- [x] 3.2 Scenarios "Several recipes on one day", "Same recipe twice on one day", "Unknown recipe or invalid date" (design D2).
+- [x] 3.3 Scenarios "Entry is removed" and "Unknown entry".
+- [x] 3.4 Scenarios "Recipe is renamed" (update in the transaction of `PUT /api/recipes/{id}`) and "Recipe is deleted" (design D1).
+- [x] 3.5 Scenarios "Dates in ascending order" and "Recipe that was never planned": `GET /api/recipes/{id}/planned-dates` (design D3).
+- [x] 3.6 Scenario "Without a session": the existing protection test covers the new routes; extend it if it does not.
 
 ## 4. Dates and API client
 

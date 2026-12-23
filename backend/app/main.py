@@ -8,6 +8,7 @@ from app.api.deps import require_user
 from app.api.routes.auth import auth_router
 from app.api.routes.auth import login_router as auth_login_router
 from app.api.routes.health import router as health_router
+from app.api.routes.plan import router as plan_router
 from app.api.routes.recipes import router as recipes_router
 from app.api.routes.tags import router as tags_router
 from app.core.config import settings
@@ -44,6 +45,7 @@ def create_app(docs: bool | None = None) -> FastAPI:
     protected.include_router(auth_router)
     protected.include_router(recipes_router)
     protected.include_router(tags_router)
+    protected.include_router(plan_router)
 
     app.include_router(health_router)
     app.include_router(auth_login_router)
