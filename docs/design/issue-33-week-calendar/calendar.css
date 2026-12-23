@@ -40,7 +40,8 @@
 .day-head h3 .date { font-weight: 400; color: var(--muted-dark); }
 .today-mark { padding: 2px 8px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 12px; font-weight: 700; }
 .add { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-tile); background: transparent; color: var(--primary-hover); font: 600 15px var(--font); cursor: pointer; }
-.add:hover { background: var(--primary-soft); color: var(--primary-hover); }
+.add[disabled] { opacity: 0.5; cursor: default; }
+.add:not([disabled]):hover { background: var(--primary-soft); color: var(--primary-hover); }
 .meals { list-style: none; margin: 0; padding: 0 6px 0 0; display: flex; flex-direction: column; gap: 6px; }
 .meals:empty { display: none; }
 .meal { position: relative; display: flex; align-items: center; min-height: 48px; border-radius: var(--radius-tile); background: var(--primary-soft); }
@@ -57,6 +58,8 @@
 .main-nav a:focus-visible { outline-color: #fff; outline-offset: -4px; }
 
 /* Loading */
+.picks .skeleton { margin: 0 8px 8px; }
+.picker .none p { margin: 0 0 12px; }
 .skeleton { height: 48px; border-radius: var(--radius-tile); background: var(--line); }
 
 /* Picker: full screen on the phone, dialog from 640 px */
@@ -67,23 +70,34 @@
 .picker header .icon-btn { border: 0; }
 .picker .search { flex: 0 0 auto; margin: 0 16px 8px; }
 .picks { list-style: none; margin: 0; padding: 0 8px 12px; overflow-y: auto; }
-.pick { width: 100%; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px; border: 0; border-radius: var(--radius-tile); background: transparent; font: 600 16px/1.3 var(--font); color: var(--heading); text-align: left; cursor: pointer; }
+.pick { width: 100%; min-height: 60px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding: 8px; border: 0; border-radius: var(--radius-tile); background: transparent; font: 600 16px/1.3 var(--font); color: var(--heading); text-align: left; cursor: pointer; }
 .pick:hover { background: var(--primary-soft); }
 .pick small { flex-shrink: 0; font-size: 13px; font-weight: 400; color: var(--muted-dark); }
 .pick[disabled] { background: transparent; color: var(--muted-dark); font-weight: 400; cursor: default; }
 .picker .none { margin: 0; padding: 16px; font-size: 15px; color: var(--muted-dark); }
 
 /* Recipe page: plan row below the tags */
-.plan-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
-.plan-row dl { margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+.plan-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: -12px; padding-top: 6px; border-top: 1px solid var(--line); }
+.plan-row dl { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 14px; }
+/* Phone: one line and a quiet button, so that the ingredients start earlier (U5) */
+@media (max-width: 639px) {
+  .plan-row dt span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .plan-row .plan-btn { flex-shrink: 0; padding: 0 12px; background: transparent; color: var(--primary-hover); }
+  .plan-row .plan-btn:hover { background: var(--primary-soft); }
+}
 .plan-row dl div { display: flex; flex-wrap: wrap; gap: 0 6px; }
 .plan-row dt { color: var(--muted-dark); }
 .plan-row dd { margin: 0; font-weight: 600; color: var(--heading); }
+
+/* Narrow phones: "Calendar" does not wrap, so the buttons beside it give way */
+@media (max-width: 359px) { .detail-actions .btn { padding: 0 8px; } }
 
 /* Date dialog (PrimeVue DatePicker, inline) */
 .month { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .month th { height: 32px; font-size: 13px; font-weight: 600; color: var(--muted-dark); }
 .month td { padding: 0; text-align: center; }
+.month button { position: relative; }
+.month .dot { position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: currentColor; }
 .month button { width: 100%; max-width: 44px; height: 44px; border: 0; border-radius: var(--radius-tile); background: transparent; font: 400 16px var(--font); color: var(--heading); cursor: pointer; }
 .month button:hover { background: var(--primary-soft); }
 .month button[aria-current="date"] { box-shadow: inset 0 0 0 2px var(--primary); font-weight: 700; }
@@ -99,6 +113,9 @@
 .state-frame .picker { max-width: 480px; margin: 0 auto; border: 1px solid var(--line); border-radius: var(--radius-card); }
 
 @media (min-width: 640px) {
+  .pick { min-height: 56px; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+  .plan-row { gap: 12px; margin-bottom: 0; padding-top: 14px; }
+  .plan-row dl { flex-direction: column; gap: 4px; font-size: 15px; }
   .week-bar h2 { flex: 0 0 auto; margin: 0 8px; font-size: 20px; }
   .week-bar .today-btn { margin-left: auto; }
   .backdrop.picker-back { padding: 16px; align-items: center; }
@@ -127,5 +144,7 @@
   .meal { flex-direction: column; align-items: stretch; }
   .meal .open { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; padding: 10px 10px 40px; font-size: 15px; }
   .meal .time { position: absolute; left: 10px; bottom: 14px; }
+  .meal.gone .open { padding-bottom: 50px; }
+  .meal.gone .time { width: calc(100% - 54px); bottom: 10px; line-height: 1.2; }
   .meal .remove { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; }
 }
