@@ -23,7 +23,7 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 5. API client
 
-- [ ] 5.1 `fetchRecipes(params?, signal?)` returns `{items, total}` and builds `q`, repeated `tags`, `time`, `effort`, `kids`; `fetchTags()`; an aborted request rejects with the abort error, not `BackendUnavailableError` (design D7).
+- [x] 5.1 `fetchRecipes(params?, signal?)` returns `{items, total}` and builds `q`, repeated `tags`, `time`, `effort`, `kids`; `fetchTags()`; an aborted request rejects with the abort error, not `BackendUnavailableError` (design D7).
 - [x] 5.2 Move `RecipeFormView` to the envelope (next number from `items`) and its tag suggestions to `fetchTags()`; its existing tests stay green with updated mocks only (design D5).
 
 ## 6. Filter logic
@@ -52,6 +52,6 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 10. Verification
 
-- [ ] 10.1 Run `make check`; it passes twice in a row.
+- [x] 10.1 Run `make check`; it passes twice in a row.
 - [ ] 10.2 Manual: scenario "Manual acceptance of search and filters against the mockups" at 390, 768 and 1280 px (product owner, before merge).
 - [ ] 10.3 Manual: scenarios "Upgrade on the Raspberry Pi" and "Empty state on the Raspberry Pi" (deployment check).
