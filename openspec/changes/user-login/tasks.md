@@ -28,8 +28,8 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 6. Frontend API and state
 
-- [ ] 6.1 `api/client.ts` with `UnauthenticatedError`, used by `api/recipes.ts`, which re-exports its error classes; its existing tests stay unchanged and green (design D8). `api/auth.ts`: login (with the seconds of `Retry-After`), logout, current user.
-- [ ] 6.2 `auth.ts` and the router guard (design D9): scenarios "Deep link without a session", "Filters survive the login", "Foreign address is ignored", "Backend unreachable at the start".
+- [x] 6.1 `api/client.ts` with `UnauthenticatedError`, used by `api/recipes.ts`, which re-exports its error classes; its existing tests stay unchanged and green (design D8). `api/auth.ts`: login (with the seconds of `Retry-After`), logout, current user.
+- [x] 6.2 `auth.ts` and the router guard (design D9): scenarios "Deep link without a session", "Filters survive the login", "Foreign address is ignored", "Backend unreachable at the start".
 
 ## 7. Login page
 
