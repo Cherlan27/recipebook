@@ -45,7 +45,7 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 ## 9. Expired session
 
 - [x] 9.1 Scenarios "Session expired on a page" and "Session expired on delete" in the overview, the detail view and the loading of the form.
-- [ ] 9.2 `components/LoginDialog.vue` with PrimeVue `Dialog`: scenarios "Log in and save", "Wrong password in the dialog", "Not now", "Keyboard in the dialog", "Save fails after the login"; saving a new recipe and an existing one.
+- [x] 9.2 `components/LoginDialog.vue` with PrimeVue `Dialog`: scenarios "Log in and save", "Wrong password in the dialog", "Not now", "Keyboard in the dialog", "Save fails after the login"; saving a new recipe and an existing one.
 
 ## 10. Documentation and configuration
 
