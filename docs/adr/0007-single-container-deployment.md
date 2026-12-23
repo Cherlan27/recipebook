@@ -25,6 +25,8 @@ Supporting decisions made together with the topology:
 - **Operational configuration lives in `docker-compose.yml`** (volume, environment, published port, restart policy, health check), so deployment is a single reviewable command.
 - **Scope is the home network.** TLS, authentication, and public exposure are deliberately excluded and tracked separately in issue #5.
 
+Amended by ADR-16 (issue #28): the application is now reachable from the internet through a Caddy TLS proxy in its own container, and the published port binds to the loopback address only. The single-container topology above stays.
+
 ## Consequences
 
 - CORS is no longer required for operation and becomes development-only configuration. The existing `health-check` requirement covering the frontend development origin stays valid and unchanged.

@@ -1,6 +1,6 @@
 ## 1. Decision
 
-- [ ] 1.1 Write `docs/adr/0016-public-https-access-with-caddy.md` (status "Accepted") from design D1-D8. It amends ADR-7 (single container, home network only); add a pointer in ADR-7. List it in `docs/arc42/adoc/09_architecture_decisions.adoc`.
+- [x] 1.1 Write `docs/adr/0016-public-https-access-with-caddy.md` (status "Accepted") from design D1-D8. It amends ADR-7 (single container, home network only); add a pointer in ADR-7. List it in `docs/arc42/adoc/09_architecture_decisions.adoc`.
 
 ## 2. Login limit per client address
 
