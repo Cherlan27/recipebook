@@ -20,8 +20,8 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 4. Dates and API client
 
-- [ ] 4.1 `frontend/src/week.ts` (design D4): today, Monday of a date, days of a week, shift by weeks, parse of the `week` query, range text ("21 – 27 Dec 2026", "28 Dec – 3 Jan 2027"), day text with the year only if it is another one, last/next/upcoming, first free day. Test New Year, a leap day, both daylight saving changes, Sunday, and a time shortly before and after midnight in a zone east of UTC.
-- [ ] 4.2 `frontend/src/api/plan.ts`: read a period (with abort signal), add, remove (`404` counts as removed), planned dates of a recipe; `401` and an unreachable backend as in `recipes.ts`.
+- [x] 4.1 `frontend/src/week.ts` (design D4): today, Monday of a date, days of a week, shift by weeks, parse of the `week` query, range text ("21 – 27 Dec 2026", "28 Dec – 3 Jan 2027"), day text with the year only if it is another one, last/next/upcoming, first free day. Test New Year, a leap day, both daylight saving changes, Sunday, and a time shortly before and after midnight in a zone east of UTC.
+- [x] 4.2 `frontend/src/api/plan.ts`: read a period (with abort signal), add, remove (`404` counts as removed), planned dates of a recipe; `401` and an unreachable backend as in `recipes.ts`.
 
 ## 5. Navigation
 
