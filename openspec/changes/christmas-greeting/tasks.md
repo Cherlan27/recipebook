@@ -9,10 +9,10 @@
 
 ## 3. Greeting
 
-- [ ] 3.1 Component `ChristmasGreeting.vue` with the native dialog (design D3), the SVG, texts and the substitute for `showModal()` in the test setup: scenarios "Greeting is open" and "Closing" as far as jsdom can show them.
-- [ ] 3.2 `App.vue` decides once (design D2): scenarios "Loaded again", "Login after the start", "Page change after closing", "Christmas starts while the app is open", "Backend unreachable at the start".
-- [ ] 3.3 "Don't show again today" (design D5): scenarios "Turned off for today", "Next day" and "Storage is not available".
-- [ ] 3.4 Styles from `greeting.css` in `style.css` with the existing tokens: full screen, scroll lock of the page behind, the laugh and "reduce motion".
+- [x] 3.1 Component `ChristmasGreeting.vue` with the native dialog (design D3), the SVG, texts and the substitute for `showModal()` in the test setup: scenarios "Greeting is open" and "Closing" as far as jsdom can show them.
+- [x] 3.2 `App.vue` decides once (design D2): scenarios "Loaded again", "Login after the start", "Page change after closing", "Christmas starts while the app is open", "Backend unreachable at the start".
+- [x] 3.3 "Don't show again today" (design D5): scenarios "Turned off for today", "Next day" and "Storage is not available".
+- [x] 3.4 Styles from `greeting.css` in `style.css` with the existing tokens: full screen, scroll lock of the page behind, the laugh and "reduce motion".
 
 ## 4. Browser checks
 
