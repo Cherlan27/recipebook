@@ -37,6 +37,22 @@ body { margin: 0; }
 .greeting-continue:hover { background: #e6ede2; }
 .greeting-continue:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
+.greeting-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+/* Quiet second action */
+.greeting-mute {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.greeting-mute:hover { text-decoration-thickness: 2px; }
+.greeting-mute:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+
 /* The Santa laughs: two bursts of "ho ho ho", 4 s in total, then he keeps
    smiling. Under 5 s, so no pause control is needed (WCAG 2.2.2). */
 @media (prefers-reduced-motion: no-preference) {
@@ -56,5 +72,6 @@ body { margin: 0; }
 }
 
 @media (max-height: 480px) {
+  .greeting-actions { flex-direction: row; }
   .greeting h1 { margin: 12px 0 16px; font-size: 28px; }
 }

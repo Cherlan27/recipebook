@@ -15,9 +15,12 @@ This file is a reference for the implementation, not app code.
 - **Full screen, dark sage:** the app header color of #32 as the background. White
   text on it has 8.3:1. Red on this green has only 1.6:1, so the hat has a white outline.
 - **Text in English** like the rest of the app: "Hoho, Merry Christmas", "Continue".
-- **One action:** a tap or click anywhere closes the greeting, for wet or busy hands in
+- **Main action:** a tap or click anywhere closes the greeting, for wet or busy hands in
   the kitchen. "Continue" is the visible way: it has the focus from the start; Esc does the same. In the
   app it is a real button, in the mockup it is a link.
+- **"Don't show again today"** (product owner, 2026-12-23): a quiet second action. It closes the
+  greeting and keeps it away on this device until the next day. All other ways to close it
+  bring it back at the next opening.
 - **The Santa is decorative** for screen readers. The heading names the dialog.
 - **The Santa laughs** (product owner, 2026-12-23): his head shakes and his mouth opens in
   two bursts, 4 seconds in total, then he keeps smiling. With "reduce motion" in the
