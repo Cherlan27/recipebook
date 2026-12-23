@@ -154,6 +154,49 @@ describe('the date dialog of a recipe (task 9.3)', () => {
     expect(isSelected(25)).toBe(true)
   })
 
+  it('shows the error beside the day info when the chosen day has a recipe', async () => {
+    // Review R5: the error has its own element, next to the day info. The
+    // recipe is planned for today, so the dialog opens on the 24th, which
+    // carries another recipe.
+    await mountDialog({
+      plannedDates: ['2026-12-23'],
+      dayEntries: [entry('2026-12-24', 99, 'Chicken curry')],
+      postStatus: 500,
+    })
+
+    await planButton().click()
+    await flushPromises()
+
+    expect(dayInfo()?.textContent).toContain('Chicken curry is planned too.')
+    expect(dialog().querySelector('[role="alert"]')?.textContent).toContain('Could not plan the recipe.')
+  })
+
+  it('clears the error when another day is chosen', async () => {
+    await mountDialog({
+      plannedDates: ['2026-12-23'],
+      dayEntries: [entry('2026-12-24', 99, 'Chicken curry')],
+      postStatus: 500,
+    })
+    await planButton().click()
+    await flushPromises()
+    expect(dialog().querySelector('[role="alert"]')).toBeTruthy()
+
+    daySpan(25).click()
+    await flushPromises()
+
+    expect(dialog().querySelector('[role="alert"]')).toBe(null)
+  })
+
+  it('starts the month view on Monday', async () => {
+    // Review R10: the mockups and the calendar start on Monday.
+    await mountDialog({})
+
+    const weekdays = [...document.querySelectorAll('.plan-dialog .p-datepicker-weekday')].map(
+      (element) => element.textContent,
+    )
+    expect(weekdays[0]).toBe('Mo')
+  })
+
   it('hides the day info when the day has no other recipes', async () => {
     await mountDialog({ plannedDates: [], dayEntries: [] })
     expect(dayInfo()).toBe(null)

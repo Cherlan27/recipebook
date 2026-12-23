@@ -6,9 +6,10 @@ import type { Component } from 'vue'
 import { preset } from '../theme'
 
 // Light mode only: darkModeSelector false ignores the system setting (ADR-11).
+// The locale matches main.ts: the month view starts on Monday (review R10).
 const primeVuePlugin: [typeof PrimeVue, object] = [
   PrimeVue,
-  { theme: { preset, options: { darkModeSelector: false } } },
+  { locale: { firstDayOfWeek: 1 }, theme: { preset, options: { darkModeSelector: false } } },
 ]
 
 // Toast and confirmation services, as registered in main.ts (design D6).

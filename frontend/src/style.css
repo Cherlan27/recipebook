@@ -1436,8 +1436,11 @@ h2 {
 /* Loading and empty states */
 .skeleton { height: 48px; border-radius: var(--radius-tile); background: var(--line); }
 
-/* Picker: full screen on the phone, a dialog from 640 px */
+/* Picker: full screen on the phone, a dialog from 640 px. The PrimeVue
+   header is off (the picker brings its own) and the content padding is
+   removed, so the picker fills the dialog (mockup add.html, review R6). */
 .p-dialog.picker-back { padding: 0; display: flex; flex-direction: column; background: var(--surface); }
+.p-dialog.picker-back .p-dialog-content { padding: 0; display: flex; flex-direction: column; min-height: 0; }
 .picker { width: 100%; display: flex; flex-direction: column; background: var(--surface); min-height: 0; }
 .picker header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 16px; }
 .picker header h2 { margin: 0; font-size: 20px; color: var(--heading); }
@@ -1451,6 +1454,12 @@ h2 {
 .pick[disabled] { background: transparent; color: var(--muted-on-ground); font-weight: 400; cursor: default; }
 .picker .none { margin: 0; padding: 16px; font-size: 15px; color: var(--muted-on-ground); }
 .picker .none p { margin: 0 0 12px; }
+
+/* Phone: both dialogs fill the screen; the theme's max-height 90 % would
+   otherwise cut them short (review R6). */
+@media (max-width: 639px) {
+  .p-dialog.picker-back { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; margin: 0; border-radius: 0; }
+}
 
 @media (min-width: 640px) {
   .week-bar h2 { flex: 0 0 auto; margin: 0 8px; font-size: 20px; }
@@ -1512,7 +1521,7 @@ h2 {
 .p-dialog.plan-dialog .p-dialog-header h2 { margin: 0; font-size: 20px; color: var(--heading); }
 .p-dialog.plan-dialog .p-dialog-content { padding: 0 16px 8px; }
 @media (max-width: 639px) {
-  .p-dialog.plan-dialog { width: 100vw; max-width: 100vw; height: 100dvh; margin: 0; border-radius: 0; }
+  .p-dialog.plan-dialog { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; margin: 0; border-radius: 0; }
 }
 @media (min-width: 640px) {
   .p-dialog.plan-dialog { max-width: 420px; border-radius: var(--radius-card); box-shadow: 0 20px 48px rgba(15, 23, 42, 0.3); }

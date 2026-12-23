@@ -454,11 +454,12 @@ export default function register(check, { shots }) {
     { width: 390, touch: true },
   )
 
-  // The date dialog at each width (task 10.1): nothing scrolls sideways and
-  // the days are at least 44 px high.
+  // The date dialog at each width (task 10.1): nothing scrolls sideways,
+  // the days are at least 44 px high and the month starts on Monday
+  // (review R10, mockups plan.html and plan-taken.html).
   check(
     'Date dialog layout',
-    ['320:noscroll:44+', '390:noscroll:44+', '1280:noscroll:44+'],
+    ['320:noscroll:44+:monday', '390:noscroll:44+:monday', '1280:noscroll:44+:monday'],
     async (page, context) => {
       await pinClock(page)
       await seedPlan(context, [['2026-12-23', 4], ['2026-12-29', 4]])
@@ -473,10 +474,82 @@ export default function register(check, { shots }) {
         const smallDays = await page.$$eval('.plan-dialog .p-datepicker-day', (days) =>
           days.filter((day) => day.getBoundingClientRect().height < 44).length,
         )
-        results.push(`${width}:${sideways === 0 ? 'noscroll' : 'SCROLL'}:${smallDays === 0 ? '44+' : 'SMALL'}`)
+        const firstWeekday = await page.$eval('.plan-dialog .p-datepicker-weekday', (el) => el.textContent)
+        results.push(
+          `${width}:${sideways === 0 ? 'noscroll' : 'SCROLL'}:${smallDays === 0 ? '44+' : 'SMALL'}:${
+            firstWeekday === 'Mo' ? 'monday' : `FIRST-${firstWeekday}`
+          }`,
+        )
         await page.screenshot({ path: `${shots}/plan-dialog-${width}.png` })
         await page.keyboard.press('Escape')
         await page.locator('.plan-dialog').waitFor({ state: 'detached' })
+      }
+      return results
+    },
+    { width: 390, touch: true },
+  )
+
+  // The picker and the date dialog match the mockups (review R6): the picker
+  // fills the phone and is a dialog from 640 px with one close button and no
+  // PrimeVue header; the date dialog fills the phone. Screenshots are taken
+  // with the dialog open, as the mockups show.
+  check(
+    'Dialogs match the mockups',
+    {
+      picker390: 'full:oneclose:noheader',
+      picker1280: 'dialog:oneclose:noheader',
+      plan390: 'full',
+      plan1280: 'dialog',
+    },
+    async (page, context) => {
+      await pinClock(page)
+      await seedPlan(context, weekEntries)
+      await openCalendar(page)
+
+      const results = {}
+      for (const [width, shape] of [
+        [390, 'full'],
+        [1280, 'dialog'],
+      ]) {
+        await page.setViewportSize({ width, height: 850 })
+        await page.waitForTimeout(150)
+        await page.locator('.day').nth(3).locator('.add').click()
+        await page.locator('.picker .pick').first().waitFor()
+        await page.waitForTimeout(400) // the dialog's animation settles
+        const picker = await page.evaluate(() => {
+          const root = document.querySelector('.p-dialog.picker-back')
+          const box = root.getBoundingClientRect()
+          return {
+            full: box.width >= innerWidth - 2 && box.height >= innerHeight - 2,
+            dialog: box.width <= 500 && box.height <= 700,
+            close: document.querySelectorAll('.p-dialog.picker-back button[aria-label="Close"]').length,
+            header: document.querySelector('.p-dialog.picker-back .p-dialog-header') !== null,
+          }
+        })
+        await page.screenshot({ path: `${shots}/calendar-picker-open-${width}.png` })
+        await page.keyboard.press('Escape')
+        await page.locator('.p-dialog').waitFor({ state: 'detached' })
+        results[`picker${width}`] = `${
+          shape === 'full' ? (picker.full ? 'full' : 'FLOATS') : picker.dialog ? 'dialog' : 'FULLSCREEN'
+        }:${picker.close === 1 ? 'oneclose' : `${picker.close}close`}:${picker.header ? 'header' : 'noheader'}`
+      }
+
+      await openRecipe(page, 4)
+      for (const [width, shape] of [
+        [390, 'full'],
+        [1280, 'dialog'],
+      ]) {
+        await page.setViewportSize({ width, height: 850 })
+        await page.waitForTimeout(150)
+        await openPlanDialog(page)
+        const plan = await page.evaluate(() => {
+          const box = document.querySelector('.p-dialog.plan-dialog').getBoundingClientRect()
+          return { full: box.width >= innerWidth - 2 && box.height >= innerHeight - 2, dialog: box.width <= 500 }
+        })
+        await page.screenshot({ path: `${shots}/plan-dialog-open-${width}.png` })
+        await page.keyboard.press('Escape')
+        await page.locator('.plan-dialog').waitFor({ state: 'detached' })
+        results[`plan${width}`] = shape === 'full' ? (plan.full ? 'full' : 'SHORT') : plan.dialog ? 'dialog' : 'FULLSCREEN'
       }
       return results
     },

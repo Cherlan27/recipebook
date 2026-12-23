@@ -11,7 +11,8 @@
 import { ref, watch } from 'vue'
 import Button from 'primevue/button'
 import Dialog from 'primevue/dialog'
-import { BackendUnavailableError, fetchRecipes, type RecipeListItem } from '../api/recipes'
+import { fetchRecipes, type RecipeListItem } from '../api/recipes'
+import { isAbortError, UnauthenticatedError } from '../api/client'
 import { dayMonth, dayMonthLong, weekdayLong, weekdayShort } from '../week'
 import { effortWord, tileValue } from '../display'
 
@@ -26,6 +27,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   'update:visible': [visible: boolean]
   added: [recipe: RecipeListItem]
+  /** The session ended; the parent leads to the login page (review R2). */
+  unauthenticated: []
 }>()
 
 const searchInput = ref<HTMLInputElement | null>(null)
@@ -50,10 +53,14 @@ async function load() {
     if (seq !== sequence) return
     results.value = [...list.items].sort((a, b) => a.name.localeCompare(b.name))
   } catch (error) {
-    if ((error as Error)?.name === 'AbortError') return
-    if (error instanceof BackendUnavailableError) {
-      if (seq === sequence) loadError.value = true
-    } else throw error
+    if (isAbortError(error)) return
+    if (error instanceof UnauthenticatedError) {
+      // The session ended: the parent shows the login page (review R2).
+      if (seq === sequence) emit('unauthenticated')
+      return
+    }
+    // Every other failure shows the load error with "Try again" (review R2).
+    if (seq === sequence) loadError.value = true
   } finally {
     if (seq === sequence) loading.value = false
   }
@@ -93,9 +100,12 @@ watch(searchInput, (input) => {
 </script>
 
 <template>
+  <!-- No PrimeVue header: the picker brings its own, with one close button
+       (mockup add.html, review R6). -->
   <Dialog
     :visible="props.visible"
     modal
+    :show-header="false"
     :pt="{ root: { class: 'picker-back', 'aria-label': `Add recipe on ${weekdayLong(date)} ${dayMonthLong(date)}` } }"
     @update:visible="emit('update:visible', $event)"
   >

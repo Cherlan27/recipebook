@@ -258,6 +258,12 @@ function openPicker(day: string) {
   pickerVisible.value = true
 }
 
+// The session ended in the picker: the login page, and back to this week.
+function onPickerUnauthenticated() {
+  leaving = true
+  void router.replace(expiredLoginTarget(route))
+}
+
 async function onRecipeChosen(recipe: RecipeListItem) {
   pickerVisible.value = false
   await addPlanToDay(pickerDate.value, recipe)
@@ -509,6 +515,7 @@ function askRemoveGone(entry: PlannedRecipeEntry) {
       :date="pickerDate"
       :planned-recipe-ids="plannedRecipeIds"
       @added="onRecipeChosen"
+      @unauthenticated="onPickerUnauthenticated"
     />
   </main>
 </template>

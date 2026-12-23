@@ -128,6 +128,37 @@ describe('the picker of a day', () => {
 })
 
 describe('the picker states', () => {
+  it('leads away when the session ended while the recipes load', async () => {
+    // Review R2: a 401 is not "no recipes yet"; the picker says so.
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: false, status: 401 })))
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    await router.push('/calendar')
+    await router.isReady()
+    const wrapper = mountWithPrimeVue(RecipePickerDialog, {
+      props: { visible: true, date: '2026-12-24', plannedRecipeIds: [] },
+      global: { plugins: [router] },
+    })
+    await flushPromises()
+
+    expect(wrapper.emitted('unauthenticated')).toHaveLength(1)
+  })
+
+  it('shows the load error when the answer is unexpected', async () => {
+    // Review R2: any other failure shows the load error, never the empty hint.
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: false, status: 418 })))
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    await router.push('/calendar')
+    await router.isReady()
+    mountWithPrimeVue(RecipePickerDialog, {
+      props: { visible: true, date: '2026-12-24', plannedRecipeIds: [] },
+      global: { plugins: [router] },
+    })
+    await flushPromises()
+
+    expect(document.querySelector('.p-dialog')?.textContent).toContain('Recipes could not be loaded.')
+    expect(document.querySelector('.p-dialog')?.textContent).not.toContain('There are no recipes yet.')
+  })
+
   it('shows the loading state while the recipes load', async () => {
     stubRecipes([curry])
     const router = createRouter({ history: createMemoryHistory(), routes })

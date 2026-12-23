@@ -35,7 +35,7 @@ Fix: emit `unauthenticated` like `RecipePlanDialog`, show the load error for all
 
 - Recommendation: fix — contradicts a scenario and tells the user their recipes are gone
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R3 · MAJOR · `frontend/src/views/CalendarView.vue:376`
 The calendar has no loading state, only "Add" is disabled. While a week loads it looks like an empty week. Spec: "SHALL show a loading state"; mockup `states.html` no. 2 has a skeleton per day and `aria-busy`. Task 7.3 is ticked, but its test checks only the disabled buttons.
@@ -62,7 +62,7 @@ Fix: show the error in its own element, clear it when another day is chosen, tes
 
 - Recommendation: fix — contradicts the scenario "Planning fails"
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R6 · MAJOR · `frontend/src/components/RecipePickerDialog.vue:96`
 The picker does not match `add.html`. PrimeVue's own header is still rendered, so there are two close buttons, one alone at the top left. PrimeVue's content padding stays. On the phone the picker floats (375 × 646 px at 390 px) instead of filling the screen. The date dialog on the phone also ends at 90 % of the height (PrimeVue `max-height`).
@@ -71,7 +71,7 @@ Fix: `:show-header="false"`, remove the content padding, full screen below 640 p
 
 - Recommendation: fix — task 7.7 is ticked, the layout is visibly wrong
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R7 · MAJOR · `frontend/src/views/CalendarView.vue:264`
 An entry disappears only after the server has answered. Spec and D8 say "at once". On a slow connection nothing happens after the tap, and a second tap sends a second `DELETE`, whose `404` counts as removed.
@@ -106,7 +106,7 @@ Fix: set the PrimeVue locale `firstDayOfWeek: 1` and check the first column.
 
 - Recommendation: fix — one setting, differs from the approved mockup
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R11 · MINOR · `frontend/src/views/RecipeDetailView.vue:120`
 When a recipe is planned for exactly three days from today on, the delete dialog says "and 1 more days" (probe). The test covers only several further days.

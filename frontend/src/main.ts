@@ -11,9 +11,13 @@ import { router } from './router'
 import { preset } from './theme'
 
 // Light mode only: darkModeSelector false ignores the system setting (ADR-11).
+// The month view starts on Monday, as the mockups and the calendar do (R10).
 createApp(App)
   .use(router)
-  .use(PrimeVue, { theme: { preset, options: { darkModeSelector: false } } })
+  .use(PrimeVue, {
+    locale: { firstDayOfWeek: 1 },
+    theme: { preset, options: { darkModeSelector: false } },
+  })
   .use(ToastService)
   .use(ConfirmationService)
   .mount('#app')

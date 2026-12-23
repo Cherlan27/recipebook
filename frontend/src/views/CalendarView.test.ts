@@ -396,6 +396,26 @@ describe('loading, errors and changes by others (task 7.3)', () => {
     expect(router.currentRoute.value.query.next).toBe('/calendar?week=2026-12-07')
     expect(router.currentRoute.value.query.expired).toBe('1')
   })
+
+  it('sends the user to the login page when the picker answers 401', async () => {
+    // Review R2 and the scenario "Session has ended": any calendar request.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        if (url.startsWith('/api/plan?')) return Promise.resolve(ok([]))
+        return Promise.resolve({ ok: false, status: 401 })
+      }),
+    )
+
+    const { router } = await mountCalendar()
+    clickAddOfDay(3)
+    await flushPromises()
+
+    // Outside a RouterView the view stays mounted, so the check is the
+    // redirect, not the dialog text.
+    expect(router.currentRoute.value.path).toBe('/login')
+    expect(router.currentRoute.value.query.next).toBe('/calendar')
+  })
 })
 
 describe('recipes are added to a day (task 7.4)', () => {

@@ -48,7 +48,11 @@ const chosen = ref(toDay(new Date()))
 const chosenDate = ref<Date>(toDate(chosen.value))
 
 watch(chosenDate, (date) => {
-  if (date instanceof Date) chosen.value = toDay(date)
+  if (date instanceof Date) {
+    chosen.value = toDay(date)
+    // Choosing another day clears an earlier failure (review R5).
+    failure.value = ''
+  }
 })
 
 watch(
@@ -168,7 +172,9 @@ async function plan() {
     <p v-if="dayInfoText" class="day-info" role="status">
       <strong>{{ dayText(chosen, today()) }}:</strong> {{ dayInfoText }}
     </p>
-    <p v-else-if="failure" class="day-info plan-error" role="alert">
+    <!-- The failure has its own element, so a day with another recipe still
+         shows it (review R5, mockup state 11). -->
+    <p v-if="failure" class="day-info plan-error" role="alert">
       <strong>{{ failure }}</strong>
     </p>
 
