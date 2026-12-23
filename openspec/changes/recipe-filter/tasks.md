@@ -2,12 +2,12 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 1. Decision record
 
-- [ ] 1.1 Write `docs/adr/0012-filtered-recipe-list-envelope.md` (Status "Accepted"): server-side filtering with query parameters, the `{items, total}` envelope, `lower-upper` ranges, repeated `tags`, paging left for later (design D1–D3).
+- [x] 1.1 Write `docs/adr/0012-filtered-recipe-list-envelope.md` (Status "Accepted"): server-side filtering with query parameters, the `{items, total}` envelope, `lower-upper` ranges, repeated `tags`, paging left for later (design D1–D3).
 
 ## 2. Search key
 
-- [ ] 2.1 Requirement "Recipes carry a search key of their name", scenario "Key follows the name": `recipes.name_key` set by a `@validates("name")` hook through a shared normalization helper (design D4).
-- [ ] 2.2 Requirement "Upgrading fills the search key of existing recipes", scenario "Upgrade of a database with recipes": Alembic revision (add nullable, fill from `name` in Python, set not null); the drift test stays green.
+- [x] 2.1 Requirement "Recipes carry a search key of their name", scenario "Key follows the name": `recipes.name_key` set by a `@validates("name")` hook through a shared normalization helper (design D4).
+- [x] 2.2 Requirement "Upgrading fills the search key of existing recipes", scenario "Upgrade of a database with recipes": Alembic revision (add nullable, fill from `name` in Python, set not null); the drift test stays green.
 
 ## 3. List API
 

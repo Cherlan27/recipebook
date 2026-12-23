@@ -1,9 +1,10 @@
 from datetime import UTC, datetime
 
 from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, Table, Text, func
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.db.base import Base
+from app.models.normalize import search_key
 from app.models.tag import Tag
 
 
@@ -30,6 +31,8 @@ class Recipe(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     nr: Mapped[int] = mapped_column(unique=True)
     name: Mapped[str] = mapped_column(Text)
+    # Case-folded name for searching; SQLite's LIKE and lower() only fold ASCII (ADR-12).
+    name_key: Mapped[str] = mapped_column(Text)
     effort: Mapped[int | None]
     time_minutes: Mapped[int | None]
     servings: Mapped[int | None]
@@ -47,3 +50,8 @@ class Recipe(Base):
     tags: Mapped[list[Tag]] = relationship(
         secondary=recipe_tags, back_populates="recipes", lazy="selectin", passive_deletes=True
     )
+
+    @validates("name")
+    def _set_name_key(self, _key: str, value: str) -> str:
+        self.name_key = search_key(value)
+        return value

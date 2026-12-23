@@ -22,7 +22,7 @@ def test_restart_keeps_recipes_tags_and_links(tmp_path):
     database_path = tmp_path / "app.db"
     run_migrations(database_path)
     with sqlite3.connect(database_path) as connection:
-        connection.execute("INSERT INTO recipes (nr, name, ingredients) VALUES (1, 'Soup', 'water\nsalt')")
+        connection.execute("INSERT INTO recipes (nr, name, name_key, ingredients) VALUES (1, 'Soup', 'soup', 'water\nsalt')")
         connection.execute("INSERT INTO tags (name, name_key) VALUES ('Quick', 'quick')")
         connection.execute("INSERT INTO recipe_tags (recipe_id, tag_id) VALUES (1, 1)")
     tables = ("recipes", "tags", "recipe_tags")
@@ -50,6 +50,30 @@ def test_unversioned_database_with_data_is_upgraded_and_backed_up(tmp_path):
     assert dump(database_path, "SELECT name FROM sqlite_master WHERE name = 'recipes'") == [("recipes",)]
     backup = tmp_path / "app.db.bak-base"
     assert dump(backup, "SELECT * FROM legacy") == legacy_rows
+
+
+def test_upgrade_fills_the_search_key_of_existing_recipes(tmp_path):
+    database_path = tmp_path / "app.db"
+    command.upgrade(build_config(database_path, DEFAULT_SCRIPT_LOCATION), "cb26ca69d256")
+    with sqlite3.connect(database_path) as connection:
+        connection.executemany("INSERT INTO recipes (nr, name) VALUES (?, ?)", [(1, "Käsespätzle"), (2, "Lentil soup")])
+        connection.execute("INSERT INTO tags (name, name_key) VALUES ('Quick', 'quick')")
+        connection.execute("INSERT INTO recipe_tags (recipe_id, tag_id) VALUES (1, 1)")
+    other_fields = "SELECT id, nr, name, effort, time_minutes, servings, ingredients, steps, created_at, updated_at"
+    before = dump(database_path, f"{other_fields} FROM recipes ORDER BY nr")
+
+    run_migrations(database_path)
+
+    assert current_revision(database_path) == real_head()
+    columns = dump(database_path, "PRAGMA table_info(recipes)")
+    key_columns = [row for row in columns if row[1] == "name_key"]
+    assert len(key_columns) == 1 and key_columns[0][3] == 1  # exactly one, NOT NULL
+    assert dump(database_path, "SELECT name_key FROM recipes ORDER BY nr") == [
+        ("käsespätzle",),
+        ("lentil soup",),
+    ]
+    assert dump(database_path, f"{other_fields} FROM recipes ORDER BY nr") == before
+    assert dump(database_path, "SELECT * FROM recipe_tags") == [(1, 1)]
 
 
 def test_upgrade_replaces_kid_friendly_with_empty_kids_favorite(tmp_path):

@@ -5,6 +5,7 @@ from sqlalchemy import CheckConstraint, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.db.base import Base
+from app.models.normalize import search_key
 
 if TYPE_CHECKING:
     from app.models.recipe import Recipe
@@ -19,7 +20,7 @@ def normalize_tag_name(value: str) -> tuple[str, str]:
     name = unicodedata.normalize("NFC", value).strip()
     if not name:
         raise ValueError("Tag name must not be empty")
-    return name, name.casefold()
+    return name, search_key(value)
 
 
 class Tag(Base):
