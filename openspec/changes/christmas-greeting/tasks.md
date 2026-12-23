@@ -1,7 +1,7 @@
 ## 1. Tests independent of the date
 
-- [ ] 1.1 Vitest setup: `Date` starts on 23 December 2026, 12:00 local time, and keeps ticking (design D4). A test proves both. All existing tests stay green without changes to them.
-- [ ] 1.2 `scripts/checkUi.mjs`: the same start date in every browser context, with an option for a check to set another date. The existing checks stay green; `calendar.check.mjs` keeps its own clock.
+- [x] 1.1 Vitest setup: `Date` starts on 23 December 2026, 12:00 local time, and keeps ticking (design D4). A test proves both. All existing tests stay green without changes to them.
+- [x] 1.2 `scripts/checkUi.mjs`: the same start date in every browser context, with an option for a check to set another date. The existing checks stay green; `calendar.check.mjs` keeps its own clock.
 
 ## 2. Date rule
 
