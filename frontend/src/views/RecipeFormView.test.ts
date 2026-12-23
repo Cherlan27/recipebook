@@ -745,3 +745,343 @@ describe('RecipeFormView, unsaved changes', () => {
     expect(lastConfirm(confirmSpy)).toBeNull()
   })
 })
+
+describe('RecipeFormView, photo', () => {
+  const jpg = (size = 1024): File =>
+    new File([new Uint8Array(size)], 'photo.jpg', { type: 'image/jpeg' })
+
+  function choosePhoto(
+    wrapper: { find: (selector: string) => { element: HTMLInputElement; trigger: (event: string) => Promise<void> } },
+    file: File,
+  ) {
+    const input = wrapper.find('input[type="file"]')
+    Object.defineProperty(input.element, 'files', { value: [file], configurable: true })
+    input.trigger('change')
+  }
+
+  function photoPuts(fetchMock: Mock): { method: string; body: unknown }[] {
+    return fetchMock.mock.calls
+      .filter(([url]) => (url as string).endsWith('/photo'))
+      .map(([, init]) => ({
+        method: (init as { method?: string }).method ?? 'GET',
+        body: (init as { body?: unknown }).body,
+      }))
+  }
+
+  function recipeJsonPuts(fetchMock: Mock): unknown[] {
+    return fetchMock.mock.calls
+      .filter(
+        ([url, init]) =>
+          (init as { method?: string } | undefined)?.method === 'PUT' &&
+          !(url as string).endsWith('/photo'),
+      )
+      .map(([, init]) => JSON.parse((init as { body: string }).body))
+  }
+
+  /** The stubs the detail view needs after a save navigates to it. */
+  const detailStubs = (id: number, over: object = {}) => ({
+    [`GET /api/recipes/${id}`]: response(200, detailRecipe({ id, ...over })),
+    [`GET /api/recipes/${id}/planned-dates`]: response(200, []),
+  })
+
+  it('creates the recipe, then uploads the photo, and opens the detail view', async () => {
+    const created = detailRecipe({ id: 9, nr: 1, photo: null })
+    const uploaded = detailRecipe({ id: 9, nr: 1, photo: 'tok9' })
+    const fetchMock = stubApi({
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
+      'POST /api/recipes': response(201, created),
+      'PUT /api/recipes/9/photo': response(200, uploaded),
+      ...detailStubs(9, { photo: 'tok9' }),
+    })
+
+    const { wrapper, router } = await mountForm('/recipes/new')
+    await wrapper.find('#name').setValue('Soup')
+    choosePhoto(wrapper, jpg())
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(postsTo(fetchMock)).toHaveLength(1)
+    const photoCalls = photoPuts(fetchMock)
+    expect(photoCalls).toHaveLength(1)
+    expect(photoCalls[0]!.method).toBe('PUT')
+    expect(photoCalls[0]!.body).toBeInstanceOf(File)
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/9')
+  })
+
+  it('removes the photo on save and keeps the recipe unchanged', async () => {
+    const stored = detailRecipe({ id: 4, photo: 'tok4' })
+    const fetchMock = stubApi({
+      ...detailStubs(4, { photo: null }),
+      'GET /api/recipes/4': response(200, stored),
+      'PUT /api/recipes/4': response(200, stored),
+      'DELETE /api/recipes/4/photo': response(204),
+    })
+
+    const { wrapper, router } = await mountForm('/recipes/4/edit')
+    const remove = wrapper
+      .findAll('.photo-buttons button')
+      .find((button) => button.text() === 'Remove photo')!
+    await remove.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.photo-status').text()).toBe('The photo will be removed when you save')
+
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const deletes = fetchMock.mock.calls.filter(
+      ([url, init]) =>
+        (url as string) === '/api/recipes/4/photo' &&
+        (init as { method?: string }).method === 'DELETE',
+    )
+    expect(deletes).toHaveLength(1)
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/4')
+  })
+
+  it('asks "Discard your changes?" when leaving with a chosen photo and sends nothing', async () => {
+    const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
+    const fetchMock = stubApi({
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
+    })
+
+    const { wrapper, router } = await mountForm('/recipes/new')
+    choosePhoto(wrapper, jpg())
+    await flushPromises()
+    await wrapper.find('.action-bar .btn-text').trigger('click')
+    await flushPromises()
+
+    const options = lastConfirm(confirmSpy)
+    expect(options!['header']).toBe('Discard your changes?')
+    ;(options!['accept'] as () => void)()
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/')
+    expect(postsTo(fetchMock)).toEqual([])
+    expect(photoPuts(fetchMock)).toEqual([])
+  })
+
+  it('keeps the form, shows the failed-upload alert and repeats only the upload on "Try again"', async () => {
+    let uploadCount = 0
+    const fetchMock = stubApi({
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
+      'POST /api/recipes': response(201, detailRecipe({ id: 9, nr: 1, photo: null })),
+      'PUT /api/recipes/9/photo': () => {
+        uploadCount += 1
+        return uploadCount === 1
+          ? Promise.reject(new TypeError('Failed to fetch'))
+          : Promise.resolve(response(200, detailRecipe({ id: 9, nr: 1, photo: 'tok9' })))
+      },
+      ...detailStubs(9, { photo: 'tok9' }),
+    })
+
+    const { wrapper, router } = await mountForm('/recipes/new')
+    await wrapper.find('#name').setValue('Soup')
+    choosePhoto(wrapper, jpg())
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    // The recipe is saved, the form stays open and says so.
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/new')
+    const alert = wrapper.find('.alert[role="alert"]')
+    expect(alert.text()).toContain('The recipe is saved, but the photo is not')
+    expect(wrapper.find('h1').text()).toBe('Edit recipe')
+
+    const tryAgain = wrapper
+      .findAll('.action-bar button')
+      .find((button) => button.text() === 'Try again')!
+    await tryAgain.trigger('click')
+    await flushPromises()
+
+    expect(postsTo(fetchMock)).toHaveLength(1)
+    expect(recipeJsonPuts(fetchMock)).toEqual([])
+    expect(photoPuts(fetchMock)).toHaveLength(2)
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/9')
+  })
+
+  it('sends changed fields before the repeated upload', async () => {
+    const stored = detailRecipe({ id: 4, photo: null })
+    let uploadCount = 0
+    const fetchMock = stubApi({
+      'GET /api/recipes/4': response(200, stored),
+      'PUT /api/recipes/4': response(200, { ...stored, ingredients: 'new' }),
+      'PUT /api/recipes/4/photo': () => {
+        uploadCount += 1
+        return uploadCount === 1
+          ? Promise.reject(new TypeError('Failed to fetch'))
+          : Promise.resolve(response(200, { ...stored, photo: 'tok4' }))
+      },
+      ...detailStubs(4, { photo: 'tok4' }),
+    })
+
+    const { wrapper, router } = await mountForm('/recipes/4/edit')
+    choosePhoto(wrapper, jpg())
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.find('.alert[role="alert"]').exists()).toBe(true)
+
+    await wrapper.find('#ingredients').setValue('new')
+    const tryAgain = wrapper
+      .findAll('.action-bar button')
+      .find((button) => button.text() === 'Try again')!
+    await tryAgain.trigger('click')
+    await flushPromises()
+
+    // The first save sent the recipe once; the repeated save sends it again
+    // with the changed ingredients, then uploads the photo.
+    const recipePuts = recipeJsonPuts(fetchMock)
+    expect(recipePuts).toHaveLength(2)
+    expect(recipePuts[1]).toEqual(expect.objectContaining({ ingredients: 'new' }))
+    expect(photoPuts(fetchMock)).toHaveLength(2)
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/4')
+  })
+
+  it('drops the file, shows the refusal and offers "Save changes" without "Try again"', async () => {
+    const stored = detailRecipe({ id: 4, photo: 'tok4' })
+    stubApi({
+      ...detailStubs(4),
+      'GET /api/recipes/4': response(200, stored),
+      'PUT /api/recipes/4': response(200, stored),
+      'PUT /api/recipes/4/photo': response(422, {
+        detail: { message: 'This photo could not be read. Choose another one.' },
+      }),
+    })
+
+    const { wrapper } = await mountForm('/recipes/4/edit')
+    choosePhoto(wrapper, jpg())
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const alert = wrapper.find('.alert[role="alert"]')
+    expect(alert.text()).toContain('The recipe is saved, but the photo is not')
+    expect(alert.text()).toContain('This photo could not be read. Choose another one.')
+    const actionButtons = wrapper.findAll('.action-bar button').map((button) => button.text())
+    expect(actionButtons).not.toContain('Try again')
+    expect(actionButtons).toContain('Save changes')
+    // The preview is back to the stored photo.
+    expect(wrapper.find('.photo-preview img.photo').attributes('src')).toBe(
+      '/api/recipes/4/photo?size=small&v=tok4',
+    )
+  })
+
+  it('leaves to the detail view without a question on "Leave without photo"', async () => {
+    const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
+    const stored = detailRecipe({ id: 4, photo: null })
+    stubApi({
+      ...detailStubs(4),
+      'GET /api/recipes/4': response(200, stored),
+      'PUT /api/recipes/4': response(200, stored),
+      'PUT /api/recipes/4/photo': () => Promise.reject(new TypeError('Failed to fetch')),
+    })
+
+    const { wrapper, router } = await mountForm('/recipes/4/edit')
+    choosePhoto(wrapper, jpg())
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const leave = wrapper
+      .findAll('.action-bar button')
+      .find((button) => button.text() === 'Leave without photo')!
+    await leave.trigger('click')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/4')
+    expect(lastConfirm(confirmSpy)).toBeNull()
+  })
+
+  it('asks the discard question on "Leave without photo" when a field changed after the failure', async () => {
+    const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
+    const stored = detailRecipe({ id: 4, photo: null })
+    stubApi({
+      ...detailStubs(4),
+      'GET /api/recipes/4': response(200, stored),
+      'PUT /api/recipes/4': response(200, stored),
+      'PUT /api/recipes/4/photo': () => Promise.reject(new TypeError('Failed to fetch')),
+    })
+
+    const { wrapper, router } = await mountForm('/recipes/4/edit')
+    choosePhoto(wrapper, jpg())
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    await wrapper.find('#ingredients').setValue('changed')
+
+    const leave = wrapper
+      .findAll('.action-bar button')
+      .find((button) => button.text() === 'Leave without photo')!
+    await leave.trigger('click')
+    await flushPromises()
+
+    expect(lastConfirm(confirmSpy)).not.toBeNull()
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/4/edit')
+  })
+
+  it('disables the submit button and shows "Uploading photo …" while the photo is sent', async () => {
+    stubApi({
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
+      'POST /api/recipes': response(201, detailRecipe({ id: 9, nr: 1, photo: null })),
+      'PUT /api/recipes/9/photo': () => new Promise(() => undefined) as Promise<Response>,
+    })
+
+    const { wrapper } = await mountForm('/recipes/new')
+    await wrapper.find('#name').setValue('Soup')
+    choosePhoto(wrapper, jpg())
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const submit = wrapper.find('button[type="submit"]')
+    expect(submit.attributes('disabled')).toBeDefined()
+    expect(submit.text()).toContain('Uploading photo …')
+  })
+
+  it('uploads the photo after logging in again and creates no second recipe', async () => {
+    const { currentUser, markLoggedOut } = await import('../auth')
+    currentUser.value = 'Anna'
+    let uploadCount = 0
+    const fetchMock = stubApi({
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
+      'POST /api/recipes': response(201, detailRecipe({ id: 9, nr: 1, photo: null })),
+      'PUT /api/recipes/9/photo': () => {
+        uploadCount += 1
+        return uploadCount === 1
+          ? Promise.resolve(response(401))
+          : Promise.resolve(response(200, detailRecipe({ id: 9, nr: 1, photo: 'tok9' })))
+      },
+      'POST /api/auth/login': response(200, { username: 'Anna' }),
+      ...detailStubs(9, { photo: 'tok9' }),
+    })
+
+    const { wrapper, router } = await mountForm('/recipes/new')
+    await wrapper.find('#name').setValue('Soup')
+    choosePhoto(wrapper, jpg())
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const dialog = document.querySelector('.p-dialog')
+    expect(dialog).not.toBeNull()
+    const password = document.querySelector<HTMLInputElement>('#dialog-login-password')!
+    password.value = 'new-test-password'
+    password.dispatchEvent(new Event('input'))
+    await flushPromises()
+    const loginButton = [...(dialog?.querySelectorAll('button') ?? [])].find((button) =>
+      button.textContent?.includes('Log in and save'),
+    )!
+    ;(loginButton as HTMLButtonElement).click()
+    await flushPromises()
+
+    // Exactly one create request (the login POST does not count), two uploads.
+    const creates = fetchMock.mock.calls.filter(
+      ([url, init]) =>
+        url === '/api/recipes' && (init as { method?: string } | undefined)?.method === 'POST',
+    )
+    expect(creates).toHaveLength(1)
+    expect(photoPuts(fetchMock)).toHaveLength(2)
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/9')
+    markLoggedOut()
+  })
+})

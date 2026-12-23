@@ -28,6 +28,9 @@ class UndecodableImageError(PhotoError):
     """The image claims to be one but cannot be decoded, e.g. a cut-off file (422)."""
 
 
+MESSAGE_UNDECODABLE = "This photo could not be read. Choose another one."
+
+
 class ImageTooLargeError(PhotoError):
     """The header declares more than MAX_PIXELS pixels (422)."""
 
@@ -74,7 +77,7 @@ def _load(image: PilImage) -> PilImage:
     try:
         image.load()
     except Exception as exc:
-        raise UndecodableImageError("The image could not be read") from exc
+        raise UndecodableImageError(MESSAGE_UNDECODABLE) from exc
     return image
 
 
