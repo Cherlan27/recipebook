@@ -4,9 +4,9 @@
 
 ## 2. Login limit per client address
 
-- [ ] 2.1 Test, then code: the sliding window per address (D6), including the bound of 1000 addresses. Scenario "Limit ends when failures are old". Set times explicitly.
-- [ ] 2.2 Test, then code: the login route uses it with `request.client.host`. Scenarios "Many usernames from one address", "Other addresses are not affected", "Success does not clear the address", "Log entry". Reset the counters between tests as the existing throttle does.
-- [ ] 2.3 Test that Uvicorn's proxy handling with `FORWARDED_ALLOW_IPS` set to one address takes `X-Forwarded-For` from this address and ignores it from another one (D5).
+- [x] 2.1 Test, then code: the sliding window per address (D6), including the bound of 1000 addresses. Scenario "Limit ends when failures are old". Set times explicitly.
+- [x] 2.2 Test, then code: the login route uses it with `request.client.host`. Scenarios "Many usernames from one address", "Other addresses are not affected", "Success does not clear the address", "Log entry". Reset the counters between tests as the existing throttle does.
+- [x] 2.3 Test that Uvicorn's proxy handling with `FORWARDED_ALLOW_IPS` set to one address takes `X-Forwarded-For` from this address and ignores it from another one (D5).
 
 ## 3. Security headers
 

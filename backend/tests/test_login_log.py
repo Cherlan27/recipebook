@@ -8,6 +8,7 @@ from _pytest.logging import LogCaptureFixture
 
 from app.api.deps import get_now
 from app.auth.passwords import hash_password
+from app.auth.throttle import ADDRESS_MAX_FAILURES
 from app.auth.sessions import SESSION_COOKIE_NAME
 from app.main import app
 from app.models import User
@@ -126,6 +127,26 @@ async def test_wait_for_an_unknown_username_is_logged_without_the_entered_name(c
     # The entered name never reaches the log (design D11).
     assert "ghost-name" not in log_records.text
     assert PASSWORD not in log_records.text
+
+
+async def test_start_of_the_address_limit_is_logged_once(client, db_session, log_records, clock, fresh_throttle):
+    db_session.add(User(username="Anna", password_hash=hash_password(PASSWORD)))
+    await db_session.commit()
+
+    for index in range(ADDRESS_MAX_FAILURES):
+        client.post("/api/auth/login", json={"username": f"user{index}", "password": "wrong-password-1"})
+    for _ in range(3):  # rejected with 429, and none of them logged
+        rejected = client.post("/api/auth/login", json={"username": "anna", "password": PASSWORD})
+        assert rejected.status_code == 429
+
+    warnings = [record.getMessage() for record in log_records.records if record.levelno == logging.WARNING]
+    address_waits = [message for message in warnings if "address" in message.lower()]
+    assert len(address_waits) == 1
+    # No entered username or password reaches the log (design D11).
+    for entered in [PASSWORD, "wrong-password-1", "anna"] + [
+        f"user{index}" for index in range(ADDRESS_MAX_FAILURES)
+    ]:
+        assert entered not in log_records.text
 
 
 async def test_overlong_login_is_logged_without_the_entered_value(client, log_records, clock, fresh_throttle):
