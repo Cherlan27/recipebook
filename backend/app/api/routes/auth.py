@@ -4,9 +4,11 @@ Every failure answers the same 401, so the API does not reveal which accounts
 exist. An unknown or blocked account still costs one password hash check.
 """
 
+import logging
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +21,7 @@ from app.auth.sessions import (
     hash_session_token,
     new_session_token,
 )
+from app.auth.throttle import WAIT_SECONDS, throttle
 from app.db.session import get_db
 from app.models import Session, User
 from app.models.normalize import search_key
@@ -29,6 +32,10 @@ MAX_USERNAME_LENGTH = 50
 MAX_PASSWORD_LENGTH = 128
 
 INVALID_CREDENTIALS = {"detail": "Invalid username or password"}
+
+# The container log only carries this logger (design D11). It names the stored
+# username, never the entered one, and never a password or a token.
+logger = logging.getLogger("uvicorn.error")
 
 
 class LoginBody(BaseModel):
@@ -50,7 +57,19 @@ async def login(
     """Start a session; overlong values get the normal 401 (design D6)."""
     if len(body.username) > MAX_USERNAME_LENGTH or len(body.password) > MAX_PASSWORD_LENGTH:
         raise UNAUTHENTICATED
-    user = await db.scalar(select(User).where(User.username_key == search_key(body.username)))
+    key = search_key(body.username)
+    retry_after = throttle.check(key, now)
+    if retry_after is not None:
+        # A rejected attempt gets no entry of its own (design D11).
+        return JSONResponse(
+            status_code=429,
+            content={"detail": "Too many failed attempts"},
+            headers={"Retry-After": str(retry_after)},
+        )
+    # The failure counts before the hash check, so parallel guesses cannot pass
+    # the limit while the first hashes run (design D5).
+    wait_started = throttle.record_failure(key, now)
+    user = await db.scalar(select(User).where(User.username_key == key))
     if user is not None and not user.blocked:
         password_ok = await passwords.verify_password(body.password, user.password_hash)
     else:
@@ -58,8 +77,19 @@ async def login(
         await passwords.verify_password(body.password, passwords.DUMMY_HASH)
         password_ok = False
     if not password_ok:
+        if user is None:
+            # Without the entered value: people sometimes type a password here (D11).
+            logger.warning("Failed login: unknown username")
+        else:
+            logger.warning('Failed login: "%s"', user.username)
+        if wait_started and user is not None:
+            logger.warning(
+                'Login wait started for "%s": %d seconds', user.username, WAIT_SECONDS
+            )
         raise UNAUTHENTICATED
 
+    throttle.clear(key)
+    logger.info('Logged in: "%s"', user.username)
     token = new_session_token()
     db.add(
         Session(token_hash=hash_session_token(token), user_id=user.id, expires_at=now + SESSION_DURATION)
