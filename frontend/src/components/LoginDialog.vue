@@ -4,14 +4,22 @@
  * its input behind the dialog; "Log in and save" logs in and repeats the save.
  * The username of the expired session is filled in, the focus starts in the
  * password field, Escape works like "Not now", and the focus returns to the
- * element that opened the dialog.
+ * save button (corrections A8).
  */
 import { nextTick, onBeforeUnmount, watch } from 'vue'
 import Dialog from 'primevue/dialog'
 import LoginForm from './LoginForm.vue'
 import { currentUser } from '../auth'
 
-const props = defineProps<{ visible: boolean }>()
+const props = defineProps<{
+  visible: boolean
+  /**
+   * The element the focus returns to when the dialog closes. The form passes
+   * the save button: while the save runs the button is disabled, so the
+   * remembered `document.activeElement` would be `<body>` in a real browser.
+   */
+  returnFocusTo?: HTMLElement | null
+}>()
 
 const emit = defineEmits<{
   'update:visible': [visible: boolean]
@@ -26,6 +34,11 @@ function onKeydown(event: KeyboardEvent) {
   if (event.code === 'Escape' && props.visible) emit('update:visible', false)
 }
 
+function restoreFocus() {
+  const target = props.returnFocusTo ?? previouslyFocused
+  target?.focus()
+}
+
 watch(
   () => props.visible,
   (visible) => {
@@ -34,7 +47,7 @@ watch(
       document.addEventListener('keydown', onKeydown)
     } else {
       document.removeEventListener('keydown', onKeydown)
-      nextTick(() => previouslyFocused?.focus())
+      nextTick(restoreFocus)
     }
   },
 )
@@ -51,6 +64,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
     :style="{ width: 'min(432px, calc(100vw - 32px))' }"
     class="login-dialog"
     @update:visible="emit('update:visible', $event)"
+    @after-hide="restoreFocus"
   >
     <p id="login-dialog-text" class="login-dialog-text">
       Your login has expired. Your input is still here and will be saved after you log in.

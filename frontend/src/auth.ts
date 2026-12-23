@@ -15,9 +15,13 @@ export const currentUser = ref<string | null>(null)
 type AuthState = 'unknown' | 'in' | 'out' | 'unreachable'
 export const authState = ref<AuthState>('unknown')
 
-/** Loads the current user once; later navigations use the stored state. */
+/**
+ * Loads the current user once per known state; later navigations use the stored
+ * state. "unreachable" is not final: the next navigation asks the backend
+ * again, so the header returns when the backend is back (corrections A6).
+ */
 export async function ensureCurrentUser(): Promise<AuthState> {
-  if (authState.value !== 'unknown') return authState.value
+  if (authState.value === 'in' || authState.value === 'out') return authState.value
   try {
     currentUser.value = await fetchCurrentUser()
     authState.value = 'in'
@@ -52,6 +56,9 @@ export function safeNext(value: unknown): string {
   if (typeof value !== 'string') return '/'
   // A single "/" starts an in-app path; "//host" and "https://…" are foreign.
   if (!value.startsWith('/') || value.startsWith('//')) return '/'
+  // The login page is no wanted page: after a correct login it would keep the
+  // user on the login page with a busy button (corrections A7).
+  if (value.split(/[?#]/)[0] === '/login') return '/'
   return value
 }
 

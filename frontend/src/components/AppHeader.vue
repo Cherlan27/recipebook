@@ -9,7 +9,6 @@
 import { useRouter } from 'vue-router'
 import { useToast } from 'primevue/usetoast'
 import { logout as sendLogout } from '../api/auth'
-import { BackendUnavailableError } from '../api/client'
 import { currentUser, markLoggedOut } from '../auth'
 
 const router = useRouter()
@@ -20,21 +19,18 @@ async function onLogout() {
   // The form's guard can stop the navigation: then nothing is sent (design D10).
   if (router.currentRoute.value.name !== 'login') return
   try {
+    // Only 204 and 401 resolve; every failure throws (corrections A5).
     await sendLogout()
     markLoggedOut()
-  } catch (error) {
-    if (error instanceof BackendUnavailableError) {
-      await router.back()
-      toast.add({
-        severity: 'error',
-        summary: 'Logout failed.',
-        detail: 'You are still logged in.',
-        life: 5000,
-      })
-      return
-    }
-    // Any other answer (also a 401) means the session is gone: logged out.
-    markLoggedOut()
+  } catch {
+    // The session may still work: go back, say the logout failed, stay logged in.
+    await router.back()
+    toast.add({
+      severity: 'error',
+      summary: 'Logout failed.',
+      detail: 'You are still logged in.',
+      life: 5000,
+    })
   }
 }
 </script>

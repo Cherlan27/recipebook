@@ -246,6 +246,31 @@ describe('the login dialog after an expired session while saving', () => {
     expect(document.activeElement).toBe(saveButton)
   })
 
+  // Corrections A8: in a real browser the save button is disabled while the
+  // save runs, so the focus sits on <body> when the dialog opens. The dialog
+  // must not rely on the remembered element: the focus returns to the save
+  // button even when the focus was elsewhere while the dialog opened.
+  it('returns the focus to the save button when the focus was elsewhere while the dialog opened', async () => {
+    currentUser.value = 'Anna'
+    stubApi({
+      'GET /api/tags': () => Promise.resolve(response(200, [])),
+      'GET /api/recipes/4': () => Promise.resolve(response(200, detailRecipe)),
+      'PUT /api/recipes/4': () => Promise.resolve(response(401)),
+    })
+    const { wrapper } = await mountForm('/recipes/4/edit')
+    const saveButton = wrapper.get('button[type="submit"]').element as HTMLButtonElement
+
+    ;(wrapper.get('#name').element as HTMLInputElement).focus()
+    await wrapper.get('button[type="submit"]').trigger('click')
+    await flushPromises()
+    expect(dialog()).not.toBeNull()
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }))
+    await flushPromises()
+
+    expect(document.activeElement).toBe(saveButton)
+  })
+
   it('closes the dialog and shows the error when the repeated save fails', async () => {
     currentUser.value = 'Anna'
     let putCount = 0

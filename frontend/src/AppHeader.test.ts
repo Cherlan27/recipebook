@@ -149,4 +149,23 @@ describe('logout (task 8.2, design D10)', () => {
     expect(currentUser.value).toBe('Anna')
     expect(wrapper.get('header.app-header').text()).toContain('Anna')
   })
+
+  // Corrections A5: a server error must not claim "logged out" although the
+  // session still works. The user goes back, sees the failure and stays logged in.
+  it.each([500, 502])(
+    'goes back and stays logged in when the server answers %i on logout',
+    async (status) => {
+      currentUser.value = 'Anna'
+      stubApi(() => Promise.resolve(response(status)))
+      const { wrapper, router } = await mountApp('/')
+
+      await wrapper.get('button.logout').trigger('click')
+      await flushPromises()
+
+      expect(router.currentRoute.value.path).toBe('/')
+      expect(document.body.textContent).toContain('Logout failed.')
+      expect(currentUser.value).toBe('Anna')
+      expect(wrapper.get('header.app-header').text()).toContain('Anna')
+    },
+  )
 })

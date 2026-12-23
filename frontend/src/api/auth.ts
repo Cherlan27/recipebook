@@ -50,9 +50,11 @@ export async function logout(): Promise<void> {
   } catch {
     throw new BackendUnavailableError('The backend is not reachable')
   }
-  // A 401 means the session is already gone: that counts as logged out (task 8.2).
+  // Only 204 and 401 mean "logged out": 401 because the session is already
+  // gone (task 8.2). Every other answer, a server error included, keeps the
+  // user logged in, so it becomes a BackendUnavailableError (corrections A5).
   if (response.status !== 204 && response.status !== 401) {
-    throw new Error(`Unexpected response ${response.status} for /api/auth/logout`)
+    throw new BackendUnavailableError(`The backend answered ${response.status} for /api/auth/logout`)
   }
 }
 

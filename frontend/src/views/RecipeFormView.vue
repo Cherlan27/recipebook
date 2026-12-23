@@ -67,6 +67,10 @@ const saveError = ref<{ title: string; message: string } | null>(null)
 const alertBox = ref<HTMLElement | null>(null)
 // The login dialog above the form when the session ends while saving (design D8).
 const loginDialogVisible = ref(false)
+// The save button is the focus return target of the dialog (corrections A8):
+// while the save runs the button is disabled, so the dialog must not rely on
+// the remembered document.activeElement, which would be <body> in a browser.
+const saveButtonRef = ref<HTMLButtonElement | null>(null)
 
 const fieldLabels: Record<string, string> = {
   name: 'Name',
@@ -604,7 +608,13 @@ function focusField(field: string) {
     <div class="action-bar">
       <div class="inner">
         <button type="button" class="btn btn-text" @click="cancel">Cancel</button>
-        <button type="submit" class="btn" :disabled="saving" :aria-describedby="saving ? 'save-status' : undefined">
+        <button
+          ref="saveButtonRef"
+          type="submit"
+          class="btn"
+          :disabled="saving"
+          :aria-describedby="saving ? 'save-status' : undefined"
+        >
           <span v-if="saving" class="spinner" aria-hidden="true"></span>
           <svg
             v-else
@@ -630,6 +640,7 @@ function focusField(field: string) {
   </form>
   <LoginDialog
     v-model:visible="loginDialogVisible"
+    :return-focus-to="saveButtonRef"
     @logged-in="onDialogLoggedIn"
   />
 </template>

@@ -60,6 +60,25 @@ describe('the router guard (design D9)', () => {
     expect(router.currentRoute.value.path).toBe('/recipes/5')
   })
 
+  // Corrections A6: "unreachable" is not final. The next navigation asks the
+  // backend again, so the header returns when the backend is back.
+  it('asks the backend again on the next navigation after an unreachable answer', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('failed'))
+      .mockResolvedValueOnce(response(200, { username: 'Anna' }))
+    vi.stubGlobal('fetch', fetchMock)
+    const router = guardRouter()
+
+    await router.push('/recipes/5')
+    expect(router.currentRoute.value.path).toBe('/recipes/5')
+
+    await router.push('/recipes/6')
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(currentUser.value).toBe('Anna')
+  })
+
   it('knows the logged-in user and lets the page open', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(response(200, { username: 'Anna' }))))
     const router = guardRouter()
@@ -90,5 +109,13 @@ describe('safeNext', () => {
     expect(safeNext('https://example.com')).toBe('/')
     expect(safeNext(undefined)).toBe('/')
     expect(safeNext(42)).toBe('/')
+  })
+
+  // Corrections A7: the login page is no wanted page. `next=/login` would keep
+  // the user on the login page with a busy button after a correct login.
+  it('treats the login page as a foreign address', () => {
+    expect(safeNext('/login')).toBe('/')
+    expect(safeNext('/login?expired=1')).toBe('/')
+    expect(safeNext('/login?next=/recipes/5')).toBe('/')
   })
 })
