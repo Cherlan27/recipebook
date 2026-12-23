@@ -26,11 +26,13 @@ make dev
 Or start them individually:
 
 ```
-make backend   # equivalent to: cd backend && uv run uvicorn app.main:app --reload
+make backend   # equivalent to: cd backend && RECIPEBOOK_API_DOCS=1 uv run uvicorn app.main:app --reload
 make frontend  # equivalent to: cd frontend && npm run dev
 ```
 
 The backend runs at `http://localhost:8000` (health check at `/health`), the frontend dev server at `http://localhost:5173`.
+`make backend` switches the API documentation on (`/docs`); it is off in every
+other run.
 
 ### Database migrations
 
@@ -65,9 +67,10 @@ proxy is needed (see [ADR-7](docs/adr/0007-single-container-deployment.md)).
 Tested with a Raspberry Pi (`linux/arm64`) as the target device; the same
 Dockerfile also builds on `linux/amd64` for local verification.
 
-This is scoped to the home network: there is no authentication and no TLS.
-Do not expose the published port to the public internet (see issue #5 for
-VPS deployment with authentication).
+This is scoped to the home network: there is login, but no TLS yet (#28). The
+password and the session cookie are not encrypted in transit until #28 adds the
+proxy. Do not expose the published port to the public internet (see issue #28
+for VPS deployment with TLS).
 
 ### Prerequisites on the target device
 
@@ -112,7 +115,51 @@ VPS deployment with authentication).
    pushed to or pulled from a registry.
 
 4. Open the application from any device in the home network at
-   `http://<device-ip>:8090`.
+   `http://<device-ip>:8090`. Every page needs a login, so create the first
+   account before anyone can use the app (also after an upgrade of an existing
+   deployment):
+
+   ```
+   docker compose exec recipebook python -m app.cli add-user <username>
+   ```
+
+   The command asks for a password twice without showing it; the password must
+   have 12 to 128 characters. Log in with the username and that password.
+
+### Managing accounts
+
+There is no registration and no password reset by email; the operator manages
+accounts with the command inside the container:
+
+```
+docker compose exec recipebook python -m app.cli add-user <username>      # new account
+docker compose exec recipebook python -m app.cli set-password <username>  # new password
+docker compose exec recipebook python -m app.cli block <username>         # block the account
+docker compose exec recipebook python -m app.cli unblock <username>       # unblock it
+```
+
+A new password and blocking end all sessions of the account, so the person is
+out at once. Usernames are matched without regard to case and surrounding
+spaces.
+
+### Failed logins and the container log
+
+Every successful login, every failed login and every start of a login wait is
+written to the container log, without passwords or session tokens. Failed
+logins of one username slow further logins down (5 failures, then 30 seconds
+wait). Find the entries with:
+
+```
+docker compose logs recipebook | grep -i login
+```
+
+### Environment variables
+
+- `RECIPEBOOK_SESSION_COOKIE_SECURE` (default `false`): adds `Secure` to the
+  session cookie. Switch it on when the deployment serves HTTPS; until #28 the
+  home network uses HTTP, so it stays off.
+- `RECIPEBOOK_API_DOCS` (default `false`): serves `/docs`, `/redoc` and
+  `/openapi.json`. `make backend` switches them on for development.
 
 ### Database migrations on container start
 

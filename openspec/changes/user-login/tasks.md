@@ -49,8 +49,8 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 10. Documentation and configuration
 
-- [ ] 10.1 README: create the first account after the deploy, manage accounts, find failed logins in the container log, new environment variables; the note "no authentication" changes to "login, but no TLS yet (#28)". `docker-compose.yml` names `RECIPEBOOK_SESSION_COOKIE_SECURE: "false"` with a comment on #28.
-- [ ] 10.2 arc42 chapter 05: auth routes, protected router, account command, new tables, new frontend modules. `CLAUDE.md`: the same in the architecture section, and that new routes go into the protected router.
+- [x] 10.1 README: create the first account after the deploy, manage accounts, find failed logins in the container log, new environment variables; the note "no authentication" changes to "login, but no TLS yet (#28)". `docker-compose.yml` names `RECIPEBOOK_SESSION_COOKIE_SECURE: "false"` with a comment on #28.
+- [x] 10.2 arc42 chapter 05: auth routes, protected router, account command, new tables, new frontend modules. `CLAUDE.md`: the same in the architecture section, and that new routes go into the protected router.
 
 ## 11. Verification
 

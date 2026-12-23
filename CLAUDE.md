@@ -36,17 +36,20 @@ Backend dependencies are managed with `uv` (`uv add <pkg>`, `uv add --dev <pkg>`
 ## Architecture
 
 **Backend (`backend/app/`)** is layered on purpose (see `docs/adr/0006-layered-backend-structure.md`), even though it currently only has one endpoint:
-- `app/api/routes/` — FastAPI routers (one module per resource, e.g. `health.py`); parsing and query logic of a route lives next to it in `app/api/` (e.g. `recipe_filters.py`)
+- `app/api/routes/` — FastAPI routers (one module per resource, e.g. `health.py`, `auth.py`); parsing and query logic of a route lives next to it in `app/api/` (e.g. `recipe_filters.py`)
+- `app/api/deps.py` — `require_user` (the session dependency behind every protected route) and `get_now` (the current time as a dependency, so tests set it)
+- `app/auth/` — password hashing (Argon2id, `passwords.py`), session tokens and the session cookie (`sessions.py`), and the in-memory throttle of failed logins (`throttle.py`)
+- `app/cli.py` — the account command (`python -m app.cli add-user|set-password|block|unblock <username>`), run inside the container
 - `app/core/config.py` — `pydantic-settings`-based `Settings`, exported as a singleton `settings`; env vars use the `RECIPEBOOK_` prefix
 - `app/db/session.py` — async SQLAlchemy engine/session (SQLite via `aiosqlite`, driver URL `sqlite+aiosqlite:///...`). The engine enables `PRAGMA foreign_keys=ON` on every connection (`create_engine_with_foreign_keys`). `init_db()` is called from the FastAPI `lifespan` in `app/main.py`: it creates the data directory and runs the schema migrations in a worker thread, which is also what creates the `.db` file (`create_async_engine` alone does not).
 - `app/db/migrate.py` — synchronous `run_migrations()` (Alembic, `sqlite://` driver, see `docs/adr/0008-alembic-migrations-at-startup.md`): copies an existing database with pending migrations to `<name>.bak-<revision>` first, upgrades to head, and turns any failure into a `RuntimeError` that aborts startup; on every start it also aborts if `PRAGMA foreign_key_check` reports violations
 - `app/db/migrations/` — Alembic environment (`env.py`) and revisions (`versions/`); create one with `cd backend && uv run alembic revision --autogenerate -m "..."`, review it, and commit it with the model change (a drift test fails otherwise). The migration connection deliberately has foreign keys off.
 - `app/db/base.py` — SQLAlchemy `DeclarativeBase` with the constraint naming convention
-- `app/models/` — SQLAlchemy models: `Recipe`, `recipe_tags` (`recipe.py`) and `Tag` (`tag.py`); import new models in `app/models/__init__.py` so `Base.metadata` is complete
+- `app/models/` — SQLAlchemy models: `Recipe`, `recipe_tags` (`recipe.py`), `Tag` (`tag.py`), `User` (`user.py`) and `Session` (`session.py`); import new models in `app/models/__init__.py` so `Base.metadata` is complete
 - `app/schemas/` — Pydantic response schemas (`RecipeListItem`, `RecipeDetail`, in `recipe.py`); routes return these, never the ORM models
 - `app/main.py` — wires the FastAPI app, CORS middleware, and routers together
 
-Routes are added to `app/main.py` via `app.include_router(...)`; new endpoint modules go under `app/api/routes/`.
+Routes are added to `app/main.py` via `app.include_router(...)`; new endpoint modules go under `app/api/routes/`. New routes belong into the protected router in `main.py` (one `APIRouter` with `Depends(require_user)` that carries the recipe, tag and session routes); only `health` and `POST /api/auth/login` are included outside it, so a new route is protected without extra work (design D1, ADR-13). The API documentation (`/docs`, `/redoc`, `/openapi.json`) is off unless `RECIPEBOOK_API_DOCS` is set; `make backend` sets it.
 
 **Frontend (`frontend/`)** is a standard Vite + Vue 3 + TypeScript scaffold. Components use the Composition API (`<script setup lang="ts">`), not the Options API. No state management library (e.g. Pinia) is set up yet — add one only when a feature needs state shared across components.
 

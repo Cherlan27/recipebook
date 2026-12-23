@@ -9,6 +9,8 @@ services:
       - ./data:/app/data
     environment:
       RECIPEBOOK_DATABASE_PATH: /app/data/app.db
+      # "Secure" on the session cookie needs HTTPS; #28 brings the proxy and TLS.
+      RECIPEBOOK_SESSION_COOKIE_SECURE: "false"
     user: "${RECIPEBOOK_UID:-1000}:${RECIPEBOOK_GID:-1000}"
     restart: unless-stopped
     healthcheck:
