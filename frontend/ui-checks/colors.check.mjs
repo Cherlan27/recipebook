@@ -1,7 +1,15 @@
 // Colors of the sage palette (#32, ADR-14): the preset really reaches the
 // PrimeVue components, no color of the old palette is left, text and controls
 // stay readable, and an error does not depend on color alone.
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { contrast } from './helpers.mjs'
+
+/** The approved tab icon of the mockups, with normalized line endings. */
+const APPROVED_FAVICON = readFileSync(
+  fileURLToPath(new URL('../../docs/design/issue-32-sage-colors/favicon.svg', import.meta.url)),
+  'utf8',
+).replace(/\r\n/g, '\n')
 
 /** The eleven old preset values plus the old --ground and --line. */
 const OLD_PALETTE = [
@@ -177,6 +185,10 @@ export default function register(check) {
     })
     const countReadable = (await contrast(page.locator('.p-autocomplete-option.p-focus .uses'))) >= 4.5
     return [onlyOne, othersPlain, countReadable]
+  })
+  check('the browser tab shows the sage icon', true, async (page) => {
+    const served = (await (await page.request.get('/favicon.svg')).text()).replace(/\r\n/g, '\n')
+    return served.trim() === APPROVED_FAVICON.trim()
   })
   check('errors do not depend on color alone', [true, true], async (page) => {
     await page.goto('/#/recipes/new')
