@@ -64,14 +64,23 @@ reviewer is a fresh session, never the one that wrote the code.
 | Profile | Apply | Review | Fix | When |
 |---|---|---|---|---|
 | `cloud` (default) | `claude` · `sonnet` | `claude` · `opus` | `claude` · `sonnet` | normal case |
-| `local` | `pi` · `qwen4` | `pi` · `qwen4` | `pi` · `qwen4` | cloud tokens at their limit; llama.cpp must serve `qwen4` on port 8080 |
-| `mixed` | `pi` · `qwen4` | `claude` · `opus` | `pi` · `qwen4` | save cloud tokens, keep an independent review |
+| `local` | `pi` · `qwen4` | `pi` · `qwen4` | `pi` · `qwen4` | backend-only issues, or cloud tokens at their limit; llama.cpp must serve `qwen4` on port 8080 |
+| `mixed` | `pi` · `qwen4` | `claude` · `opus` | `pi` · `qwen4` | issues with UI; save cloud tokens, keep an independent review |
 
 **Verification** – `make check` runs the backend tests, the frontend tests,
 the type-checked frontend build, and `openspec validate --all --strict`. It
 must pass twice in a row at the end of apply and fixes (the second run catches
 flaky tests), and GitHub Actions runs it on every pull request
-(`.github/workflows/check.yml`).
+(`.github/workflows/check.yml`). `make -j4 check` runs the four parts in parallel.
+
+**Browser checks** – `make check-ui` builds the frontend, serves it as in the container
+on a free port with a temporary, seeded database, and runs `frontend/ui-checks/*.check.mjs`
+in Chromium (about 20 seconds). It is required for every change to the UI, before the review:
+unit tests do not see layout, colors, focus or a view that is re-created. An issue adds
+checks for its own scenarios; a rendered defect gets a check that fails first. Screenshots
+at 390, 768 and 1280 px land in `frontend/.ux-review/ui-checks/`. Once per machine:
+`npx --prefix frontend playwright install chromium`. The checks do not replace your
+acceptance against the mockups before the merge.
 
 **Test integrity** – `make check` also passes once before any code change
 (baseline). A pass only counts if the tests still test the behavior: deleting,
@@ -105,6 +114,8 @@ branch, so `main` never holds a finished-but-unarchived change. The archived
 change keeps `review.md` as the record of the review.
 
 **After the merge** – deploy on the Pi with `git pull && docker compose up -d --build`.
+With an SSH host `pi` in `~/.ssh/config`, the coordinator runs `deploy.command` and
+`deploy.health_check` from `.claude/workflow.yaml` after your approval.
 The coordinator deletes the worktree and the branch (locally and on GitHub).
 
 **Retrospective** – the workflow itself is still being tuned. After each
@@ -138,7 +149,7 @@ parse the file and silently ignores all of it. Check with
 - **Dev server ports are shared.** `make dev` binds `8000` (backend) and `5173`
   (frontend) in every worktree, and CORS only allows `http://localhost:5173`.
   Run dev servers in one worktree at a time;
-  `netstat -ano | grep -E ':(8000|5173) .*LISTEN'` shows whether a port is
+  `netstat -ano | grep -E ':(8000|5173) +[^ ]+:0 '` shows whether a port is
   taken. Test suites need no ports and can run anywhere.
 - **Each worktree has its own database.** `backend/data/app.db` is git-ignored,
   so schema changes and test data in one worktree do not affect another.
