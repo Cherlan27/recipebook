@@ -555,6 +555,19 @@ describe('the recipe page and its planned days (issue #33)', () => {
     expect(options!['message']).toContain('The calendar keeps its name')
   })
 
+  it('names one further day in the singular in the delete confirmation', async () => {
+    // Review R11: exactly one further day reads "1 more day".
+    stubWidth(true)
+    vi.stubGlobal('fetch', stubPlanApi({ dates: ['2026-12-23', '2026-12-29', '2026-12-30'] }))
+    const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
+
+    const { wrapper } = await mountDetail(5)
+    await wrapper.find('.detail-actions button').trigger('click')
+
+    const options = lastConfirm(confirmSpy)
+    expect(options!['message']).toContain('It is still planned for today, Tue 29 Dec and 1 more day.')
+  })
+
   it('does not mention the calendar in the delete confirmation when only past days are planned', async () => {
     stubWidth(true)
     vi.stubGlobal('fetch', stubPlanApi({ dates: ['2026-12-01', '2026-12-02'] }))

@@ -97,7 +97,7 @@ Fix: two flags, paused while one of them is set; add the test.
 
 - Recommendation: fix — few lines, accessibility rule U2
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R10 · MINOR · `frontend/src/components/RecipePlanDialog.vue:159`
 The month view starts on Sunday; the mockups `plan.html` and `plan-taken.html` and the calendar start on Monday. When a user picks the last column as Sunday, they plan Saturday.
@@ -114,7 +114,7 @@ Fix: "1 more day", with a test.
 
 - Recommendation: fix — one word
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R12 · MINOR · `backend/app/models/planned_recipe.py:21`
 SQLite gives the highest `id` again after its row was deleted. When A has an old week open, B removes the newest entry and plans something else, then A's "Remove" deletes B's new entry and names the old one.

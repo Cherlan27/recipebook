@@ -83,6 +83,23 @@ describe('a toast with an action', () => {
     expect(removed).toHaveLength(1)
   })
 
+  it('the focus keeps the time stopped when the pointer leaves (review R9)', () => {
+    vi.useFakeTimers()
+    const { wrapper, removed } = mountMessage(withUndo)
+    const button = wrapper.get('button.toast-action').element
+    button.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    wrapper.get('.toast-content').trigger('mouseenter')
+
+    // The pointer leaves while the focus stays: the time keeps stopping.
+    wrapper.get('.toast-content').trigger('mouseleave')
+    vi.advanceTimersByTime(15_000)
+    expect(removed).toHaveLength(0)
+
+    wrapper.element.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    vi.advanceTimersByTime(10_000)
+    expect(removed).toHaveLength(1)
+  })
+
   it('the pointer stops the time and starts again when it leaves', () => {
     vi.useFakeTimers()
     const { wrapper, removed } = mountMessage(withUndo)

@@ -83,6 +83,12 @@ function addActionToast(
   toast.add({ severity, summary, action } as ToastMessageOptions)
 }
 
+/** The day in a toast, with "today" in lowercase as in the delete dialog. */
+function dayInToast(day: string): string {
+  const text = dayText(day, todayValue.value)
+  return text === 'Today' ? 'today' : text
+}
+
 /** The local date of the device; it updates when the page becomes visible. */
 const todayValue = ref(today())
 
@@ -322,7 +328,7 @@ async function doRemove(entry: PlannedRecipeEntry) {
     }
     // The week shows the stored state of the server again, and the toast
     // offers the retry.
-    addActionToast('error', `Could not remove “${entry.name}” from ${dayText(day, todayValue.value)}.`, {
+    addActionToast('error', `Could not remove “${entry.name}” from ${dayInToast(day)}.`, {
       label: 'Try again',
       callback: () => doRemove(entry),
     })
@@ -332,7 +338,7 @@ async function doRemove(entry: PlannedRecipeEntry) {
   // A 404 already counts as removed (design D8): the entry is gone.
   addButtons[day]?.focus({ preventScroll: true })
   if (entry.recipe_id === null) return // a deleted recipe cannot come back: no undo
-  addActionToast('success', `“${entry.name}” removed from ${dayText(day, todayValue.value)}.`, {
+  addActionToast('success', `“${entry.name}” removed from ${dayInToast(day)}.`, {
     label: 'Undo',
     callback: () => undoRemove(entry),
   })
@@ -349,7 +355,7 @@ async function undoRemove(entry: PlannedRecipeEntry) {
       await router.replace(expiredLoginTarget(route))
       return
     }
-    addActionToast('error', `Could not add “${entry.name}” to ${dayText(day, todayValue.value)} again.`, {
+    addActionToast('error', `Could not add “${entry.name}” to ${dayInToast(day)} again.`, {
       label: 'Try again',
       callback: () => undoRemove(entry),
     })

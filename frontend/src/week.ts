@@ -92,7 +92,7 @@ export function parseWeekQuery(value: unknown): string | null {
 
 /**
  * The heading of a week: "21 – 27 Dec 2026", "28 Dec – 3 Jan 2027" or,
- * across a year change, "29 Dec 2025 – 4 Jan 2026".
+ * across a year change, "29 Dec – 4 Jan 2026".
  */
 export function rangeText(days: string[]): string {
   const first = parseDay(days[0]!)

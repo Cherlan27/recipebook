@@ -127,7 +127,8 @@ function askDelete() {
         : upcoming.length === 2
           ? `${first} and ${dayLabel(upcoming[1]!)}`
           : `${first}, ${dayLabel(upcoming[1]!)}`
-    const more = upcoming.length > 2 ? ` and ${upcoming.length - 2} more days` : ''
+    const extra = upcoming.length - 2
+    const more = extra > 0 ? ` and ${extra} more ${extra === 1 ? 'day' : 'days'}` : ''
     message += ` It is still planned for ${days}${more}. The calendar keeps its name there, but the recipe can no longer be opened.`
   }
   confirm.require({

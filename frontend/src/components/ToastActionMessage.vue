@@ -60,7 +60,11 @@ const icon = computed(() => {
 let remaining = ACTION_LIFE_MS
 let lastTick = 0
 let timer: ReturnType<typeof setInterval> | undefined
-let paused = false
+// Pointer and focus pause the time on their own (review R9): the toast stays
+// while either of them is set, so the pointer leaving does not close it under
+// the focus.
+let pointerPaused = false
+let focusPaused = false
 
 function close() {
   if (timer !== undefined) clearInterval(timer)
@@ -70,7 +74,7 @@ function close() {
 
 function tick() {
   const now = Date.now()
-  if (!paused) remaining -= now - lastTick
+  if (!pointerPaused && !focusPaused) remaining -= now - lastTick
   lastTick = now
   if (remaining <= 0) close()
 }
@@ -80,12 +84,21 @@ function onAction() {
   close()
 }
 
-function pause() {
-  paused = true
+function onPointerEnter() {
+  pointerPaused = true
 }
 
-function resume() {
-  paused = false
+function onPointerLeave() {
+  pointerPaused = false
+  lastTick = Date.now()
+}
+
+function onFocusIn() {
+  focusPaused = true
+}
+
+function onFocusOut() {
+  focusPaused = false
   lastTick = Date.now()
 }
 
@@ -101,7 +114,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="toast-content" @mouseenter="pause" @mouseleave="resume" @focusin="pause" @focusout="resume">
+  <div
+    class="toast-content"
+    @mouseenter="onPointerEnter"
+    @mouseleave="onPointerLeave"
+    @focusin="onFocusIn"
+    @focusout="onFocusOut"
+  >
     <!-- display: contents keeps the PrimeVue layout of the message content. -->
     <component v-if="icon" :is="icon" class="p-toast-message-icon" />
     <div class="p-toast-message-text">
