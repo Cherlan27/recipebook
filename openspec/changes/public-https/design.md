@@ -22,6 +22,8 @@ Raspberry Pi behind a home router with a public IPv4 address. Ports 80 and 443 a
 
 **D9 `make check-proxy`.** Starts the compose project under its own name with `RECIPEBOOK_DOMAIN=localhost`, for which Caddy uses its own local certificate authority, and with other ports and a temporary data directory from `docker-compose.check.yml`. It always removes its containers and volumes. It needs Docker, so it is not part of `make check`; CI runs it as its own job.
 
+**D10 Limits against slow uploads (review R1).** The app reads a body before it checks the session, so strangers can hold uploads open. Caddy ends a request whose body is not complete after 30 seconds (`servers { timeouts { read_body 30s } }`), and the app container may use at most 512 MB (`mem_limit`; it needs about 80 MB, plus 64 MB for each of two password hashes). When the limit is hit, only the app restarts and the other services on the Pi keep their memory. Rejected: 10 seconds (too short for a weak mobile connection).
+
 ## Risks
 
 - **Internet or DuckDNS is down** → the app is not reachable by name, also at home. Mitigation: SSH tunnel (D4).

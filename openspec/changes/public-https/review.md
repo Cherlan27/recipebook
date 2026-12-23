@@ -32,7 +32,7 @@ Proof: probe with real containers, `POST /api/recipes` without a cookie, stalled
 Fix: global option `servers { timeouts { read_body 10s } }` (or 30 s for slow mobile uploads). With 10 s, the probe ended all stalled and trickling uploads after 10 s. Add a check to `scripts/check-proxy.sh`. This limits the time per upload, not the number of parallel connections; a `mem_limit` for the app would also protect the other services.
 
 - Recommendation: fix — small change, and the app is about to be public
-- Decision: pending
+- Decision: fix — body timeout of 30 s in Caddy and a memory limit of 512 MB for the app
 - Status: open
 
 #### R2 · MINOR · `scripts/check-proxy.sh:185`
@@ -42,7 +42,7 @@ Failure: when somebody later changes the subnet and forgets one of the two place
 Fix: in `check_port_bindings`, or a check next to it, compare Caddy's `ipv4_address` with `FORWARDED_ALLOW_IPS` in the JSON that is already read there.
 
 - Recommendation: fix — a few lines, and it guards the main security assumption (D5)
-- Decision: pending
+- Decision: fix
 - Status: open
 
 ### Nits
@@ -50,3 +50,5 @@ Fix: in `check_port_bindings`, or a check next to it, compare Caddy's `ipv4_addr
 - N1 · `README.md:326` — `backups/` holds password hashes for a moment and is not in `.gitignore`; add it.
 - N2 · `docs/arc42/adoc/04_solution_strategy.adoc` — "redirects HTTP to the application" should say "redirects HTTP to HTTPS and forwards to the application".
 - N3 · `README.md`, deployment step 2 — `export RECIPEBOOK_UID=...` is lost in the next shell; point to `.env`, which already has these two values.
+
+Decision for N1 to N3: fix.

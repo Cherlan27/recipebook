@@ -49,6 +49,20 @@ The proxy SHALL answer requests with a body larger than 1 MB with `413`.
 - **THEN** the answer is `413`
 - **AND** this is verified by `make check-proxy`
 
+### Requirement: Slow uploads cannot use up the device
+The proxy SHALL end a request whose body is not complete 30 seconds after it started. The memory of the application container SHALL be limited to 512 MB, and the container SHALL start again by itself after it was stopped by this limit.
+
+#### Scenario: Body arrives too slowly
+- **GIVEN** the deployment containers run
+- **WHEN** a client without a session sends a request body one byte at a time and does not finish it
+- **THEN** the proxy closes the connection after about 30 seconds, and other requests are answered meanwhile
+- **AND** this is verified by `make check-proxy`
+
+#### Scenario: Memory limit of the application
+- **WHEN** the deployment configuration is read
+- **THEN** the application container has a memory limit of 512 MB and the restart policy `unless-stopped`
+- **AND** this is verified by `make check-proxy`
+
 ### Requirement: Answers carry security headers
 Every answer of the application SHALL carry a Content-Security-Policy that allows scripts only from the own origin and forbids framing, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: same-origin`. When the secure cookie is switched on, it SHALL also carry `Strict-Transport-Security` with a duration of one year. The user interface SHALL work without a CSP error.
 
