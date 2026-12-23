@@ -119,7 +119,8 @@ Quality and/or Performance Features::
 * The container runs as a non-root user (UID/GID configurable, defaulting to `1000:1000`, the default account on Raspberry Pi OS).
 * Pending schema migrations run on every container start, before the instance answers requests (ADR-8). Beforehand the existing `app.db` is copied to `app.db.bak-<revision>` in the same bind-mounted directory; a failing migration keeps the container from becoming healthy.
 * Restart-safe is not the same as backed up: the data survives `docker restart`/`docker compose up -d --build`, but not volume removal or storage failure.
-* Scope is the home network only; there is no TLS and no authentication (see PBI-05, #5, for the VPS/public-exposure case).
+* The API needs a login (ADR-13). Accounts are created on the device with `docker compose exec recipebook python -m app.cli add-user <name>`; without an account nobody can use the app.
+* Scope is the home network only; there is no TLS yet (see #28 for public access).
 
 Mapping of Building Blocks to Infrastructure::
 
