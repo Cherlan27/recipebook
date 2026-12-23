@@ -67,10 +67,10 @@ proxy is needed (see [ADR-7](docs/adr/0007-single-container-deployment.md)).
 Tested with a Raspberry Pi (`linux/arm64`) as the target device; the same
 Dockerfile also builds on `linux/amd64` for local verification.
 
-This is scoped to the home network: there is login, but no TLS yet (#28). The
-password and the session cookie are not encrypted in transit until #28 adds the
-proxy. Do not expose the published port to the public internet (see issue #28
-for VPS deployment with TLS).
+This is scoped to the home network: there is login, but no TLS yet. The
+password and the session cookie are not encrypted in transit until a reverse
+proxy terminates HTTPS; issue #28 tracks public HTTPS access on the Raspberry
+Pi with Caddy. Do not expose the published port to the public internet.
 
 ### Prerequisites on the target device
 
