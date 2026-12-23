@@ -1465,7 +1465,9 @@ h2 {
   .week-bar h2 { flex: 0 0 auto; margin: 0 8px; font-size: 20px; }
   .week-bar .today-btn { margin-left: auto; }
   .pick { min-height: 56px; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
-  .p-dialog.picker-back { max-width: 480px; max-height: 640px; border-radius: var(--radius-card); box-shadow: 0 20px 48px rgba(15, 23, 42, 0.3); }
+  /* Review R18: the picker is 480 px wide from 640 px on, the same with and
+     without search results, and its content is clipped at the rounded corners. */
+  .p-dialog.picker-back { width: 480px; max-width: 100vw; max-height: 640px; overflow: hidden; border-radius: var(--radius-card); box-shadow: 0 20px 48px rgba(15, 23, 42, 0.3); }
   /* Tablet: day name on the left, recipes on the right */
   .day { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; align-items: start; }
   .day-head { display: contents; }

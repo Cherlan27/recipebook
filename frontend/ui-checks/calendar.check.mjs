@@ -675,7 +675,7 @@ export default function register(check, { shots }) {
     'Dialogs match the mockups',
     {
       picker390: 'full:oneclose:noheader',
-      picker1280: 'dialog:oneclose:noheader',
+      picker1280: 'dialog:oneclose:noheader:480:480:clipped',
       plan390: 'full',
       plan1280: 'dialog',
     },
@@ -697,19 +697,45 @@ export default function register(check, { shots }) {
         const picker = await page.evaluate(() => {
           const root = document.querySelector('.p-dialog.picker-back')
           const box = root.getBoundingClientRect()
+          const style = getComputedStyle(root)
           return {
             full: box.width >= innerWidth - 2 && box.height >= innerHeight - 2,
             dialog: box.width <= 500 && box.height <= 700,
             close: document.querySelectorAll('.p-dialog.picker-back button[aria-label="Close"]').length,
             header: document.querySelector('.p-dialog.picker-back .p-dialog-header') !== null,
+            width: Math.round(box.width),
+            // Review R18: the content is clipped at the rounded corners.
+            clipped:
+              style.overflowX === 'hidden' &&
+              style.overflowY === 'hidden' &&
+              parseFloat(style.borderTopLeftRadius) > 0,
           }
         })
+        // Review R18: from 640 px on the picker is 480 px wide, the same
+        // with and without search results.
+        let searchWidth = picker.width
+        if (width === 1280) {
+          await page.fill('.picker input[type="search"]', 'zzz')
+          await page.waitForFunction(() =>
+            document.querySelector('.picker .none')?.textContent?.includes('No recipe matches'),
+          )
+          searchWidth = await page.evaluate(() =>
+            Math.round(document.querySelector('.p-dialog.picker-back').getBoundingClientRect().width),
+          )
+        }
         await page.screenshot({ path: `${shots}/calendar-picker-open-${width}.png` })
         await page.keyboard.press('Escape')
         await page.locator('.p-dialog').waitFor({ state: 'detached' })
-        results[`picker${width}`] = `${
-          shape === 'full' ? (picker.full ? 'full' : 'FLOATS') : picker.dialog ? 'dialog' : 'FULLSCREEN'
-        }:${picker.close === 1 ? 'oneclose' : `${picker.close}close`}:${picker.header ? 'header' : 'noheader'}`
+        results[`picker${width}`] =
+          width === 390
+            ? `${
+                shape === 'full' ? (picker.full ? 'full' : 'FLOATS') : picker.dialog ? 'dialog' : 'FULLSCREEN'
+              }:${picker.close === 1 ? 'oneclose' : `${picker.close}close`}:${picker.header ? 'header' : 'noheader'}`
+            : `${
+                picker.dialog ? 'dialog' : 'FULLSCREEN'
+              }:${picker.close === 1 ? 'oneclose' : `${picker.close}close`}:${picker.header ? 'header' : 'noheader'}:${
+                picker.width
+              }:${searchWidth}:${picker.clipped ? 'clipped' : 'SQUARE'}`
       }
 
       await openRecipe(page, 4)
