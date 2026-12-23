@@ -28,5 +28,5 @@
 
 ## 6. Verification
 
-- [ ] 6.1 `make check` passes twice in a row, `make check-ui` and `make check-proxy` pass.
+- [x] 6.1 `make check` passes twice in a row, `make check-ui` and `make check-proxy` pass.
 - [ ] 6.2 Manual, after the merge, by the owner and the coordinator on the Raspberry Pi: scenarios "Access from outside", "Another device in the home network opens the application", "Unencrypted port in the home network", "Address of the home connection changes".
