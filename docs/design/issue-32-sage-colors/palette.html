@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup #32 – Palette</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../issue-18-recipe-styling/mockup.css">
+<link rel="stylesheet" href="../issue-25-recipe-form/form.css">
+<link rel="stylesheet" href="sage.css">
+<link rel="icon" href="favicon.svg">
+<style>
+h2 { font-size: 20px; margin: 28px 0 12px; }
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.swatch { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-tile); overflow: hidden; font-size: 13px; }
+.swatch i { display: block; height: 56px; }
+.swatch div { padding: 8px 10px; }
+.pairs { display: grid; gap: 8px; }
+.pair { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-tile); font-weight: 600; font-size: 15px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.row img { display: block; }
+</style>
+</head>
+<body>
+<main class="container">
+  <h1>Sage palette</h1>
+  <h2>Scale</h2>
+  <div class="swatches">
+    <div class="swatch"><i style="background:#f8faf7"></i><div><strong>50</strong> #f8faf7<br>tint: tags</div></div>
+    <div class="swatch"><i style="background:#e6ede2"></i><div><strong>100</strong> #e6ede2<br>soft: number badges, highlighted row, button hover</div></div>
+    <div class="swatch"><i style="background:#cbd9c4"></i><div><strong>200</strong> #cbd9c4<br>border: tags, buttons</div></div>
+    <div class="swatch"><i style="background:#a9bfa0"></i><div><strong>300</strong> #a9bfa0<br>card border on hover</div></div>
+    <div class="swatch"><i style="background:#839e79"></i><div><strong>400</strong> #839e79<br>preset only</div></div>
+    <div class="swatch"><i style="background:#64825b"></i><div><strong>500</strong> #64825b<br>preset only</div></div>
+    <div class="swatch"><i style="background:#4f6b4a"></i><div><strong>600</strong> #4f6b4a<br>primary: buttons, header, links</div></div>
+    <div class="swatch"><i style="background:#3d5439"></i><div><strong>700</strong> #3d5439<br>primary hover, text on tint</div></div>
+    <div class="swatch"><i style="background:#33452f"></i><div><strong>800</strong> #33452f<br>preset only</div></div>
+    <div class="swatch"><i style="background:#2b3928"></i><div><strong>900</strong> #2b3928<br>preset only</div></div>
+    <div class="swatch"><i style="background:#151f13"></i><div><strong>950</strong> #151f13<br>preset only</div></div>
+  </div>
+  <h2>Text pairs and contrast</h2>
+  <div class="pairs">
+    <div class="pair" style="color:#ffffff;background:#4f6b4a"><span>White on primary (buttons, header)</span><span>5.9:1</span></div>
+    <div class="pair" style="color:#ffffff;background:#3d5439"><span>White on hover</span><span>8.3:1</span></div>
+    <div class="pair" style="color:#4f6b4a;background:#ffffff"><span>Links on white</span><span>5.9:1</span></div>
+    <div class="pair" style="color:#4f6b4a;background:#f7f8f4"><span>Links on sage background</span><span>5.6:1</span></div>
+    <div class="pair" style="color:#3d5439;background:#e6ede2"><span>Number badge</span><span>7.0:1</span></div>
+    <div class="pair" style="color:#3d5439;background:#f8faf7"><span>Tag</span><span>7.9:1</span></div>
+    <div class="pair" style="color:#3d5439;background:#cbd9c4"><span>Chip, remove button hovered</span><span>5.6:1</span></div>
+    <div class="pair" style="color:#64748b;background:#f8faf7"><span>Hint text on tint</span><span>4.5:1</span></div>
+    <div class="pair" style="color:#475569;background:#f7f8f4"><span>Muted text on sage background</span><span>7.1:1</span></div>
+    <div class="pair" style="color:#b91c1c;background:#ffffff"><span>Delete on white</span><span>6.5:1</span></div>
+  </div>
+  <h2>Buttons</h2>
+  <div class="row"><button class="btn">Save</button><button class="btn btn-secondary">Edit</button><button class="btn btn-text">Cancel</button><button class="btn btn-danger-outline">Delete</button><button class="btn btn-danger">Delete recipe</button></div>
+  <h2>Icon in the browser tab</h2>
+  <div class="row"><img src="favicon.svg" width="16" height="16" alt="16 px"><img src="favicon.svg" width="32" height="32" alt="32 px"><img src="favicon.svg" width="64" height="64" alt="64 px"></div>
+</main>
+</body>
+</html>
