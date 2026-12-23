@@ -14,9 +14,11 @@ import {
   createRecipe,
   fetchRecipe,
   fetchRecipes,
+  fetchTags,
   replaceRecipe,
   type RecipeDetail,
   type RecipeListItem,
+  type TagUse,
 } from '../api/recipes'
 import FieldError from '../components/FieldError.vue'
 import {
@@ -50,6 +52,7 @@ const id = Number(route.params.id)
 const form = ref<RecipeForm>(emptyForm())
 const snapshot = ref<string | null>(null)
 const recipes = ref<RecipeListItem[]>([])
+const tagList = ref<TagUse[]>([])
 const ready = ref(false)
 const notFound = ref(false)
 const backendUnavailable = ref(false)
@@ -120,15 +123,11 @@ watch(selectedTags, (tags) => {
   form.value.tags = tags.map((tag) => tag.label)
 })
 
+// Suggestions and counts come from the tag list endpoint, not from the recipe list (design D5).
 const tagUses = computed(() => {
   const uses = new Map<string, { name: string; count: number }>()
-  for (const recipe of recipes.value) {
-    for (const tag of recipe.tags) {
-      const key = tag.toLocaleLowerCase()
-      const entry = uses.get(key)
-      if (entry) entry.count += 1
-      else uses.set(key, { name: tag, count: 1 })
-    }
+  for (const tag of tagList.value) {
+    uses.set(tag.name.toLocaleLowerCase(), { name: tag.name, count: tag.recipes })
   }
   return uses
 })
@@ -183,10 +182,10 @@ async function load() {
       notFound.value = true
       return
     }
-    // The list only feeds the tag suggestions; a missing list must not block editing.
-    fetchRecipes().then(
-      (list) => {
-        recipes.value = list
+    // The tag list only feeds the suggestions; a missing list must not block editing.
+    fetchTags().then(
+      (tags) => {
+        tagList.value = tags
       },
       () => undefined,
     )
@@ -203,9 +202,16 @@ async function load() {
       else throw error
     }
   } else {
+    // The tag list only feeds the suggestions; a missing list must not block the form.
+    fetchTags().then(
+      (tags) => {
+        tagList.value = tags
+      },
+      () => undefined,
+    )
     // The number of a new recipe comes from the list (design D4).
     try {
-      recipes.value = await fetchRecipes()
+      recipes.value = (await fetchRecipes()).items
       takeSnapshot()
       ready.value = true
     } catch (error) {
@@ -268,7 +274,7 @@ async function save() {
       } catch (error) {
         if (!(error instanceof ConflictError)) throw error
         // A parallel save took the number: load the list again and retry once (design D4).
-        recipes.value = await fetchRecipes()
+        recipes.value = (await fetchRecipes()).items
         saved = await createRecipe(toWriteBody(form.value, nextNumber(recipes.value)))
       }
     }

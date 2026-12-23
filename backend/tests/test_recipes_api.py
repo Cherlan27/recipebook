@@ -10,11 +10,11 @@ from app.models import Recipe, Tag
 pytestmark = pytest.mark.anyio
 
 
-async def test_list_of_empty_database_is_an_empty_array(client):
+async def test_list_of_empty_database_is_an_empty_envelope(client):
     response = client.get("/api/recipes")
 
     assert response.status_code == 200
-    assert response.json() == []
+    assert response.json() == {"items": [], "total": 0}
 
 
 async def test_list_is_sorted_by_number(client, db_session):
@@ -26,7 +26,9 @@ async def test_list_is_sorted_by_number(client, db_session):
     response = client.get("/api/recipes")
 
     assert response.status_code == 200
-    assert [entry["nr"] for entry in response.json()] == [3, 7, 12]
+    body = response.json()
+    assert [entry["nr"] for entry in body["items"]] == [3, 7, 12]
+    assert body["total"] == 3
 
 
 async def test_list_entries_carry_the_overview_fields(client, db_session):
@@ -45,7 +47,8 @@ async def test_list_entries_carry_the_overview_fields(client, db_session):
     )
     await db_session.commit()
 
-    [entry] = client.get("/api/recipes").json()
+    body = client.get("/api/recipes").json()
+    [entry] = body["items"]
 
     assert entry == {
         "id": entry["id"],
@@ -56,13 +59,14 @@ async def test_list_entries_carry_the_overview_fields(client, db_session):
         "kids_favorite": 7,
         "tags": ["Pasta", "Quick"],
     }
+    assert "kid_friendly" not in entry
 
 
 async def test_list_entry_with_rating_zero_is_not_null(client, db_session):
     db_session.add(Recipe(nr=1, name="Liver", kids_favorite=0))
     await db_session.commit()
 
-    [entry] = client.get("/api/recipes").json()
+    [entry] = client.get("/api/recipes").json()["items"]
 
     assert entry["kids_favorite"] == 0
 
@@ -71,12 +75,236 @@ async def test_list_entry_of_recipe_with_only_required_fields(client, db_session
     db_session.add(Recipe(nr=1, name="Bread"))
     await db_session.commit()
 
-    [entry] = client.get("/api/recipes").json()
+    [entry] = client.get("/api/recipes").json()["items"]
 
     assert entry["effort"] is None
     assert entry["time_minutes"] is None
     assert entry["kids_favorite"] is None
     assert entry["tags"] == []
+
+
+async def test_total_counts_all_recipes_while_filtering(client, db_session):
+    main = Tag(name="main")
+    db_session.add_all(
+        [
+            Recipe(nr=nr, name=f"R{nr}", tags=[main] if nr < 4 else [])
+            for nr in range(1, 8)
+        ]
+    )
+    await db_session.commit()
+
+    body = client.get("/api/recipes", params={"tags": "main"}).json()
+
+    assert [entry["nr"] for entry in body["items"]] == [1, 2, 3]
+    assert body["total"] == 7
+
+
+async def test_search_ignores_case_for_umlauts(client, db_session):
+    db_session.add_all([Recipe(nr=1, name="K\u00e4sesp\u00e4tzle"), Recipe(nr=2, name="Lentil soup")])
+    await db_session.commit()
+
+    body = client.get("/api/recipes", params={"q": "K\u00c4SE"}).json()
+
+    assert [entry["name"] for entry in body["items"]] == ["K\u00e4sesp\u00e4tzle"]
+
+
+async def test_search_words_match_in_any_order(client, db_session):
+    db_session.add_all(
+        [
+            Recipe(nr=1, name="Linsen Suppe"),
+            Recipe(nr=2, name="Linsensalat"),
+            Recipe(nr=3, name="Tomatensuppe"),
+        ]
+    )
+    await db_session.commit()
+
+    body = client.get("/api/recipes", params={"q": "suppe  linsen"}).json()
+
+    assert [entry["name"] for entry in body["items"]] == ["Linsen Suppe"]
+
+
+async def test_search_decomposed_input_matches(client, db_session):
+    # Stored composed, searched decomposed (macOS input, copy-paste).
+    db_session.add(Recipe(nr=1, name="K\u00e4sesp\u00e4tzle"))
+    await db_session.commit()
+
+    body = client.get("/api/recipes", params={"q": "ka\u0308se"}).json()
+
+    assert [entry["name"] for entry in body["items"]] == ["K\u00e4sesp\u00e4tzle"]
+
+
+async def test_search_wildcards_are_literal(client, db_session):
+    db_session.add_all(
+        [
+            Recipe(nr=1, name="100% rye bread"),
+            Recipe(nr=2, name="Rye bread"),
+            Recipe(nr=3, name="Flat white"),
+        ]
+    )
+    await db_session.commit()
+
+    percent = client.get("/api/recipes", params={"q": "%"}).json()
+    underscore = client.get("/api/recipes", params={"q": "_"}).json()
+
+    assert [entry["name"] for entry in percent["items"]] == ["100% rye bread"]
+    assert underscore["items"] == []
+
+
+async def test_blank_search_does_not_filter(client, db_session):
+    db_session.add_all([Recipe(nr=nr, name=f"R{nr}") for nr in (1, 2, 3)])
+    await db_session.commit()
+
+    body = client.get("/api/recipes", params={"q": "   "}).json()
+
+    assert [entry["nr"] for entry in body["items"]] == [1, 2, 3]
+    assert body["total"] == 3
+
+
+async def test_all_chosen_tags_are_required(client, db_session):
+    main, pasta = Tag(name="main"), Tag(name="pasta")
+    db_session.add_all(
+        [
+            Recipe(nr=1, name="A", tags=[main, pasta]),
+            Recipe(nr=2, name="B", tags=[main]),
+        ]
+    )
+    await db_session.commit()
+
+    body = client.get("/api/recipes", params=[("tags", "main"), ("tags", "pasta")]).json()
+
+    assert [entry["name"] for entry in body["items"]] == ["A"]
+
+
+async def test_tag_filter_ignores_case_and_whitespace(client, db_session):
+    db_session.add(Recipe(nr=1, name="A", tags=[Tag(name="Pasta")]))
+    await db_session.commit()
+
+    body = client.get("/api/recipes", params={"tags": " pasta "}).json()
+
+    assert [entry["name"] for entry in body["items"]] == ["A"]
+
+
+async def test_unknown_tag_matches_no_recipe(client, db_session):
+    db_session.add_all([Recipe(nr=1, name="A"), Recipe(nr=2, name="B")])
+    await db_session.commit()
+
+    body = client.get("/api/recipes", params={"tags": "nothing"}).json()
+
+    assert body["items"] == []
+    assert body["total"] == 2
+
+
+async def test_time_range_filter(client, db_session):
+    db_session.add_all(
+        [
+            Recipe(nr=1, name="A", time_minutes=10),
+            Recipe(nr=2, name="B", time_minutes=30),
+            Recipe(nr=3, name="C", time_minutes=75),
+            Recipe(nr=4, name="D"),
+        ]
+    )
+    await db_session.commit()
+
+    body = client.get("/api/recipes", params={"time": "15-60"}).json()
+
+    assert [entry["name"] for entry in body["items"]] == ["B"]
+
+
+async def test_time_range_with_open_upper_bound(client, db_session):
+    db_session.add_all(
+        [
+            Recipe(nr=1, name="A", time_minutes=60),
+            Recipe(nr=2, name="B", time_minutes=90),
+            Recipe(nr=3, name="C", time_minutes=240),
+        ]
+    )
+    await db_session.commit()
+
+    body = client.get("/api/recipes", params={"time": "90-"}).json()
+
+    assert [entry["name"] for entry in body["items"]] == ["B", "C"]
+
+
+async def test_effort_and_kids_ranges(client, db_session):
+    db_session.add_all(
+        [
+            Recipe(nr=1, name="A", effort=1, kids_favorite=9),
+            Recipe(nr=2, name="B", effort=2, kids_favorite=5),
+            Recipe(nr=3, name="C", effort=3, kids_favorite=8),
+            Recipe(nr=4, name="D", kids_favorite=9),
+        ]
+    )
+    await db_session.commit()
+
+    body = client.get(
+        "/api/recipes", params={"effort": "1-2", "kids": "8-10"}
+    ).json()
+
+    assert [entry["name"] for entry in body["items"]] == ["A"]
+
+
+async def test_without_a_range_empty_values_stay(client, db_session):
+    db_session.add(Recipe(nr=1, name="Plain"))
+    await db_session.commit()
+
+    body = client.get("/api/recipes").json()
+
+    assert [entry["name"] for entry in body["items"]] == ["Plain"]
+
+
+async def test_search_tags_and_ranges_combine(client, db_session):
+    main = Tag(name="main")
+    db_session.add_all(
+        [
+            Recipe(nr=1, name="Pasta bake", tags=[main], time_minutes=45),
+            Recipe(nr=2, name="Pasta salad", tags=[main], time_minutes=90),
+            Recipe(nr=3, name="Soup", tags=[main], time_minutes=30),
+        ]
+    )
+    await db_session.commit()
+
+    body = client.get(
+        "/api/recipes", params={"q": "pasta", "tags": "main", "time": "0-60"}
+    ).json()
+
+    assert [entry["name"] for entry in body["items"]] == ["Pasta bake"]
+
+
+def named_query_params(response) -> list[str]:
+    """The query parameter names a 422 detail lists."""
+    assert response.status_code == 422
+    return [str(error["loc"][-1]) for error in response.json()["detail"]]
+
+
+async def test_reversed_range_is_422_and_names_the_parameter(client):
+    response = client.get("/api/recipes", params={"time": "60-15"})
+
+    assert "time" in named_query_params(response)
+
+
+async def test_bound_outside_the_fields_range_is_422(client):
+    response = client.get("/api/recipes", params={"effort": "0-9"})
+
+    assert "effort" in named_query_params(response)
+
+
+async def test_range_that_is_not_a_number_is_422(client):
+    response = client.get("/api/recipes", params={"kids": "five-10"})
+
+    assert "kids" in named_query_params(response)
+
+
+async def test_lower_bound_above_sqlite_integer_range_is_422(client):
+    # R7: a bound too large for SQLite INTEGER must answer 422, not raise OverflowError.
+    response = client.get("/api/recipes", params={"time": "99999999999999999999-"})
+
+    assert "time" in named_query_params(response)
+
+
+async def test_upper_bound_above_sqlite_integer_range_is_422(client):
+    response = client.get("/api/recipes", params={"time": "0-99999999999999999999"})
+
+    assert "time" in named_query_params(response)
 
 
 async def test_detail_with_all_fields(client, db_session):

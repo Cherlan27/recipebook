@@ -1,0 +1,84 @@
+/* Mockup styles for issue #10 (search and filters). Builds on the #18 tokens in
+   ../issue-18-recipe-styling/mockup.css and the #25 buttons, chips and toasts in
+   ../issue-25-recipe-form/form.css; only new parts are here. */
+
+/* Toolbar: search field and the "Filters" button */
+.toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
+.search { position: relative; flex: 1; min-width: 0; }
+.search svg.lens { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.search input { width: 100%; min-height: 44px; padding: 0 44px 0 40px; border: 1px solid var(--field-border); border-radius: var(--radius-tile); background: var(--surface); font: 400 16px var(--font); color: var(--heading); }
+.search input::placeholder { color: var(--muted); }
+.search input:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: var(--primary); }
+.search .clear { position: absolute; right: 0; top: 0; width: 44px; height: 44px; border: 0; background: transparent; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-tile); }
+.search .clear:hover { color: var(--heading); }
+.filter-btn { flex-shrink: 0; }
+.filter-btn .count { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+
+/* Active filters as removable chips (reuse .chip from #25) */
+.active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+.active-filters .chip { background: var(--surface); }
+.link-btn { min-height: 44px; padding: 0 8px; border: 0; background: transparent; font: 600 14px var(--font); color: var(--primary-hover); cursor: pointer; text-decoration: underline; }
+.result-count { margin: 0 0 12px; font-size: 14px; color: var(--muted-dark); }
+/* U2: loading state – the list stays dimmed while a request is in flight */
+.cards.busy { opacity: 0.5; pointer-events: none; }
+
+/* Filter panel (PrimeVue Drawer): bottom sheet on the phone, right side from 640 px */
+.drawer { position: fixed; z-index: 21; left: 0; right: 0; bottom: 0; max-height: 88vh; display: flex; flex-direction: column; background: var(--surface); border-radius: 16px 16px 0 0; box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.25); }
+.drawer .grip { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 8px auto 0; }
+.drawer header { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--line); }
+.drawer header h2 { font-size: 20px; }
+.drawer .close { width: 44px; height: 44px; border: 0; background: transparent; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-tile); }
+.drawer .body { overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 20px; }
+.drawer footer { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 12px 20px; border-top: 1px solid var(--line); }
+
+.filter-group { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.filter-group .group-label { font-size: 15px; font-weight: 600; color: var(--heading); }
+.filter-group .sub-label { margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--muted-dark); }
+.filter-group .segments.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.filter-group .hint { font-size: 13px; color: var(--muted); margin: -4px 0 0; }
+.filter-group .suggestions { position: static; margin-top: 4px; box-shadow: none; }
+.options { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt { min-height: 44px; padding: 0 14px; border: 1px solid var(--field-border); border-radius: 999px; background: var(--surface); font: 600 15px var(--font); color: var(--text); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.opt:hover { border-color: var(--primary); }
+.opt[aria-pressed="true"], .opt[aria-checked="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.opt .uses { font-weight: 400; font-size: 13px; opacity: 0.8; }
+/* U3: the count on a selected chip is pure white for AA contrast */
+.opt[aria-pressed="true"] .uses, .opt[aria-checked="true"] .uses { opacity: 1; }
+
+/* Annotation bars (not app UI), as in #18 states.html */
+.state-note { max-width: 1120px; margin: 0 auto; padding: 24px 16px 8px; font: 700 13px var(--font); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted-dark); }
+.state-frame { border-top: 2px dashed var(--primary-border); }
+.message { padding: 0 0 40px; }
+.message .box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 32px 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.message h2 { font-size: 20px; }
+.message p { margin: 0; font-size: 15px; color: var(--muted-dark); }
+.message .btn { margin-top: 12px; }
+
+@media (min-width: 640px) {
+  .drawer { left: auto; top: 0; width: 400px; max-height: none; border-radius: 0; box-shadow: -12px 0 40px rgba(15, 23, 42, 0.2); }
+  .drawer .grip { display: none; }
+  .drawer .body { flex: 1; }
+}
+
+@media (min-width: 1024px) {
+  .toolbar { max-width: 720px; }
+}
+.drawer .note { margin: 0; font-size: 13px; color: var(--muted); }
+
+/* Range sliders (PrimeVue Slider with range and step): two thumbs on one
+   track; the filled part between them is the range that stays in the list.
+   The mockup stacks two native range inputs; only their thumbs take input. */
+.slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.slider-value { font-size: 15px; font-weight: 700; color: var(--primary-hover); }
+.dual { position: relative; height: 44px; margin: 0 2px; }
+.dual::before { content: ""; position: absolute; left: 14px; right: 14px; top: 19px; height: 6px; border-radius: 3px;
+  background: linear-gradient(to right, var(--line) 0 var(--lo), var(--primary) var(--lo) var(--hi), var(--line) var(--hi) 100%); }
+.dual .range { position: absolute; inset: 0; width: 100%; height: 44px; margin: 0; -webkit-appearance: none; appearance: none; background: transparent; pointer-events: none; }
+.dual .range::-webkit-slider-runnable-track { height: 6px; background: transparent; }
+.dual .range::-moz-range-track { height: 6px; background: transparent; }
+.dual .range::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; cursor: pointer; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; background: var(--surface); border: 3px solid var(--primary); box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25); }
+.dual .range::-moz-range-thumb { pointer-events: auto; cursor: pointer; width: 22px; height: 22px; border-radius: 50%; background: var(--surface); border: 3px solid var(--primary); }
+.dual .range:focus-visible { outline: none; }
+.dual .range:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ticks { display: flex; justify-content: space-between; margin-top: -6px; padding: 0 16px; font-size: 13px; color: var(--muted); }
+.ticks span { width: 0; display: flex; justify-content: center; white-space: nowrap; }

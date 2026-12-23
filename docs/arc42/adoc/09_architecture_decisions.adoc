@@ -137,3 +137,13 @@ endif::arc42help[]
 *Rationale*: Styled mode gives forms, tabs and dialogs for #9/#10 without rebuilding them; unstyled mode with own CSS was rejected as rebuilding what Aura gives, and Tailwind was rejected because it offers no components. Self-hosted Inter keeps the Pi deploy offline-capable.
 
 *Consequence*: The Docker image and the Pi deploy grow by the new packages. A later dark mode would revisit the preset and tokens. When 4.x is no longer maintained, the exit path is own components or another MIT-licensed library. Full decision record at `docs/adr/0011-primevue-ui-library.md`.
+
+=== ADR-12: Filtered recipe list with query parameters and an `{items, total}` envelope
+
+*Context*: Issue #10 adds search and filters to the overview. `GET /api/recipes` answered a bare array of all recipes, and the interface must say "3 of 7 recipes" — how many match and how many exist. The overview lives behind hash routes (ADR-9) and keeps its state in the view (ADR-3); the database is SQLite on a Raspberry Pi.
+
+*Decision*: Filtering runs in the backend. `GET /api/recipes` takes optional query parameters — `q` (name search), repeated `tags` (a recipe must carry all), and `time`/`effort`/`kids` as `lower-upper` ranges with an optional empty upper bound — and answers the envelope `{"items": [...], "total": n}`, where `total` counts all recipes regardless of filters. One dependency parses the ranges, so an invalid one raises `RequestValidationError` and answers `422` with FastAPI's detail shape. Name search matches a stored `recipes.name_key` (NFC, trimmed, casefolded, set by a `@validates("name")` hook with the helper shared with `tags.name_key`), splitting `q` at whitespace and adding one escaped `LIKE` per word joined with AND. `GET /api/tags` answers every tag with its use count. Paging (`limit`/`offset`) is left for later; the envelope allows it without a break.
+
+*Rationale*: An `X-Total-Count` header was rejected (hidden, needs CORS exposure) and so was a second count request. `lower-upper` ranges keep one format for API and address. Repeated `tags` avoid a comma list because tag names may contain commas. Matching `q` as one connected text was rejected because word order would matter; Python-side filtering was rejected because it loads every row; FTS5 is left for later.
+
+*Consequence*: BREAKING (API): the list answer changes shape, and the overview and the #25 form move to `{items, total}` in the same change. The frontend keeps search and filters in the address as the source of truth; only the answer to the latest request updates the list (abort plus sequence guard). No new database index: below about 10,000 recipes a table scan wins. Full decision record at `docs/adr/0012-filtered-recipe-list-envelope.md`.

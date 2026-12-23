@@ -22,6 +22,15 @@ class RecipeListItem(BaseModel):
         return sorted(tag.name for tag in tags)
 
 
+class RecipeList(BaseModel):
+    """Envelope of the list answer: the matching recipes and the count of all recipes (ADR-12)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    items: list[RecipeListItem]
+    total: int
+
+
 class RecipeWrite(BaseModel):
     nr: int = Field(ge=1)
     name: str

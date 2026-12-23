@@ -911,3 +911,345 @@ h2 {
     min-width: 140px;
   }
 }
+/* ------------------------------------------------------------------ */
+/* Issue #10: search, active filters and the filter panel (mockups    */
+/* docs/design/issue-10-recipe-filter/filter.css, design D6-D9).      */
+/* ------------------------------------------------------------------ */
+
+/* Toolbar: search field and the "Filters" button */
+.toolbar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.search svg.lens {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted-on-ground);
+  pointer-events: none;
+}
+.search input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 44px 0 40px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-tile);
+  background: var(--surface);
+  font: 400 16px var(--font);
+  color: var(--heading);
+}
+.search input::placeholder {
+  color: var(--muted-on-ground);
+}
+.search input:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+  border-color: var(--primary);
+}
+.search .clear {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--muted-on-ground);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-tile);
+}
+.search .clear:hover {
+  color: var(--heading);
+}
+.filter-btn {
+  flex-shrink: 0;
+}
+.filter-btn .count {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff; /* 5.2:1 on --primary */
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Active filters as removable chips */
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.active-filters .chip {
+  background: var(--surface);
+}
+.link-btn {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  font: 600 14px var(--font);
+  color: var(--primary-hover); /* 8.3:1 on --ground */
+  cursor: pointer;
+  text-decoration: underline;
+}
+.result-count {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--muted-on-ground); /* 7.1:1 on --ground */
+}
+/* Loading state: the list stays dimmed while a request is in flight (U2). */
+.cards.busy {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Filter panel: bottom sheet on the phone, right side from 640 px (D9) */
+.filter-drawer.p-drawer {
+  background: var(--surface);
+  border: 0;
+  color: var(--text);
+  font-family: var(--font);
+}
+.p-drawer-mask.p-drawer-bottom .filter-drawer.p-drawer {
+  border-radius: 16px 16px 0 0;
+  /* PrimeVue gives a bottom drawer a fixed height of 10rem; the sheet takes
+     the content's height up to 88vh, the content scrolls (R10). */
+  height: auto;
+  max-height: 88vh;
+  box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.25);
+}
+.p-drawer-mask.p-drawer-bottom .filter-drawer .p-drawer-content {
+  height: auto;
+}
+/* The grip of the bottom sheet (mockup .grip). */
+.p-drawer-mask.p-drawer-bottom .filter-drawer .p-drawer-header {
+  position: relative;
+  padding-top: 16px;
+}
+.p-drawer-mask.p-drawer-bottom .filter-drawer .p-drawer-header::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  transform: translateX(-50%);
+}
+.p-drawer-mask.p-drawer-right .filter-drawer.p-drawer {
+  width: 400px;
+  max-width: 100vw;
+  box-shadow: -12px 0 40px rgba(15, 23, 42, 0.2);
+}
+.filter-drawer .p-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 8px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.filter-drawer .p-drawer-header h2 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--heading);
+}
+.filter-drawer .close {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-tile);
+}
+.filter-drawer .p-drawer-content {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+}
+.filter-drawer .p-drawer-footer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  flex-shrink: 0; /* the footer stays put while the content scrolls (R10) */
+}
+.filter-drawer .note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-on-ground);
+}
+
+/* Suggestions push the content down instead of floating (README, tags). */
+.filter-drawer .p-autocomplete-overlay {
+  position: static;
+  box-shadow: none;
+  margin-top: 4px;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.filter-group .group-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--heading);
+}
+.filter-group .sub-label {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted-on-ground);
+}
+.filter-group .hint {
+  font-size: 13px;
+  color: var(--muted-on-ground);
+  margin: -4px 0 0;
+}
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.opt {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--field-border);
+  border-radius: 999px;
+  background: var(--surface);
+  font: 600 15px var(--font);
+  color: var(--text);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.opt:hover {
+  border-color: var(--primary);
+}
+.opt[aria-pressed='true'] {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff; /* 5.2:1 on --primary */
+}
+.opt .uses {
+  font-weight: 400;
+  font-size: 13px;
+}
+/* U3: the count on a selected chip is pure white for AA contrast. */
+.opt[aria-pressed='true'] .uses {
+  opacity: 1;
+  color: #fff;
+}
+
+/* Range sliders (design D8): two thumbs on one track */
+.slider-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.slider-value {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--primary-hover); /* 8.3:1 on --surface */
+}
+/* The wrap gives the 28 px thumbs their 44 px hit area, as in the mockup
+   (.dual), so the thumb never touches the tick labels (R12). Grid keeps the
+   track at the full width: its thumbs are out of flow, so a row flex would
+   shrink the track to nothing. */
+.slider-wrap {
+  display: grid;
+  align-items: center;
+  height: 44px;
+}
+/* The extra class beats the theme's `.p-slider-horizontal` rule of the same
+   specificity, which the theme injects after this file. */
+.filter-drawer .p-slider.p-component {
+  margin: 0 14px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.filter-drawer .p-slider-range {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--primary);
+}
+/* Thumb: 28 px visible with a 44 px hit area (U7, WCAG 2.5.5). */
+.filter-drawer .p-slider-handle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 3px solid var(--primary);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+}
+/* The margins centre the thumb on the track: PrimeVue's own margins are half
+   of its 20 px handle (from a rule of the same specificity that the theme
+   injects later), ours are half of 28 px (R12). */
+.filter-drawer .p-slider .p-slider-handle {
+  margin-block-start: -14px;
+  margin-inline-start: -14px;
+}
+.filter-drawer .p-slider-handle::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+.filter-drawer .p-slider-handle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -6px;
+  padding: 0 16px;
+  font-size: 13px;
+  color: var(--muted-on-ground);
+}
+.ticks span {
+  width: 0;
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+@media (min-width: 1024px) {
+  .toolbar {
+    max-width: 720px;
+  }
+}

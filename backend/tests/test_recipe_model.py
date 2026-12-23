@@ -117,7 +117,7 @@ async def test_duplicate_recipe_number_is_rejected(db_session):
     await db_session.commit()
 
     with pytest.raises(IntegrityError):
-        await db_session.execute(text("INSERT INTO recipes (nr, name) VALUES (12, 'Copy')"))
+        await db_session.execute(text("INSERT INTO recipes (nr, name, name_key) VALUES (12, 'Copy', 'copy')"))
     await db_session.rollback()
 
     recipes = (await db_session.scalars(select(Recipe))).all()
@@ -136,7 +136,7 @@ async def test_effort_within_range_is_accepted(db_session):
 async def test_effort_out_of_range_is_rejected(db_session, effort):
     with pytest.raises(IntegrityError):
         await db_session.execute(
-            text("INSERT INTO recipes (nr, name, effort) VALUES (1, 'Bad', :effort)"),
+            text("INSERT INTO recipes (nr, name, name_key, effort) VALUES (1, 'Bad', 'bad', :effort)"),
             {"effort": effort},
         )
 
@@ -154,7 +154,7 @@ async def test_kids_favorite_at_the_bounds_is_accepted(db_session):
 async def test_kids_favorite_out_of_range_is_rejected(db_session, rating):
     with pytest.raises(IntegrityError):
         await db_session.execute(
-            text("INSERT INTO recipes (nr, name, kids_favorite) VALUES (1, 'Bad', :rating)"),
+            text("INSERT INTO recipes (nr, name, name_key, kids_favorite) VALUES (1, 'Bad', 'bad', :rating)"),
             {"rating": rating},
         )
 
@@ -309,6 +309,37 @@ async def test_deleting_tag_removes_it_from_recipes(db_session):
 
     recipe = await db_session.scalar(select(Recipe))
     assert [t.name for t in recipe.tags] == ["Soup"]
+
+async def test_search_key_follows_the_name(db_session):
+    recipe = Recipe(nr=1, name=" Käsespätzle ")
+    db_session.add(recipe)
+    await db_session.commit()
+
+    assert recipe.name_key == "käsespätzle"
+
+    recipe.name = "Maße Brot"
+    await db_session.commit()
+
+    assert recipe.name_key == "masse brot"
+
+
+@pytest.mark.parametrize(
+    ("name", "expected_key"),
+    [
+        # Decomposed input (macOS, copy-paste) folds to the composed key.
+        (unicodedata.normalize("NFD", " KÄSE "), "käse"),
+        # casefold() deliberately maps "sharp s" to "ss".
+        ("Masse Brot", "masse brot"),
+        ("Straße Brot", "strasse brot"),
+    ],
+)
+async def test_search_key_is_nfc_trimmed_and_case_folded(db_session, name, expected_key):
+    recipe = Recipe(nr=1, name=name)
+    db_session.add(recipe)
+    await db_session.commit()
+
+    assert recipe.name_key == expected_key
+
 
 def test_normalize_tag_name_folds_and_trims():
     decomposed = unicodedata.normalize("NFD", " Österreichisch ")
