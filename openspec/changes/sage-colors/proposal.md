@@ -10,7 +10,8 @@ The app is orange (`#c2410c`, #18). The product owner wants a calmer sage green 
 - Field borders get darker: 3.6:1 on white instead of 2.6:1.
 - From the UX review: a visible highlight for the tag suggestion chosen with the arrow keys, a visible hover on secondary and text buttons, a disabled stepper button that looks inactive.
 - The browser tab icon becomes a white book on sage instead of the purple Vite icon.
-- No change to layout, font, sizes or texts. No dark mode.
+- From the review: field errors show the icon of the mockup, and toasts take the dark colors of the mockup (the success toast had 3.15:1).
+- No other change to layout, font, sizes or texts. No dark mode.
 
 ## Capabilities
 
