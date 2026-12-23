@@ -71,3 +71,31 @@ cheap now. A12 (the coordinator checks itself, removal rejected) paid off again:
 
 For the plugin repo: C1 as an optional contract key for a UI check that runs before the
 review, and C2 as profile guidance.
+
+## 2026-12-23 · Issue #33 · week-calendar
+
+Profile mixed · code map trail · 80 min (apply start to PR) · 3 workers · 2 review rounds (the second by the coordinator) · Gate 2 held ·
+findings C/M/m 0/9/9 · findings judged wrong 0 · escaped defects 0 (on the day of the merge) ·
+recommendations accepted unchanged yes
+
+Apply by qwen4 took 37 min, the review by claude/opus 5 min, the fixes by qwen4 15, 8 and 2 min
+(from commit times and terminal times, approximate). Round 1 found 7 MAJOR and 7 MINOR while `make check`
+and `make check-ui` were green. After the fixes the coordinator found 2 MAJOR and 2 MINOR more
+(R15 to R18), by reading the diff, short browser probes and screenshots; R15 and R16 were new
+bugs made by the fixes. The context of qwen4 (262k tokens) overflowed twice.
+
+| # | Change | Expected effect | File | Scope | Status |
+|---|---|---|---|---|---|
+| D1 | After the fix of a CRITICAL or MAJOR finding a fresh reviewer checks the fix commits (brings back round 2, dropped in 0.5.0, but scoped and conditional) | New bugs from fixes are found before the PR; about 5 min more | `CONTRIBUTING.md`, `CLAUDE.md`; plugin `orchestrate-issue`, `review-change` | generic | applied |
+| D2 | Large changes on a local model run in parts with a fresh worker and a checked notes file; a fresh worker per fix round. Rejected: compacting earlier, because pi checks its limit only when a run ends, and its own summary was wrong both times | No context overflow; wrong assumptions are seen between parts | `openspec/config.yaml`, `CONTRIBUTING.md`, `CLAUDE.md`; plugin | generic | applied |
+| D3 | Only a marker line ends a phase; the pi extension no longer reports `done` before a retry or a compaction | No false "finished" | `CONTRIBUTING.md`; plugin `orchestrate-issue`, `pi-hc-status.ts` | generic | applied |
+| D4 | A task compares every open dialog and state with its mockup | No layout finding such as R6 and R18 in the review | `openspec/config.yaml` | project | applied |
+| D5 | Review check: what outlives a view (requests, timers, toast actions, module variables) | Defects such as R8, R15 and R16 are found in round 1 | `.claude/workflow.yaml` | project | applied |
+| D6 | The deploy command keeps the running image for a rollback; the coordinator forgot it for this deploy | A rollback needs no build | `.claude/workflow.yaml`, `CONTRIBUTING.md` | project | applied; first used at the next deploy |
+| D7 | PowerShell steps to try a branch, in the order that worked; the coordinator had given Git Bash commands in the wrong order | The product owner can start at the first try | `CONTRIBUTING.md` | project | applied |
+
+Previous changes: C1 (`make check-ui`) had its expected effect, no CRITICAL defect reached the
+acceptance, but it checks only what it is told to (D4). C2 (`mixed` for UI) clearly paid off. C3 and
+C5 worked. C4: one run takes about 20 seconds now, not 9. C6 worked, except for the rollback
+image (D6). Code map: `trail status` estimates about 10 tokens saved this week, and
+`trail check` gave one false conflict and no true one; compare with a run on `none` before the next decision.

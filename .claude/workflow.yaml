@@ -43,7 +43,8 @@ limits:
 deploy:
   approval_required: true
   # `pi` is an SSH host in the user's ~/.ssh/config. The image build takes about 3 minutes.
-  command: "ssh pi 'cd ~/recipebook && git pull --ff-only && docker compose up -d --build'"
+  # The image that runs is kept as `before-<new commit>` for a rollback.
+  command: "ssh pi 'cd ~/recipebook && git pull --ff-only && T=recipebook-recipebook:before-$(git rev-parse --short HEAD) && { docker image inspect $T >/dev/null 2>&1 || docker tag recipebook-recipebook:latest $T; } && docker compose up -d --build'"
   health_check: "ssh pi 'for i in $(seq 30); do curl -sf http://localhost:8090/health && exit 0; sleep 2; done; exit 1'"
   needs_docker_locally: false    # local dev/tests use uv + npm; Docker runs on the Pi
 
@@ -63,3 +64,4 @@ review:
     - "Route modules hold endpoints only: query parsing, filters and their dataclasses live in their own module in app/api/, e.g. recipe_filters.py."
     - "UI changes: run `make check-ui`; it must pass, and the change adds checks for its own scenarios in frontend/ui-checks/. Look at the screenshots in frontend/.ux-review/ui-checks/ if you can read images."
     - "PrimeVue: for every newly used or restyled component, compare its source in frontend/node_modules/primevue/ and its default styles in frontend/node_modules/@primeuix/styles/ with what the code assumes (sizes, inner elements, events, aria attributes)."
+    - "What outlives a view: `App.vue` re-creates a view when the path changes. Follow every request, timer, toast action and module variable after the user leaves the page and comes back: does the open page show the result, and does the old one do nothing more?"

@@ -52,12 +52,12 @@ reviewer is a fresh session, never the one that wrote the code.
 |---|---|---|---|
 | 1 | **Propose** | Proposal (`Closes #<issue>`), delta specs, tasks; `design.md` only for real decisions. If the change involves an architecture decision, the ADR in `docs/adr/` and the `docs/arc42/adoc/` updates are written here, *before* implementation. | coordinator, with you |
 | | ⏸ **Gate 1** | You approve the proposal. | human |
-| 2 | **Apply** | Task by task, red → green → refactor, until `make check` passes twice in a row. | worker |
+| 2 | **Apply** | Task by task, red → green → refactor, until `make check` passes twice in a row. A large change on a local model runs in parts, see below. | worker |
 | 3 | **Review** | `review-change`: checks the branch against `main` for spec conformance, test evidence, project rules, correctness, security, and deployment impact. Writes numbered findings to `openspec/changes/<change>/review.md`, changes no code. | worker (fresh) |
 | | ⏸ **Gate 2** | Only for a CRITICAL or MAJOR finding or a `Recommendation: decide` (no default). Otherwise the recommendations are applied and shown in one line. | human |
-| 4 | **Fixes** | Only if a finding has `Decision: fix`. Implements it (TDD where behavior changes), marks it `Status: fixed`, runs `make check` twice. | worker |
+| 4 | **Fixes** | Only if a finding has `Decision: fix`. Implements it (TDD where behavior changes), marks it `Status: fixed`, runs `make check` twice. After the fix of a CRITICAL or MAJOR finding, a fresh reviewer checks the fix commits. | worker |
 | 5 | **Archive & PR** | `openspec archive` on the branch, PR against `main` with `Closes #<issue>`. | coordinator |
-| | ⏸ **Gate 3** | You approve the merge (merge commit) and, separately, the deployment to the Pi. You may ask for one review round on the fix commits first. | human |
+| | ⏸ **Gate 3** | You approve the merge (merge commit) and, separately, the deployment to the Pi. If only MINOR findings were fixed, you may ask for a review of the fix commits first. | human |
 
 **Profiles** (`profiles` in `.claude/workflow.yaml`):
 
@@ -66,6 +66,14 @@ reviewer is a fresh session, never the one that wrote the code.
 | `cloud` (default) | `claude` · `sonnet` | `claude` · `opus` | `claude` · `sonnet` | normal case |
 | `local` | `pi` · `qwen4` | `pi` · `qwen4` | `pi` · `qwen4` | backend-only issues, or cloud tokens at their limit; llama.cpp must serve `qwen4` on port 8080 |
 | `mixed` | `pi` · `qwen4` | `claude` · `opus` | `pi` · `qwen4` | issues with UI; save cloud tokens, keep an independent review |
+
+**Parts** – a local model loses facts when its context is full. If it applies a change with
+more than about 25 tasks, `tasks.md` cuts the groups into parts of at most 15 tasks. Each
+part gets a fresh worker. At the end of a part the worker commits and writes at most 40
+lines to `../recipebook-worktrees/.aw/issue-<n>-notes.md`: done, decisions and functions the
+next part needs, traps, next step. The coordinator checks the notes and the diff before
+the next part starts. Every fix round gets a fresh worker too. Only a `DONE:`, `BLOCKED:`
+or `QUESTION:` line ends a phase, not the terminal status.
 
 **Verification** – `make check` runs the backend tests, the frontend tests,
 the type-checked frontend build, and `openspec validate --all --strict`. It
@@ -116,6 +124,8 @@ branch, so `main` never holds a finished-but-unarchived change. The archived
 change keeps `review.md` as the record of the review.
 
 **After the merge** – deploy on the Pi with `git pull && docker compose up -d --build`.
+The deploy command first keeps the image that runs as
+`recipebook-recipebook:before-<new commit>`, for a rollback.
 With an SSH host `pi` in `~/.ssh/config`, the coordinator runs `deploy.command` and
 `deploy.health_check` from `.claude/workflow.yaml` after your approval.
 The coordinator deletes the worktree and the branch (locally and on GitHub).
@@ -126,6 +136,29 @@ the PR and the herdr terminals, proposes small fixes to the workflow files, and
 records the approved ones in [`docs/workflow-retros.md`](docs/workflow-retros.md),
 each marked *generic* or *project-specific*. Workflow changes go through a PR
 like any other change.
+
+## Trying a branch before the merge
+
+In PowerShell, with no other dev server on the ports 8000 and 5173. Window 1, the backend
+(its first start creates the database, so start it before you add an account):
+
+```powershell
+cd D:\Projects\Recipiebook\recipebook-worktrees\<worktree>\backend
+uv run uvicorn app.main:app --reload
+```
+
+Window 2, after `Application startup complete`. The password needs at least 12 characters:
+
+```powershell
+cd D:\Projects\Recipiebook\recipebook-worktrees\<worktree>\backend
+uv run python -m app.cli add-user <name>
+cd ..\frontend
+npm run dev
+```
+
+Open http://localhost:5173. A new worktree has an empty database: create two or three
+recipes first. Afterwards stop both with `Ctrl+C` and leave the folder in both windows;
+Windows does not delete a folder in use.
 
 ## Running the coordinator
 
