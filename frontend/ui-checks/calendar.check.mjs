@@ -64,6 +64,19 @@ async function openCalendar(page, query = '') {
   await page.waitForFunction(() => [...document.querySelectorAll('.add')].length > 0 && [...document.querySelectorAll('.add')].every((button) => !button.disabled))
 }
 
+/** The recipe page of `id`, with its plan row loaded. */
+async function openRecipe(page, id) {
+  await page.goto(`/#/recipes/${id}`)
+  await page.locator('.plan-row button').waitFor()
+}
+
+/** Opens the date dialog of the recipe and waits for the month view. */
+async function openPlanDialog(page) {
+  await page.locator('.plan-row button').click()
+  await page.locator('.plan-dialog .p-datepicker').waitFor()
+  await page.waitForTimeout(400) // the dialog's animation settles
+}
+
 const heading = (page) => page.locator('.week-bar h2').innerText()
 
 export default function register(check, { shots }) {
@@ -321,6 +334,123 @@ export default function register(check, { shots }) {
         today: await contrast(page.locator('.today-mark').first()),
       }
       return Object.entries(ratios).map(([name, ratio]) => `${name}:${ratio >= 4.5}`)
+    },
+    { width: 390, touch: true },
+  )
+
+  // The date dialog at each width (task 10.1): nothing scrolls sideways and
+  // the days are at least 44 px high.
+  check(
+    'Date dialog layout',
+    ['320:noscroll:44+', '390:noscroll:44+', '1280:noscroll:44+'],
+    async (page, context) => {
+      await pinClock(page)
+      await seedPlan(context, [['2026-12-23', 4], ['2026-12-29', 4]])
+      await openRecipe(page, 4)
+
+      const results = []
+      for (const width of [320, 390, 1280]) {
+        await page.setViewportSize({ width, height: 850 })
+        await page.waitForTimeout(150)
+        await openPlanDialog(page)
+        const sideways = await sidewaysScroll(page)
+        const smallDays = await page.$$eval('.plan-dialog .p-datepicker-day', (days) =>
+          days.filter((day) => day.getBoundingClientRect().height < 44).length,
+        )
+        results.push(`${width}:${sideways === 0 ? 'noscroll' : 'SCROLL'}:${smallDays === 0 ? '44+' : 'SMALL'}`)
+        await page.screenshot({ path: `${shots}/plan-dialog-${width}.png` })
+        await page.keyboard.press('Escape')
+        await page.locator('.plan-dialog').waitFor({ state: 'detached' })
+      }
+      return results
+    },
+    { width: 390, touch: true },
+  )
+
+  // The date dialog keeps the keyboard: the focus starts on the chosen day and
+  // returns to "Plan" after Escape (README "Keyboard", task 10.1).
+  check(
+    'Date dialog keyboard',
+    { startsOnChosen: true, backOnPlan: true },
+    async (page, context) => {
+      await pinClock(page)
+      await seedPlan(context, [['2026-12-23', 4]])
+      await openRecipe(page, 4)
+      await openPlanDialog(page)
+
+      const startsOnChosen = await page.evaluate(() => {
+        const active = document.activeElement
+        return active?.classList.contains('p-datepicker-day-selected') === true
+      })
+      await page.keyboard.press('Escape')
+      await page.locator('.plan-dialog').waitFor({ state: 'detached' })
+      const backOnPlan = await page.evaluate(() => document.activeElement?.classList.contains('plan-btn') === true)
+      return { startsOnChosen, backOnPlan }
+    },
+    { width: 390, touch: true },
+  )
+
+  // The planned days carry a dot and the words "already planned" (task 10.1).
+  // Recipe 3 carries the new entry only here; the other checks never plan it
+  // for the 26th, so that day stays unmarked no matter which checks ran before.
+  check(
+    'Date dialog marks the planned days',
+    { marked: true, unmarked: true, today: true },
+    async (page, context) => {
+      await pinClock(page)
+      await seedPlan(context, [['2026-12-29', 3]])
+      await openRecipe(page, 3)
+      await openPlanDialog(page)
+
+      const marks = await page.evaluate(() => {
+        const dayOf = (day) =>
+          [...document.querySelectorAll('.plan-dialog .p-datepicker-day')].find(
+            (el) =>
+              el.closest('td')?.getAttribute('aria-label') === String(day) &&
+              !el.closest('td')?.classList.contains('p-datepicker-other-month'),
+          )
+        const marked = (el) =>
+          el?.querySelector('.dot') !== null && el?.textContent?.includes(', already planned')
+        return {
+          marked: marked(dayOf(29)) === true,
+          unmarked: marked(dayOf(26)) === false,
+          today: [...document.querySelectorAll('.plan-dialog .p-datepicker-day')].some(
+            (el) => el.closest('td')?.classList.contains('p-datepicker-today') === true,
+          ),
+        }
+      })
+      return marks
+    },
+    { width: 390, touch: true },
+  )
+
+  // The delete dialog names the planned days of today and later (task 10.1).
+  check(
+    'Delete dialog names the planned days',
+    { names: true, keepsName: true, focusOnKeep: true },
+    async (page, context) => {
+      await pinClock(page)
+      await seedPlan(context, [
+        ['2026-12-23', 4],
+        ['2026-12-29', 4],
+        ['2026-12-30', 4],
+        ['2026-12-31', 4],
+        ['2027-01-02', 4],
+      ])
+      await openRecipe(page, 4)
+      await page.locator('.detail-actions button').click()
+      await page.locator('.p-dialog').waitFor()
+
+      const result = await page.evaluate(() => {
+        const dialog = document.querySelector('.p-dialog')
+        return {
+          names: dialog?.textContent?.includes('It is still planned for today, Tue 29 Dec and 3 more days.') === true,
+          keepsName: dialog?.textContent?.includes('The calendar keeps its name') === true,
+          focusOnKeep: document.activeElement?.textContent?.includes('Keep recipe') === true,
+        }
+      })
+      await page.screenshot({ path: `${shots}/delete-dialog.png` })
+      return result
     },
     { width: 390, touch: true },
   )

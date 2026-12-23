@@ -56,7 +56,7 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 10. Browser checks of the recipe page
 
-- [ ] 10.1 Extend `calendar.check.mjs`: date dialog at 320, 390 and 1280 px (nothing scrolls sideways, days at least 44 px high), focus on the chosen day at the start and back on "Plan" after Escape, marked days, delete dialog with planned days.
+- [x] 10.1 Extend `calendar.check.mjs`: date dialog at 320, 390 and 1280 px (nothing scrolls sideways, days at least 44 px high), focus on the chosen day at the start and back on "Plan" after Escape, marked days, delete dialog with planned days.
 
 ## 11. Documentation
 

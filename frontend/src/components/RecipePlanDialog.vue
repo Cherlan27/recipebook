@@ -74,8 +74,10 @@ watch(calendarWrap, (element) => {
     const selected = document.querySelector<HTMLElement>('.plan-dialog .p-datepicker-day-selected')
     if (selected === null) return
     // The day cells of the inline DatePicker are not focusable, so the chosen
-    // day becomes the starting point of the keyboard (README "Keyboard").
+    // day becomes the starting point of the keyboard (README "Keyboard"). The
+    // dialog's focus trap prefers [autofocus] elements, so it keeps the day.
     selected.setAttribute('tabindex', '0')
+    selected.setAttribute('autofocus', '')
     selected.focus()
   })
 })
