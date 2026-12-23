@@ -20,35 +20,35 @@ The 300 ms search timer is never cleared on unmount. Type "sou" and click a card
 
 - Recommendation: fix
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R2 · MINOR · `frontend/src/views/RecipeListView.vue:145`
 A pending search is lost when another filter change lands inside its 300 ms window. Type "sou", then remove a chip: the watch resets `searchText` to the address `q` (line 145), and the stale timer then commits the clobbered value, so the typed text silently disappears from the field. Proof: order of events read from `onSearchInput`/watch; no test covers the interleaving. Fix: keep the pending text, e.g. clear the timer in `replaceFilters`-triggered paths or merge `searchText` into the emitted query.
 
 - Recommendation: defer — narrow window, no wrong data, only lost keystrokes
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R3 · MINOR · `frontend/src/components/FilterPanel.vue:235`
 `close()` (the "Show N recipes" button) clears the pending keyboard-commit timer, so a slider change made less than 300 ms before closing is silently dropped, while "×", Escape and the backdrop leave the timer running and apply it after close. The two close paths disagree. Proof: `close()` at line 235 vs the `#closebutton` template calling `closeCallback()` directly. Fix: commit instead of clearing in `close()`, or clear on every close path.
 
 - Recommendation: skip — needs a sub-300 ms click after the last arrow key
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R4 · MINOR · `frontend/src/recipeFilter.ts:151`
 Hand-crafted address values with an open upper bound break the texts and the full-range rule. Probe (`esbuild` + `node` on the module): `parseQuery({effort:'1-'})` → text "Easy – undefined"; `kids:'5-'` → chip "Kids 5–null"; `time:'0-'` → chip "Any time" and count 1, yet `toApiParams` sends `time=0-`, which excludes recipes without a time, against "The full range SHALL send no range parameter". The UI never produces these; only a typed address does. Fix: treat `hi: null` as the top stop in `effortText`/`kidsText`/`chipLabel`, and map a full `time` range to `null` in `parseQuery`.
 
 - Recommendation: fix — cheap, and the address is user-editable
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R5 · MINOR · `frontend/src/components/FilterPanel.vue:150`
 `onStopsInput` schedules a 300 ms commit on every slider event, including pointer drags, so holding a thumb still for more than 300 ms mid-drag fires a request before release; the spec says a pointer drag requests when the thumb is released. The value committed is the current thumb position, so the end state is correct and abort keeps churn bounded.
 
 - Recommendation: skip — cosmetic extra request only
 - Decision: fix
-- Status: open
+- Status: fixed
 
 ### Nits
 - N1 · `backend/app/api/routes/recipes.py:82` — `(parsed := parse_range(param, raw)) is not None` is dead: `parse_range` returns or raises.
@@ -64,18 +64,18 @@ Thumbs do not stay apart as the spec requires. `normalizeRange` sorts the pair, 
 
 - Recommendation: fix
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R7 · MINOR · `backend/app/api/routes/recipes.py:59`
 `GET /api/recipes?time=99999999999999999999-` raises `OverflowError: Python int too large to convert to SQLite INTEGER` (`500`) instead of `422`. Proof: request through the test client. Fix: reject bounds above SQLite's integer range with `422`.
 
 - Recommendation: fix
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R8 · MINOR · `frontend/src/components/FilterPanel.vue:112`
 A valid address range between the stops (`time=20-50`) sets the time slider to `[0,0]` (probe), and `commit()` writes all three ranges, so moving the effort slider changes the time filter to `0-0`. Fix: show the nearest stops and commit only the range that was changed.
 
 - Recommendation: fix
 - Decision: fix
-- Status: open
+- Status: fixed

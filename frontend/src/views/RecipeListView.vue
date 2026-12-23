@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
@@ -52,7 +52,7 @@ const chips = computed<Chip[]>(() => {
     list.push({
       key: `tag:${tag}`,
       label: tag,
-      clear: () => replaceFilters({ ...current, tags: current.tags.filter((t) => t !== tag) }),
+      clear: () => applyFilters({ ...current, tags: current.tags.filter((t) => t !== tag) }),
     })
   }
   for (const field of ['time', 'effort', 'kids'] as const) {
@@ -61,7 +61,7 @@ const chips = computed<Chip[]>(() => {
     list.push({
       key: field,
       label: chipLabel(field, range),
-      clear: () => replaceFilters({ ...current, [field]: null }),
+      clear: () => applyFilters({ ...current, [field]: null }),
     })
   }
   return list
@@ -71,33 +71,66 @@ function replaceFilters(next: Filters) {
   return router.replace({ query: toQuery(next) })
 }
 
+// A filter change that lands while a search is pending keeps the typed text
+// and applies both (R2); the pending search is then applied, so the timer is cancelled.
+function applyFilters(next: Filters) {
+  if (pendingSearch !== null) {
+    clearTimeout(searchTimer)
+    searchTimer = undefined
+    next = { ...next, q: pendingSearch }
+    pendingSearch = null
+  }
+  return replaceFilters(next)
+}
+
 function clearFilters() {
-  return replaceFilters({ ...filters.value, tags: [], time: null, effort: null, kids: null })
+  return applyFilters({ ...filters.value, tags: [], time: null, effort: null, kids: null })
 }
 
 // --- Search: the list is requested 300 ms after the last keystroke (design D7) ---
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined
+// The text typed but not committed yet; it survives filter changes (R2).
+let pendingSearch: string | null = null
 
 function setSearch(q: string) {
   return replaceFilters({ ...filters.value, q })
 }
 
+function commitPendingSearch() {
+  searchTimer = undefined
+  if (pendingSearch === null) return
+  const q = pendingSearch
+  pendingSearch = null
+  setSearch(q)
+}
+
 function onSearchInput() {
   clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => setSearch(searchText.value), 300)
+  pendingSearch = searchText.value
+  searchTimer = setTimeout(commitPendingSearch, 300)
 }
 
 function clearSearch() {
   clearTimeout(searchTimer)
+  searchTimer = undefined
+  pendingSearch = null
   searchText.value = ''
   setSearch('')
 }
 
 function clearSearchAndFilters() {
   clearTimeout(searchTimer)
+  searchTimer = undefined
+  pendingSearch = null
   return router.replace({ query: {} })
 }
+
+// Leaving the overview ends the search gesture: no timer may change the address after (R1).
+onUnmounted(() => {
+  clearTimeout(searchTimer)
+  searchTimer = undefined
+})
 
 // --- Requests: the latest one wins (design D7) ---
 
@@ -149,7 +182,7 @@ watch(
 )
 
 function onFilterChange(next: Filters) {
-  return replaceFilters(next)
+  return applyFilters(next)
 }
 </script>
 

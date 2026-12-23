@@ -74,6 +74,10 @@ function parseRange(field: 'time' | 'effort' | 'kids', value: unknown): FieldRan
   return { lo, hi }
 }
 
+function dropFull(range: FieldRange | null, field: 'time' | 'effort' | 'kids'): FieldRange | null {
+  return range !== null && isFull(field, range) ? null : range
+}
+
 function rangeParam(range: FieldRange | null): string | undefined {
   if (range === null) return undefined
   return `${range.lo}-${range.hi ?? ''}`
@@ -84,7 +88,8 @@ export function parseQuery(query: QueryInput): Filters {
   return {
     q: firstString(query.q),
     tags: stringList(query.tags),
-    time: parseRange('time', query.time),
+    // A full time range from a hand-crafted address counts as no filter (R4).
+    time: dropFull(parseRange('time', query.time), 'time'),
     effort: parseRange('effort', query.effort),
     kids: parseRange('kids', query.kids),
   }
@@ -133,6 +138,55 @@ export function normalizeRange(lo: number, hi: number): [number, number] {
   return lo <= hi ? [lo, hi] : [hi, lo]
 }
 
+/**
+ * Which bound a slider gesture moves and which handle started it. The choice
+ * holds until the gesture ends, so further steps keep moving the same bound (D8, R6).
+ */
+export interface ThumbGesture {
+  bound: 'lo' | 'hi' | null
+  handle: number | null
+}
+
+/**
+ * Applies one slider update (a key step or a pointer drag move) to a thumb pair.
+ *
+ * `next` is what the slider component proposes: it moved the value of the thumb
+ * it last touched, possibly past the other thumb or the field bounds. The moved
+ * bound stops at the other bound and never moves it. From equal thumbs the
+ * direction chooses the bound, no matter which handle moved. A gesture that
+ * moves the other handle of a pair that is not equal starts a new choice.
+ */
+export function moveThumb(
+  old: [number, number],
+  next: [number, number],
+  gesture: ThumbGesture,
+  min: number,
+  max: number,
+  mode: 'drag' | 'step' = 'step',
+): { stops: [number, number]; gesture: ThumbGesture } {
+  const loDiff = next[0] - old[0]
+  const hiDiff = next[1] - old[1]
+  const loMoved = loDiff !== 0
+  const hiMoved = hiDiff !== 0
+  if (!loMoved && !hiMoved) return { stops: old, gesture } // the component clamped; nothing moved
+  const handle = loMoved ? 0 : 1
+  const delta = loMoved ? loDiff : hiDiff
+  let bound = gesture.bound
+  if (old[0] === old[1]) {
+    bound = delta < 0 ? 'lo' : 'hi' // equal thumbs: the direction decides, not the handle
+  } else if (bound === null || gesture.handle !== handle) {
+    bound = loMoved ? 'lo' : 'hi'
+  }
+  // A key step moves the bound by its delta; a drag follows the dragged position.
+  // Both stop at the other bound and at the field bounds, and never move it.
+  const target = mode === 'step' ? (bound === 'lo' ? old[0] + delta : old[1] + delta) : next[handle]
+  const stops: [number, number] =
+    bound === 'lo'
+      ? [Math.min(Math.max(target, min), old[1]), old[1]]
+      : [old[0], Math.max(Math.min(target, max), old[0])]
+  return { stops, gesture: { bound, handle } }
+}
+
 /** The range text above the time slider. */
 export function timeText(range: FieldRange | null): string {
   if (isFull('time', range)) return 'Any time'
@@ -143,18 +197,25 @@ export function timeText(range: FieldRange | null): string {
   return `${lo}${EN_DASH}${hi} min`
 }
 
+/** An open upper bound (`hi: null`) means the top stop of the field (R4). */
+function withTopStop(range: FieldRange, top: number): { lo: number; hi: number } {
+  return range.hi === null ? { lo: range.lo, hi: top } : { lo: range.lo, hi: range.hi }
+}
+
 /** The range text above the effort slider. */
 export function effortText(range: FieldRange | null): string {
-  if (isFull('effort', range)) return 'Any effort'
-  const { lo, hi } = range as FieldRange
+  if (range === null) return 'Any effort'
+  const { lo, hi } = withTopStop(range, 3)
+  if (lo === 1 && hi === 3) return 'Any effort'
   if (lo === hi) return `${EFFORT_WORDS[lo]} only`
-  return `${EFFORT_WORDS[lo]} ${EN_DASH} ${EFFORT_WORDS[hi as number]}`
+  return `${EFFORT_WORDS[lo]} ${EN_DASH} ${EFFORT_WORDS[hi]}`
 }
 
 /** The range text above the kids' favorite slider. */
 export function kidsText(range: FieldRange | null): string {
-  if (isFull('kids', range)) return 'Any rating'
-  const { lo, hi } = range as FieldRange
+  if (range === null) return 'Any rating'
+  const { lo, hi } = withTopStop(range, 10)
+  if (lo === 0 && hi === 10) return 'Any rating'
   if (lo === hi) return `${lo} only`
   if (hi === 10) return `${lo} or more`
   if (lo === 0) return `Up to ${hi}`
@@ -165,5 +226,6 @@ export function kidsText(range: FieldRange | null): string {
 export function chipLabel(field: 'time' | 'effort' | 'kids', range: FieldRange): string {
   if (field === 'time') return timeText(range)
   if (field === 'effort') return effortText(range)
-  return `Kids ${range.lo}${EN_DASH}${range.hi}`
+  const { lo, hi } = withTopStop(range, 10)
+  return `Kids ${lo}${EN_DASH}${hi}`
 }

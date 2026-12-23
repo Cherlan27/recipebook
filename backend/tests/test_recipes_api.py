@@ -294,6 +294,19 @@ async def test_range_that_is_not_a_number_is_422(client):
     assert "kids" in named_query_params(response)
 
 
+async def test_lower_bound_above_sqlite_integer_range_is_422(client):
+    # R7: a bound too large for SQLite INTEGER must answer 422, not raise OverflowError.
+    response = client.get("/api/recipes", params={"time": "99999999999999999999-"})
+
+    assert "time" in named_query_params(response)
+
+
+async def test_upper_bound_above_sqlite_integer_range_is_422(client):
+    response = client.get("/api/recipes", params={"time": "0-99999999999999999999"})
+
+    assert "time" in named_query_params(response)
+
+
 async def test_detail_with_all_fields(client, db_session):
     recipe = Recipe(
         nr=5,

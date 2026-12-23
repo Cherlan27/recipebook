@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 import AutoComplete from 'primevue/autocomplete'
 import Drawer from 'primevue/drawer'
 import Slider from 'primevue/slider'
@@ -7,10 +7,11 @@ import { type TagUse } from '../api/recipes'
 import {
   effortText,
   kidsText,
-  normalizeRange,
+  moveThumb,
   timeText,
   type FieldRange,
   type Filters,
+  type ThumbGesture,
 } from '../recipeFilter'
 import { useMinWidth } from '../useMinWidth'
 
@@ -102,15 +103,51 @@ function onTagComplete(event: { query: string }) {
 const TIME_STOPS = [0, 15, 30, 45, 60, 90, 120, 120]
 const TIME_TOP = 7
 
+type RangeField = 'time' | 'effort' | 'kids'
+
+const RANGE_FIELDS: RangeField[] = ['time', 'effort', 'kids']
+
+// Field bounds of the stop indexes, per slider.
+const FIELD_BOUNDS: Record<RangeField, [number, number]> = {
+  time: [0, TIME_TOP],
+  effort: [1, 3],
+  kids: [0, 10],
+}
+
 const timeStops = ref<[number, number]>([0, TIME_TOP])
 const effortStops = ref<[number, number]>([1, 3])
 const kidsStops = ref<[number, number]>([0, 10])
 
+const STOP_REFS: Record<RangeField, Ref<[number, number]>> = {
+  time: timeStops,
+  effort: effortStops,
+  kids: kidsStops,
+}
+
+// The app decides which bound a slider gesture moves; the component does not
+// (learning 2026-12-23, R6). The choice holds until the gesture ends.
+const gestures: Record<RangeField, ThumbGesture> = {
+  time: { bound: null, handle: null },
+  effort: { bound: null, handle: null },
+  kids: { bound: null, handle: null },
+}
+
+function resetGesture(field: RangeField) {
+  gestures[field] = { bound: null, handle: null }
+}
+
+/** The stop index nearest to a value, for address ranges between the stops (R8). */
+function nearestStop(value: number): number {
+  let best = 0
+  for (let index = 1; index < TIME_STOPS.length; index += 1) {
+    if (Math.abs(TIME_STOPS[index]! - value) < Math.abs(TIME_STOPS[best]! - value)) best = index
+  }
+  return best
+}
+
 function timeRangeToStops(range: FieldRange | null): [number, number] {
   if (range === null) return [0, TIME_TOP]
-  const lo = TIME_STOPS.indexOf(range.lo)
-  const hi = range.hi === null ? TIME_TOP : TIME_STOPS.indexOf(range.hi)
-  return [Math.max(lo, 0), Math.max(hi, 0)]
+  return [nearestStop(range.lo), range.hi === null ? TIME_TOP : nearestStop(range.hi)]
 }
 
 function timeStopsToRange(stops: [number, number]): FieldRange | null {
@@ -123,49 +160,117 @@ function plainRangeToStops(range: FieldRange | null, lo: number, hi: number): [n
   return range === null ? [lo, hi] : [range.lo, range.hi ?? hi]
 }
 
+function rangeOf(field: RangeField): FieldRange | null {
+  if (field === 'time') return timeStopsToRange(timeStops.value)
+  if (field === 'effort') return stopsToPlainRange(effortStops.value, 1, 3)
+  return stopsToPlainRange(kidsStops.value, 0, 10)
+}
+
 function stopsToPlainRange(stops: [number, number], lo: number, hi: number): FieldRange | null {
   const [from, to] = stops
   if (from === lo && to === hi) return null
   return { lo: from, hi: to }
 }
 
-// A pointer drag commits on `slideend`; a keyboard change commits 300 ms after
-// the last key (design D8).
+// A pointer drag requests the list when the thumb is released; a keyboard
+// change requests it 300 ms after the last key (design D8, R5). A commit
+// carries only the ranges that changed, so one slider never alters another
+// range in the address (R8).
 let commitTimer: ReturnType<typeof setTimeout> | undefined
+const pendingFields = new Set<RangeField>()
+let pointerActive = false
+let touchedField: RangeField | null = null
 
-function commit() {
+function flushCommit() {
   clearTimeout(commitTimer)
-  emitChange({
-    time: timeStopsToRange(timeStops.value),
-    effort: stopsToPlainRange(effortStops.value, 1, 3),
-    kids: stopsToPlainRange(kidsStops.value, 0, 10),
-  })
-}
-
-function scheduleCommit() {
-  clearTimeout(commitTimer)
-  commitTimer = setTimeout(commit, 300)
-}
-
-function onStopsInput(stops: Ref<[number, number]>) {
-  return (value: number[]) => {
-    // Sorting keeps the thumbs from passing and splits equal thumbs by direction.
-    stops.value = normalizeRange(value[0], value[1])
-    scheduleCommit()
+  commitTimer = undefined
+  if (pendingFields.size === 0) return
+  const patch: Partial<Filters> = {}
+  for (const field of pendingFields) {
+    patch[field] = rangeOf(field)
+    resetGesture(field)
   }
+  pendingFields.clear()
+  emitChange(patch)
+}
+
+function scheduleCommit(field: RangeField) {
+  clearTimeout(commitTimer)
+  pendingFields.add(field)
+  commitTimer = setTimeout(flushCommit, 300)
+}
+
+function onStopsInput(field: RangeField) {
+  return (value: number[]) => {
+    const stops = STOP_REFS[field]
+    const [min, max] = FIELD_BOUNDS[field]
+    // The moved bound stops at the other one; from equal thumbs the direction
+    // chooses it (R6). A drag follows the dragged position, a key steps by one.
+    const result = moveThumb(
+      stops.value,
+      [value[0] as number, value[1] as number],
+      gestures[field],
+      min,
+      max,
+      pointerActive ? 'drag' : 'step',
+    )
+    stops.value = result.stops
+    gestures[field] = result.gesture
+    touchedField = field
+    // During a pointer drag the list is requested on release, not on every move (R5).
+    if (!pointerActive) scheduleCommit(field)
+  }
+}
+
+// --- Pointer gestures: release commits, and only release (R5) ---
+
+// Native, delegated listeners: the slider markup may mount late (the Drawer),
+// and Vue's own listeners would do (a native listener has no such timing guard).
+function onDocumentPointerDown(event: Event) {
+  const target = event.target as Element | null
+  if (target !== null && target.closest('.p-slider') !== null) onSliderPointerDown()
+}
+
+function onSliderPointerDown() {
+  pointerActive = true
+  touchedField = null
+  document.addEventListener('mouseup', onPointerRelease)
+  document.addEventListener('touchend', onPointerRelease)
+}
+
+function onPointerRelease() {
+  document.removeEventListener('mouseup', onPointerRelease)
+  document.removeEventListener('touchend', onPointerRelease)
+  if (!pointerActive) return
+  pointerActive = false
+  if (touchedField !== null) pendingFields.add(touchedField)
+  touchedField = null
+  flushCommit()
+}
+
+// `slideend` ends a gesture: the bound choice does not carry over (R6). The
+// mouse path commits in onPointerRelease, which runs first; the touch path
+// commits here.
+function onSlideEnd(field: RangeField) {
+  resetGesture(field)
+  if (!pointerActive) return
+  pointerActive = false
+  if (touchedField !== null) pendingFields.add(touchedField)
+  touchedField = null
+  flushCommit()
 }
 
 const timeModel = computed({
   get: () => timeStops.value,
-  set: onStopsInput(timeStops),
+  set: onStopsInput('time'),
 })
 const effortModel = computed({
   get: () => effortStops.value,
-  set: onStopsInput(effortStops),
+  set: onStopsInput('effort'),
 })
 const kidsModel = computed({
   get: () => kidsStops.value,
-  set: onStopsInput(kidsStops),
+  set: onStopsInput('kids'),
 })
 
 const timeValueText = computed(() => timeText(timeStopsToRange(timeStops.value)))
@@ -217,6 +322,12 @@ const kidsPt = computed(() => ({
 watch(
   () => props.filters,
   (filters) => {
+    // An external change (address, chip) resets the panel; a pending commit
+    // would compute from the new stops, so it is dropped.
+    clearTimeout(commitTimer)
+    commitTimer = undefined
+    pendingFields.clear()
+    for (const field of RANGE_FIELDS) resetGesture(field)
     local.value = { ...filters, tags: [...filters.tags] }
     timeStops.value = timeRangeToStops(filters.time)
     effortStops.value = plainRangeToStops(filters.effort, 1, 3)
@@ -226,16 +337,41 @@ watch(
 )
 
 function clearAll() {
+  clearTimeout(commitTimer)
+  commitTimer = undefined
+  pendingFields.clear()
+  for (const field of RANGE_FIELDS) resetGesture(field)
   timeStops.value = [0, TIME_TOP]
   effortStops.value = [1, 3]
   kidsStops.value = [0, 10]
   emitChange({ tags: [], time: null, effort: null, kids: null })
 }
 
+// Every way to close the panel applies a pending keyboard change (R3): the
+// main button flushes here, "×", Escape and the backdrop through the Drawer's
+// `update:visible`.
 function close() {
-  clearTimeout(commitTimer)
+  flushCommit()
   emit('update:visible', false)
 }
+
+function onDrawerVisible(value: boolean) {
+  if (!value) flushCommit()
+  emit('update:visible', value)
+}
+
+onMounted(() => {
+  document.addEventListener('mousedown', onDocumentPointerDown)
+  document.addEventListener('touchstart', onDocumentPointerDown)
+})
+
+onUnmounted(() => {
+  clearTimeout(commitTimer)
+  document.removeEventListener('mousedown', onDocumentPointerDown)
+  document.removeEventListener('touchstart', onDocumentPointerDown)
+  document.removeEventListener('mouseup', onPointerRelease)
+  document.removeEventListener('touchend', onPointerRelease)
+})
 </script>
 
 <template>
@@ -244,7 +380,7 @@ function close() {
     :position="wide ? 'right' : 'bottom'"
     modal
     class="filter-drawer"
-    @update:visible="emit('update:visible', $event)"
+    @update:visible="onDrawerVisible"
   >
     <template #header>
       <h2 id="filters-title">Filters</h2>
@@ -329,17 +465,19 @@ function close() {
         <span class="group-label" id="time-label">Time</span>
         <output class="slider-value">{{ timeValueText }}</output>
       </div>
-      <Slider
-        v-model="timeModel"
-        :min="0"
-        :max="7"
-        :step="1"
-        range
-        :pt="timePt"
-        aria-labelledby="time-label"
-        class="range-slider"
-        @slideend="commit"
-      />
+      <div class="slider-wrap">
+        <Slider
+          v-model="timeModel"
+          :min="0"
+          :max="7"
+          :step="1"
+          range
+          :pt="timePt"
+          aria-labelledby="time-label"
+          class="range-slider"
+          @slideend="onSlideEnd('time')"
+        />
+      </div>
       <div class="ticks" aria-hidden="true">
         <span>0</span><span>15</span><span>30</span><span>45</span><span>60</span><span>90</span><span>120</span><span>120+</span>
       </div>
@@ -350,17 +488,19 @@ function close() {
         <span class="group-label" id="effort-label">Effort</span>
         <output class="slider-value">{{ effortValueText }}</output>
       </div>
-      <Slider
-        v-model="effortModel"
-        :min="1"
-        :max="3"
-        :step="1"
-        range
-        :pt="effortPt"
-        aria-labelledby="effort-label"
-        class="range-slider"
-        @slideend="commit"
-      />
+      <div class="slider-wrap">
+        <Slider
+          v-model="effortModel"
+          :min="1"
+          :max="3"
+          :step="1"
+          range
+          :pt="effortPt"
+          aria-labelledby="effort-label"
+          class="range-slider"
+          @slideend="onSlideEnd('effort')"
+        />
+      </div>
       <div class="ticks" aria-hidden="true">
         <span>Easy</span><span>Medium</span><span>Elaborate</span>
       </div>
@@ -371,17 +511,19 @@ function close() {
         <span class="group-label" id="kids-label">Kids' favorite</span>
         <output class="slider-value">{{ kidsValueText }}</output>
       </div>
-      <Slider
-        v-model="kidsModel"
-        :min="0"
-        :max="10"
-        :step="1"
-        range
-        :pt="kidsPt"
-        aria-labelledby="kids-label"
-        class="range-slider"
-        @slideend="commit"
-      />
+      <div class="slider-wrap">
+        <Slider
+          v-model="kidsModel"
+          :min="0"
+          :max="10"
+          :step="1"
+          range
+          :pt="kidsPt"
+          aria-labelledby="kids-label"
+          class="range-slider"
+          @slideend="onSlideEnd('kids')"
+        />
+      </div>
       <div class="ticks" aria-hidden="true">
         <span>0</span><span></span><span></span><span></span><span></span><span>5</span><span></span><span></span><span></span><span></span><span>10</span>
       </div>

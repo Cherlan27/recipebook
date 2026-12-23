@@ -27,6 +27,8 @@ RANGE_RULES: dict[str, tuple[int, int | None]] = {
     "kids": (0, 10),
 }
 RANGE_PATTERN = re.compile(r"^(\d+)-(\d*)$")
+# Bounds above this break SQLite INTEGER comparison (OverflowError), so they are a 422.
+SQLITE_INTEGER_MAX = 2**63 - 1
 
 
 @dataclass(frozen=True)
@@ -58,6 +60,9 @@ def parse_range(param: str, value: str) -> RangeFilter:
         raise _range_error(param, f"{param} must be lower-upper with whole numbers")
     lower = int(match.group(1))
     upper = int(match.group(2)) if match.group(2) else None
+    for bound in (lower, upper):
+        if bound is not None and bound > SQLITE_INTEGER_MAX:
+            raise _range_error(param, f"{param} bound must not exceed SQLite's integer range")
     limit = f"{high} or less" if high is not None else f"{low} or more"
     for bound in (lower, upper):
         if bound is not None and (bound < low or (high is not None and bound > high)):
@@ -75,12 +80,10 @@ def recipe_query(
     kids: str | None = Query(None, description="Range as lower-upper, 0 to 10."),
 ) -> RecipeQuery:
     """Parse and validate the list parameters; a bad range answers 422 (design D2)."""
-    ranges = {
-        param: parsed
-        for param, raw in (("time", time), ("effort", effort), ("kids", kids))
-        if raw is not None
-        and (parsed := parse_range(param, raw)) is not None
-    }
+    ranges: dict[str, RangeFilter] = {}
+    for param, raw in (("time", time), ("effort", effort), ("kids", kids)):
+        if raw is not None:
+            ranges[param] = parse_range(param, raw)  # returns or raises a 422
     return RecipeQuery(q=q, tags=tags, **ranges)
 
 

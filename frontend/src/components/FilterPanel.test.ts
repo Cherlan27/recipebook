@@ -36,6 +36,34 @@ function overlayOptions(): Element[] {
   return [...document.querySelectorAll('.p-autocomplete-overlay [role="option"]')]
 }
 
+function timeValue(): string {
+  return drawer().querySelector('.slider-value')?.textContent ?? ''
+}
+
+async function pressKey(handle: Element, code: string) {
+  handle.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }))
+  await flushPromises()
+}
+
+/** Gives the slider root a layout so pointer positions map onto the stops. */
+function stubSliderGeometry(handle: Element, width = 70) {
+  const root = handle.parentElement as HTMLElement
+  Object.defineProperty(root, 'offsetWidth', { value: width, configurable: true })
+}
+
+/** A document mousemove at a page position; jsdom has no pageX on MouseEvent. */
+function pointerMove(pageX: number): MouseEvent {
+  const event = new MouseEvent('mousemove', { bubbles: true })
+  Object.defineProperty(event, 'pageX', { value: pageX })
+  return event
+}
+
+function showButton(): HTMLElement {
+  return [...drawer().querySelectorAll('button')].find((button) =>
+    button.textContent?.includes('Show'),
+  )! as HTMLElement
+}
+
 async function mountPanel(props: Partial<{ filters: Filters; tags: { name: string; recipes: number }[]; resultCount: number }> = {}) {
   vi.stubGlobal(
     'matchMedia',
@@ -226,5 +254,185 @@ describe('FilterPanel', () => {
     await flushPromises()
 
     expect(wrapper.emitted('update:visible')?.at(-1)).toEqual([false])
+  })
+
+  // R3: every way to close the panel applies a pending keyboard change.
+  it('applies a pending keyboard change when "Show N recipes" closes the panel (R3)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel({ filters: { ...empty, time: { lo: 15, hi: 60 } } })
+
+    await pressKey(sliders()[0]!, 'ArrowRight')
+    await vi.advanceTimersByTimeAsync(100) // the 300 ms commit has not fired yet
+
+    showButton().dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+
+    expect(wrapper.emitted('update:visible')?.at(-1)).toEqual([false])
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 30, hi: 60 } })
+  })
+
+  it('applies a pending keyboard change when "×" closes the panel (R3)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel({ filters: { ...empty, time: { lo: 15, hi: 60 } } })
+
+    await pressKey(sliders()[0]!, 'ArrowRight')
+    await vi.advanceTimersByTimeAsync(100)
+
+    const close = drawer().querySelector('button[aria-label="Close filters"]')!
+    close.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+
+    expect(wrapper.emitted('update:visible')?.at(-1)).toEqual([false])
+    // The change is applied at once, not only when the old timer would fire.
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 30, hi: 60 } })
+  })
+
+  it('applies a pending keyboard change when the backdrop closes the panel (R3)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel({ filters: { ...empty, time: { lo: 15, hi: 60 } } })
+
+    await pressKey(sliders()[0]!, 'ArrowRight')
+    await vi.advanceTimersByTimeAsync(100)
+
+    const mask = document.querySelector('.p-drawer-mask') as HTMLElement
+    mask.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    await flushPromises()
+
+    expect(wrapper.emitted('update:visible')?.at(-1)).toEqual([false])
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 30, hi: 60 } })
+  })
+
+  // Escape closes through the Drawer's `update:visible` like the backdrop; jsdom
+  // never runs the Drawer's enter transition, so the key path is not testable here.
+
+  // R5: a pointer drag requests the list only on release, keys 300 ms after the last key.
+  it('requests the list only on release of a pointer drag, also after a long pause (R5)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel({ filters: { ...empty, time: { lo: 15, hi: 60 } } })
+    const from = sliders()[0]!
+    stubSliderGeometry(from)
+
+    from.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    await flushPromises()
+    document.dispatchEvent(pointerMove(20)) // stop 1 -> 2
+    await flushPromises()
+
+    // The thumb rests for more than 300 ms mid-drag: no request yet.
+    await vi.advanceTimersByTimeAsync(400)
+    expect(wrapper.emitted('change')).toBeUndefined()
+
+    document.dispatchEvent(pointerMove(30)) // stop 3
+    await flushPromises()
+    document.dispatchEvent(pointerMove(40)) // stop 4
+    await flushPromises()
+    expect(timeValue()).toBe('60 min') // both thumbs on 60
+
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+    await flushPromises()
+
+    expect(wrapper.emitted('change')).toHaveLength(1)
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 60, hi: 60 } })
+  })
+
+  // R6: the thumbs stay apart; the moved bound stops at the other one.
+  it('stops the from thumb at the other thumb over four steps (R6)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel({ filters: { ...empty, time: { lo: 15, hi: 60 } } })
+    const from = sliders()[0]!
+
+    await pressKey(from, 'ArrowRight')
+    expect(timeValue()).toBe('30–60 min')
+    await pressKey(from, 'ArrowRight')
+    expect(timeValue()).toBe('45–60 min')
+    await pressKey(from, 'ArrowRight')
+    expect(timeValue()).toBe('60 min') // both thumbs on 60
+    // One more step: the from thumb stays; the equal-thumb rule moves the upper bound.
+    await pressKey(from, 'ArrowRight')
+    expect(timeValue()).toBe('60–90 min')
+
+    await vi.advanceTimersByTimeAsync(300)
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 60, hi: 90 } })
+  })
+
+  it('moves the lower bound for three steps down from equal thumbs, on either handle (R6)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel({ filters: { ...empty, time: { lo: 60, hi: 60 } } })
+    const to = sliders()[1]!
+
+    await pressKey(to, 'ArrowLeft')
+    expect(timeValue()).toBe('45–60 min')
+    await pressKey(to, 'ArrowLeft')
+    expect(timeValue()).toBe('30–60 min')
+    await pressKey(to, 'ArrowLeft')
+    expect(timeValue()).toBe('15–60 min')
+
+    await vi.advanceTimersByTimeAsync(300)
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 15, hi: 60 } })
+  })
+
+  it('moves the upper bound for three steps up from equal thumbs, on either handle (R6)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel({ filters: { ...empty, time: { lo: 60, hi: 60 } } })
+    const from = sliders()[0]!
+
+    await pressKey(from, 'ArrowRight')
+    expect(timeValue()).toBe('60–90 min')
+    await pressKey(from, 'ArrowRight')
+    expect(timeValue()).toBe('60–120 min')
+    await pressKey(from, 'ArrowRight')
+    expect(timeValue()).toBe('From 60 min') // the upper bound is the open top stop
+
+    await vi.advanceTimersByTimeAsync(300)
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 60, hi: null } })
+  })
+
+  it('keeps the moved bound over three drag steps down from equal thumbs (R6)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel({ filters: { ...empty, time: { lo: 60, hi: 60 } } })
+    const to = sliders()[1]!
+    stubSliderGeometry(to)
+
+    // Drag the "to" thumb down from stop 4: 40, 30, 20 px are stops 3, 2, 1... but the
+    // slider moves the handle it grabbed; the moved bound is the lower one (R6).
+    to.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    await flushPromises()
+    document.dispatchEvent(pointerMove(30))
+    await flushPromises()
+    document.dispatchEvent(pointerMove(20))
+    await flushPromises()
+    document.dispatchEvent(pointerMove(10))
+    await flushPromises()
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+    await flushPromises()
+
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 15, hi: 60 } })
+  })
+
+  // R8: an address range between the stops shows the nearest stops, and one
+  // slider never changes the other ranges.
+  it('shows the nearest stops for an address range between the stops (R8)', async () => {
+    await mountPanel({ filters: { ...empty, time: { lo: 22, hi: 50 } } })
+
+    expect(timeValue()).toBe('15–45 min')
+    const handles = sliders()
+    expect(handles[0]!.getAttribute('aria-valuetext')).toBe('from 15 min')
+    expect(handles[1]!.getAttribute('aria-valuetext')).toBe('to 45 min')
+  })
+
+  it('changes only the moved range when a slider commits (R8)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel({
+      filters: { ...empty, time: { lo: 15, hi: 60 }, effort: { lo: 1, hi: 2 } },
+    })
+
+    // Move the effort "to" thumb from Medium to Elaborate; the time filter stays.
+    await pressKey(sliders()[3]!, 'ArrowRight')
+    await vi.advanceTimersByTimeAsync(300)
+
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({
+      ...empty,
+      time: { lo: 15, hi: 60 },
+      effort: null,
+    })
   })
 })

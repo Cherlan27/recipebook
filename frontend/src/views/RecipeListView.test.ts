@@ -351,6 +351,74 @@ describe('RecipeListView', () => {
     expect(wrapper.find('.card').text()).toContain('Lentil soup')
   })
 
+  it('does not let the pending search timer change the address after leaving the overview (R1)', async () => {
+    const fetchMock = stubRecipes([recipe(1, 3, 'Soup')])
+    vi.useFakeTimers()
+
+    const { wrapper, router } = await mountOverview()
+    await wrapper.find('.search input').setValue('sou')
+    await vi.advanceTimersByTimeAsync(100)
+    await router.push('/recipes/1')
+    await flushPromises()
+
+    // The overview is gone; the timer must not fire a replace onto the detail address.
+    await vi.advanceTimersByTimeAsync(500)
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/1')
+    expect(listUrls(fetchMock).some((url) => url.includes('q='))).toBe(false)
+  })
+
+  it('keeps a pending search when a chip is removed and applies both (R2)', async () => {
+    const fetchMock = stubRecipes([], 7)
+    vi.useFakeTimers()
+
+    const { wrapper } = await mountOverview('/?tags=main&time=15-60')
+    await wrapper.find('.search input').setValue('sou')
+    const removeTime = wrapper
+      .findAll('.active-filters .chip button')
+      .find((button) => button.attributes('aria-label') === 'Remove filter 15–60 min')!
+    await removeTime.trigger('click')
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(400)
+    await flushPromises()
+
+    // The typed text survives and both changes are applied, once each.
+    expect((wrapper.find('.search input').element as HTMLInputElement).value).toBe('sou')
+    expect(listUrls(fetchMock)).toEqual([
+      '/api/recipes?tags=main&time=15-60',
+      '/api/recipes?q=sou&tags=main',
+    ])
+  })
+
+  it('keeps a pending search when a panel filter change lands and applies both (R2)', async () => {
+    const fetchMock = stubApi({
+      list: { items: [], total: 7 },
+      tags: [
+        { name: 'main', recipes: 4 },
+        { name: 'pasta', recipes: 3 },
+      ],
+    })
+    vi.useFakeTimers()
+
+    const { wrapper } = await mountOverview('/?tags=main')
+    await wrapper.find('.search input').setValue('sou')
+    await wrapper.find('.filter-btn').trigger('click')
+    await vi.advanceTimersByTimeAsync(0)
+    await flushPromises()
+
+    const pasta = [...document.querySelectorAll('.p-drawer .opt')].find((button) =>
+      button.textContent?.includes('pasta'),
+    )!
+    pasta.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(400)
+    await flushPromises()
+
+    expect((wrapper.find('.search input').element as HTMLInputElement).value).toBe('sou')
+    expect(listUrls(fetchMock).at(-1)).toBe('/api/recipes?q=sou&tags=main&tags=pasta')
+  })
+
   it('clears the search field and requests the list without q at once', async () => {
     const fetchMock = stubRecipes([recipe(1, 3, 'Soup')])
 
