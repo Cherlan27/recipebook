@@ -43,7 +43,9 @@ class LoginThrottle:
         return None
 
     def record_failure(self, key: str, now: datetime) -> bool:
-        """Count one failure before the hash check; True when the wait starts now."""
+        """Count one failure before the hash check; True when this failure puts the
+        name into a wait. That is the 5th failure and every failure after the
+        wait has passed while the run is still active (the 6th, 7th, ...)."""
         entry = self._failures.get(key)
         if entry is not None and (now - entry[1]).total_seconds() >= RESET_SECONDS:
             del self._failures[key]
@@ -53,7 +55,7 @@ class LoginThrottle:
         self._failures[key] = (failures, now)
         while len(self._failures) > MAX_TRACKED_NAMES:
             self._failures.popitem(last=False)
-        return failures == MAX_FAILURES
+        return failures >= MAX_FAILURES
 
     def clear(self, key: str) -> None:
         """A successful login ends the run of failures."""

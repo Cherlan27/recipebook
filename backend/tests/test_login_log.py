@@ -1,6 +1,7 @@
 """The login log (design D11): the `uvicorn.error` logger, without secrets."""
 
 import logging
+from datetime import timedelta
 
 import pytest
 from _pytest.logging import LogCaptureFixture
@@ -94,3 +95,48 @@ async def test_start_of_a_wait_is_logged_once(client, db_session, log_records, c
     assert len(failures) == 5
     assert len(waits) == 1
     assert "Anna" in waits[0]
+
+
+async def test_every_start_of_a_wait_is_logged(client, db_session, log_records, clock, fresh_throttle):
+    db_session.add(User(username="Anna", password_hash=hash_password(PASSWORD)))
+    await db_session.commit()
+    body = {"username": "anna", "password": "wrong-password-1"}
+
+    for _ in range(5):
+        client.post("/api/auth/login", json=body)
+    clock["now"] += timedelta(seconds=30)  # the wait is over; the 6th failure starts a new one
+    client.post("/api/auth/login", json=body)
+    clock["now"] += timedelta(seconds=30)  # and again for the 7th failure
+    client.post("/api/auth/login", json=body)
+
+    warnings = [record.getMessage() for record in log_records.records if record.levelno == logging.WARNING]
+    waits = [message for message in warnings if "wait" in message.lower()]
+    assert len(waits) == 3
+    assert all("Anna" in message for message in waits)
+
+
+async def test_wait_for_an_unknown_username_is_logged_without_the_entered_name(client, log_records, clock, fresh_throttle):
+    body = {"username": "ghost-name", "password": PASSWORD}
+    for _ in range(5):
+        client.post("/api/auth/login", json=body)
+
+    warnings = [record.getMessage() for record in log_records.records if record.levelno == logging.WARNING]
+    waits = [message for message in warnings if "wait" in message.lower()]
+    assert len(waits) == 1
+    # The entered name never reaches the log (design D11).
+    assert "ghost-name" not in log_records.text
+    assert PASSWORD not in log_records.text
+
+
+async def test_overlong_login_is_logged_without_the_entered_value(client, log_records, clock, fresh_throttle):
+    long_username = "x" * 51
+    long_password = "y" * 129
+    response = client.post(
+        "/api/auth/login", json={"username": long_username, "password": long_password}
+    )
+
+    assert response.status_code == 401
+    warnings = [record.getMessage() for record in log_records.records if record.levelno == logging.WARNING]
+    assert len(warnings) == 1
+    assert long_username not in log_records.text
+    assert long_password not in log_records.text

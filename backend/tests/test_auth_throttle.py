@@ -67,6 +67,17 @@ def test_count_resets_after_15_minutes_without_a_failure(tracker):
     assert tracker.check("anna", later + timedelta(seconds=1)) is None
 
 
+def test_record_failure_reports_every_start_of_a_wait(tracker):
+    for _ in range(MAX_FAILURES - 1):
+        assert tracker.record_failure("anna", T0) is False
+    assert tracker.record_failure("anna", T0) is True  # the 5th failure starts the wait
+
+    later = T0 + timedelta(seconds=WAIT_SECONDS)
+    assert tracker.check("anna", later) is None
+    # After the wait, the 6th failure starts a new wait and must be reported too.
+    assert tracker.record_failure("anna", later) is True
+
+
 def test_success_clears_the_count(tracker):
     for _ in range(MAX_FAILURES):
         tracker.record_failure("anna", T0)

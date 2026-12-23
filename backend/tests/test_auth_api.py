@@ -137,6 +137,34 @@ async def test_every_failure_gives_the_same_401_and_no_cookie(client, db_session
     assert len(bodies) == 1
 
 
+def post_raw_json(client: TestClient, body: bytes):
+    """Sends a JSON body the client library would never build itself; a lone
+    surrogate only travels as the "\\ud800" escape, like a browser sends it."""
+    return client.post(
+        "/api/auth/login",
+        content=body,
+        headers={"content-type": "application/json"},
+    )
+
+
+async def test_lone_surrogate_in_the_password_gives_a_normal_401(client, db_session, clock):
+    await create_user(db_session, "Cleo")
+
+    # A lone surrogate (JSON "\ud800") is no valid password value and must not
+    # break the hash check with a 500 (corrections A3).
+    response = post_raw_json(client, rb'{"username": "cleo", "password": "\ud800"}')
+
+    assert response.status_code == 401
+
+
+async def test_lone_surrogate_in_the_username_gives_a_normal_401(client, db_session, clock):
+    await create_user(db_session, "Cleo")
+
+    response = post_raw_json(client, rb'{"username": "\ud800", "password": "test-only-password-1"}')
+
+    assert response.status_code == 401
+
+
 async def test_unknown_username_also_costs_a_password_check(client, db_session, clock, monkeypatch):
     checked: list[str] = []
     real_verify = passwords.verify_password

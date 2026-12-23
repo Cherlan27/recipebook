@@ -33,7 +33,15 @@ auth_router = APIRouter(prefix="/api/auth")
 MAX_USERNAME_LENGTH = 50
 MAX_PASSWORD_LENGTH = 128
 
-INVALID_CREDENTIALS = {"detail": "Invalid username or password"}
+
+def _is_utf8(value: str) -> bool:
+    r"""A lone surrogate (JSON "\ud800") is no valid login value; it must not reach
+    the password hash or the database, which would answer 500 instead of 401."""
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
 
 # The container log only carries this logger (design D11). It names the stored
 # username, never the entered one, and never a password or a token.
@@ -56,8 +64,15 @@ async def login(
     db: AsyncSession = Depends(get_db),
     now: datetime = Depends(get_now),
 ):
-    """Start a session; overlong values get the normal 401 (design D6)."""
-    if len(body.username) > MAX_USERNAME_LENGTH or len(body.password) > MAX_PASSWORD_LENGTH:
+    """Start a session; overlong or invalid values get the normal 401 (design D6)."""
+    if (
+        len(body.username) > MAX_USERNAME_LENGTH
+        or len(body.password) > MAX_PASSWORD_LENGTH
+        or not _is_utf8(body.username)
+        or not _is_utf8(body.password)
+    ):
+        # A failed login gets a log entry, never the entered value (design D11).
+        logger.warning("Failed login: overlong or invalid username or password")
         raise UNAUTHENTICATED
     key = search_key(body.username)
     retry_after = throttle.check(key, now)
@@ -84,10 +99,15 @@ async def login(
             logger.warning("Failed login: unknown username")
         else:
             logger.warning('Failed login: "%s"', user.username)
-        if wait_started and user is not None:
-            logger.warning(
-                'Login wait started for "%s": %d seconds', user.username, WAIT_SECONDS
-            )
+        if wait_started:
+            # Every start of a wait gets an entry, also the ones after the first
+            # wait and the ones of an unknown username (never the entered name).
+            if user is None:
+                logger.warning("Login wait started: %d seconds", WAIT_SECONDS)
+            else:
+                logger.warning(
+                    'Login wait started for "%s": %d seconds', user.username, WAIT_SECONDS
+                )
         raise UNAUTHENTICATED
 
     throttle.clear(key)
