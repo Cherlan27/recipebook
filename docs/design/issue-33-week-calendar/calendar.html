@@ -97,5 +97,10 @@
     </li>
   </ol>
 </main>
+<script>
+  // Today is not fully on the first screen: scroll to it. With "#top" the page stays at the top.
+  const today = document.querySelector('.day.today')
+  if (location.hash !== '#top' && today.getBoundingClientRect().bottom > innerHeight) today.scrollIntoView({ block: 'start' })
+</script>
 </body>
 </html>

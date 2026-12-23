@@ -15,11 +15,12 @@
 }
 .btn-secondary:hover, .btn-text:hover { background: var(--primary-soft); }
 
-/* Navigation. Phone: own row below the header. From 640 px: inside the header. */
+/* Navigation. Phone and tablet: own row below the header, equal columns for any
+   number of areas. From 1024 px: inside the header. */
 .app-header .inner { flex-wrap: wrap; height: auto; min-height: 56px; row-gap: 0; }
 .app-header .account { margin-left: auto; max-width: calc(100% - 150px); }
-.main-nav { order: 3; flex: 0 0 calc(100% + 32px); margin: 0 -16px; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid rgba(255, 255, 255, 0.25); }
-.main-nav a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-bottom: 3px solid transparent; border-top: 3px solid transparent; color: #fff; font-size: 16px; font-weight: 600; }
+.main-nav { order: 3; flex: 0 0 calc(100% + 32px); margin: 0 -16px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-top: 1px solid rgba(255, 255, 255, 0.25); }
+.main-nav a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 4px; border-bottom: 3px solid transparent; border-top: 3px solid transparent; color: #fff; font-size: 15px; font-weight: 600; }
 .main-nav a:hover { background: var(--primary-hover); color: #fff; }
 .main-nav a[aria-current] { border-bottom-color: #fff; background: var(--primary-hover); }
 
@@ -98,10 +99,6 @@
 .state-frame .picker { max-width: 480px; margin: 0 auto; border: 1px solid var(--line); border-radius: var(--radius-card); }
 
 @media (min-width: 640px) {
-  .app-header .inner { flex-wrap: nowrap; }
-  .app-header .account { max-width: 40%; }
-  .main-nav { order: 0; flex: 0 0 auto; margin: 0 0 0 16px; display: flex; gap: 4px; border-top: 0; }
-  .main-nav a { min-height: 56px; }
   .week-bar h2 { flex: 0 0 auto; margin: 0 8px; font-size: 20px; }
   .week-bar .today-btn { margin-left: auto; }
   .backdrop.picker-back { padding: 16px; align-items: center; }
@@ -115,7 +112,10 @@
 }
 
 @media (min-width: 1024px) {
-  .main-nav a { min-height: 64px; }
+  .app-header .inner { flex-wrap: nowrap; }
+  .app-header .account { max-width: 40%; }
+  .main-nav { order: 0; flex: 0 0 auto; margin: 0 0 0 16px; display: flex; gap: 4px; border-top: 0; }
+  .main-nav a { min-height: 64px; padding: 0 16px; gap: 8px; font-size: 16px; }
   .week { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
   .day { display: flex; flex-direction: column; align-items: stretch; min-height: 340px; padding: 8px; }
   .day.today { padding: 7px; }
