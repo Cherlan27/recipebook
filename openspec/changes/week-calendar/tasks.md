@@ -2,12 +2,12 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 1. Decision record
 
-- [ ] 1.1 Write `docs/adr/0015-calendar-entries-outlive-recipes.md` (Status "Accepted"): name stored in the entry, `ON DELETE SET NULL`, rejected alternatives, no server clock (design D1, D3).
+- [x] 1.1 Write `docs/adr/0015-calendar-entries-outlive-recipes.md` (Status "Accepted"): name stored in the entry, `ON DELETE SET NULL`, rejected alternatives, no server clock (design D1, D3).
 
 ## 2. Storage
 
-- [ ] 2.1 Model `PlannedRecipe` in `app/models/planned_recipe.py`, imported in `app/models/__init__.py`: columns, unique (`recipe_id`, `date`), `ON DELETE SET NULL` (design D1). Scenario "Recipe row is deleted directly in the database".
-- [ ] 2.2 Alembic revision; scenario "Upgrade of a database with recipes"; the drift test stays green.
+- [x] 2.1 Model `PlannedRecipe` in `app/models/planned_recipe.py`, imported in `app/models/__init__.py`: columns, unique (`recipe_id`, `date`), `ON DELETE SET NULL` (design D1). Scenario "Recipe row is deleted directly in the database".
+- [x] 2.2 Alembic revision; scenario "Upgrade of a database with recipes"; the drift test stays green.
 
 ## 3. Plan API
 
