@@ -64,7 +64,7 @@ Thumbs do not stay apart as the spec requires. `normalizeRange` sorts the pair, 
 
 - Recommendation: fix
 - Decision: fix
-- Status: fixed
+- Status: open (round 2: a pointer drag still moves the other bound)
 
 #### R7 · MINOR · `backend/app/api/routes/recipes.py:59`
 `GET /api/recipes?time=99999999999999999999-` raises `OverflowError: Python int too large to convert to SQLite INTEGER` (`500`) instead of `422`. Proof: request through the test client. Fix: reject bounds above SQLite's integer range with `422`.
@@ -79,3 +79,37 @@ A valid address range between the stops (`time=20-50`) sets the time slider to `
 - Recommendation: fix
 - Decision: fix
 - Status: fixed
+
+## Round 2
+
+Base `fafed5c` · Head `ec0d49f` · 2026-12-23 · Reviewer: claude/opus (coordinator check in Chromium against the running app)
+
+R1 to R5, R7 and R8 are fixed. R6 is fixed for keys, not for a pointer drag: dragging the "from" thumb of 15–60 to 120 gives `time=60-120`, expected `60-60`.
+
+#### R9 · CRITICAL · `frontend/src/App.vue:5`
+`<RouterView :key="route.fullPath">` (from #25) re-creates the overview on every filter change, because the filters are part of the address. The panel closes after each quick pick, tag or slider change, the slider loses the focus, and the search field loses the focus after each request, so typing cannot go on after a pause. Unit tests mount the view without `App.vue` and miss it. Fix: key by `route.path`; the form is still re-created when the route changes (#25 R4).
+
+- Recommendation: fix
+- Decision: fix
+- Status: open
+
+#### R10 · CRITICAL · `frontend/src/style.css:1030`
+On the phone the panel shows no tags and no sliders: PrimeVue sets `height: 10rem` on a bottom drawer and only `max-height` is overridden. Fix: `height: auto` with `max-height: 88vh`, header and footer fixed, the content scrolls.
+
+- Recommendation: fix
+- Decision: fix
+- Status: open
+
+#### R11 · MAJOR · `frontend/src/components/FilterPanel.vue`
+Both thumbs of a slider have the same accessible name ("Time"): `aria-labelledby` on `Slider` is passed to the handles and wins over their `aria-label`. The spec asks for "Time, from" and "Time, to". Fix: remove `aria-labelledby`.
+
+- Recommendation: fix
+- Decision: fix
+- Status: open
+
+#### R12 · MINOR · `frontend/src/style.css:1189`
+The 28 px thumbs sit off the track centre and touch the tick labels: PrimeVue's margins are half of its own 20 px handle. Fix: margins of -14 px, spacing as in the mockup.
+
+- Recommendation: fix
+- Decision: fix
+- Status: open
