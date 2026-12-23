@@ -966,6 +966,60 @@ describe('RecipeFormView, photo', () => {
     )
   })
 
+  it('ends in the alert on a 413 of the proxy without a JSON body', async () => {
+    const stored = detailRecipe({ id: 4, photo: null })
+    stubApi({
+      ...detailStubs(4),
+      'GET /api/recipes/4': response(200, stored),
+      'PUT /api/recipes/4': response(200, stored),
+      // Caddy answers a body above its limit with 413 and no JSON body.
+      'PUT /api/recipes/4/photo': {
+        ok: false,
+        status: 413,
+        json: () => Promise.reject(new SyntaxError('Unexpected token < in JSON at position 0')),
+      },
+    })
+
+    const { wrapper } = await mountForm('/recipes/4/edit')
+    choosePhoto(wrapper, jpg())
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const alert = wrapper.find('.alert[role="alert"]')
+    expect(alert.text()).toContain('The recipe is saved, but the photo is not')
+    expect(alert.text()).toContain('This photo could not be accepted. Choose another one.')
+    const actionButtons = wrapper.findAll('.action-bar button').map((button) => button.text())
+    expect(actionButtons).not.toContain('Try again')
+    expect(actionButtons).toContain('Save changes')
+  })
+
+  it('ends in the alert on an unexpected status of the upload, with "Try again"', async () => {
+    const stored = detailRecipe({ id: 4, photo: null })
+    stubApi({
+      ...detailStubs(4),
+      'GET /api/recipes/4': response(200, stored),
+      'PUT /api/recipes/4': response(200, stored),
+      // Another status than the known ones: the file stays, "Try again" can
+      // repeat the upload.
+      'PUT /api/recipes/4/photo': response(400, { detail: 'Bad request' }),
+    })
+
+    const { wrapper } = await mountForm('/recipes/4/edit')
+    choosePhoto(wrapper, jpg())
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    const alert = wrapper.find('.alert[role="alert"]')
+    expect(alert.text()).toContain('The recipe is saved, but the photo is not')
+    expect(alert.text()).toContain('The upload did not work. Try again, or leave without the photo.')
+    const actionButtons = wrapper.findAll('.action-bar button').map((button) => button.text())
+    expect(actionButtons).toContain('Try again')
+    // The chosen file stays for the repeated upload.
+    expect(wrapper.find('.photo-preview img.photo').exists()).toBe(true)
+  })
+
   it('leaves to the detail view without a question on "Leave without photo"', async () => {
     const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
     const stored = detailRecipe({ id: 4, photo: null })

@@ -8,6 +8,7 @@ import asyncio
 import threading
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 # 413, 415 and 422 are plain integers here, as in the other routes; `status` stays
@@ -73,16 +74,22 @@ async def upload_photo(recipe_id: int, request: Request, db: AsyncSession = Depe
 
     # Order of file and database (design D4): write, commit the token, then delete
     # the old files; a failed commit removes the new files and keeps the old photo.
+    # A recipe deleted meanwhile gets a 404, and its new files go away too.
     token = new_token()
     write_versions(token, versions)
     old_token = recipe.photo
-    recipe.photo = token
+    result = await db.execute(update(Recipe).where(Recipe.id == recipe_id).values(photo=token))
     try:
         await db.commit()
     except Exception:
         delete_versions(token)
         await db.rollback()
         raise
+    if result.rowcount == 0:
+        # The row is gone: the recipe was deleted while the photo was processed.
+        delete_versions(token)
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    recipe.photo = token  # the answer only; the row carries the new token already
     if old_token:
         delete_versions(old_token)
     await db.refresh(recipe)

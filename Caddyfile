@@ -4,7 +4,8 @@
 	# The configuration is read at start; nothing changes it at runtime.
 	admin off
 	# A request body that is not complete after 30 seconds is ended, so
-	# strangers cannot hold uploads open (ADR-16; design D10).
+	# strangers cannot hold uploads open (ADR-16; design D10). This limit
+	# stays for every address, the photo one included (recipe-photo design D9).
 	servers {
 		timeouts {
 			read_body 30s
@@ -13,12 +14,26 @@
 }
 
 {$RECIPEBOOK_DOMAIN} {
-	# Recipes are far smaller than 1 MB (ADR-16 D8; issue #4 raises it).
-	request_body {
-		max_size 1MB
+	# A photo upload may be at most 16 MB (recipe-photo design D9): the app
+	# checks the session before it reads the body, so strangers cannot fill
+	# its memory with the larger limit.
+	@photo_upload path_regexp ^/api/recipes/[0-9]+/photo$
+
+	route @photo_upload {
+		request_body {
+			max_size 16MB
+		}
+		# Caddy replaces the X-Forwarded-For that clients send (design D5), so
+		# the app sees the real address only; the app trusts this container
+		# alone.
+		reverse_proxy recipebook:8000
 	}
 
-	# Caddy replaces the X-Forwarded-For that clients send (design D5), so the
-	# app sees the real address only; the app trusts this container alone.
-	reverse_proxy recipebook:8000
+	# Every other address stays at 1 MB (ADR-16 D8); recipes are far smaller.
+	route {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy recipebook:8000
+	}
 }

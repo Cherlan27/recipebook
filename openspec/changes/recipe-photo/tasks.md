@@ -54,11 +54,11 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 11. Photos behind the proxy
 
-- [ ] 11.1 Image processing with little memory (design D3): scenarios "Too many pixels", "JPEG with several pictures", "Broken color profile", "Rotated photo with a location" with the comment. Test also a failure in the middle of the processing (`422`, not `500`) and an upload for a recipe that is deleted meanwhile (`404`, no file left, design D4). Correct the ADR, comments and arc42 where they give the old limits.
-- [ ] 11.2 CSP with `blob:` for images (design D10): scenario "Preview under the security headers" in `photo.check.mjs`. Change the expected CSP in `test_security_headers.py`; this task allows it.
-- [ ] 11.3 Caddy: 16 MB only on the photo address (design D9). Scenario "Without a session" also proves that the body is not read. In the form, every failed answer to the upload ends in the alert, also a `413` of the proxy without JSON and an unexpected status.
-- [ ] 11.4 Needs Docker: `scripts/check-proxy.sh` gets the scenarios "Photo through the proxy", "Photo body too large" and "Largest photos in the container" (images made with Pillow in the app container; check the restart count and `OOMKilled`). The existing checks stay unchanged.
-- [ ] 11.5 Documentation: the limits in `README.md`, arc42 chapters 07, 08 and 11, and a note in ADR 16 that ADR 17 raises the limit for photos.
+- [x] 11.1 Image processing with little memory (design D3): scenarios "Too many pixels", "JPEG with several pictures", "Broken color profile", "Rotated photo with a location" with the comment. Test also a failure in the middle of the processing (`422`, not `500`) and an upload for a recipe that is deleted meanwhile (`404`, no file left, design D4). Correct the ADR, comments and arc42 where they give the old limits.
+- [x] 11.2 CSP with `blob:` for images (design D10): scenario "Preview under the security headers" in `photo.check.mjs`. Change the expected CSP in `test_security_headers.py`; this task allows it.
+- [x] 11.3 Caddy: 16 MB only on the photo address (design D9). Scenario "Without a session" also proves that the body is not read. In the form, every failed answer to the upload ends in the alert, also a `413` of the proxy without JSON and an unexpected status.
+- [x] 11.4 Needs Docker: `scripts/check-proxy.sh` gets the scenarios "Photo through the proxy", "Photo body too large" and "Largest photos in the container" (images made with Pillow in the app container; check the restart count and `OOMKilled`). The existing checks stay unchanged.
+- [x] 11.5 Documentation: the limits in `README.md`, arc42 chapters 07, 08 and 11, and a note in ADR 16 that ADR 17 raises the limit for photos.
 
 ## 12. Verification
 

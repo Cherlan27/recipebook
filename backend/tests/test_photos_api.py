@@ -2,6 +2,7 @@
 
 import io
 import logging
+import sqlite3
 import struct
 import zlib
 from pathlib import Path
@@ -47,6 +48,24 @@ def webp_bytes(size: tuple[int, int] = (400, 300)) -> bytes:
 def truncated_jpeg() -> bytes:
     damaged = jpeg_bytes()
     return damaged[: len(damaged) // 2]
+
+
+def mpo_bytes() -> bytes:
+    """An MPO file with two pictures, the first red and the second blue."""
+    first = Image.new("RGB", (40, 30), RED)
+    second = Image.new("RGB", (40, 30), BLUE)
+    buffer = io.BytesIO()
+    first.save(buffer, format="MPO", save_all=True, append_images=[second])
+    return buffer.getvalue()
+
+
+def jpeg_with_broken_profile() -> bytes:
+    """A valid JPEG whose embedded color profile is garbage bytes."""
+    buffer = io.BytesIO()
+    Image.new("RGB", (400, 300), RED).save(
+        buffer, format="JPEG", icc_profile=b"this is not a color profile"
+    )
+    return buffer.getvalue()
 
 
 def huge_header_png() -> bytes:
@@ -180,6 +199,77 @@ async def test_too_many_pixels_is_refused(client, db_session):
 
     assert response.status_code == 422
     assert response.json()["detail"]["message"]
+    assert stored_files() == []
+
+
+async def test_mpo_upload_is_stored_with_its_first_picture(client, db_session):
+    # Scenario "JPEG with several pictures" (recipe-photo-api spec).
+    await make_recipe(db_session)
+
+    response = client.put("/api/recipes/1/photo", content=mpo_bytes())
+
+    assert response.status_code == 200
+    token = response.json()["photo"]
+    stored = open_image(version_path(token, "large").read_bytes())
+    assert stored.size == (40, 30)
+    pixel = stored.getpixel((20, 15))
+    assert sum((a - b) ** 2 for a, b in zip(pixel, RED)) < sum(
+        (a - b) ** 2 for a, b in zip(pixel, BLUE)
+    )
+
+
+async def test_broken_color_profile_upload_is_stored(client, db_session):
+    # Scenario "Broken color profile" (recipe-photo-api spec): the unreadable
+    # profile is ignored, the answer is 200.
+    await make_recipe(db_session)
+
+    response = client.put("/api/recipes/1/photo", content=jpeg_with_broken_profile())
+
+    assert response.status_code == 200
+    assert response.json()["photo"]
+
+
+async def test_a_failure_in_the_middle_of_the_processing_is_a_422(
+    client, db_session, monkeypatch
+):
+    # Design D3: every failure while processing is a 422, never a 500. The
+    # recipe and its photo stay, and no file is written.
+    await make_recipe(db_session)
+
+    def boom(*args, **kwargs):
+        raise OSError("the decoder fell over")
+
+    monkeypatch.setattr("app.photos.images.ImageOps.exif_transpose", boom)
+    response = client.put("/api/recipes/1/photo", content=jpeg_bytes())
+
+    assert response.status_code == 422
+    assert response.json()["detail"]["message"]
+    assert client.get("/api/recipes/1").json()["photo"] is None
+    assert stored_files() == []
+
+
+async def test_a_recipe_deleted_while_the_photo_is_processed_answers_404(
+    client, db_session, tmp_path, monkeypatch
+):
+    # Design D4: the recipe is gone by the time the photo is stored -> 404,
+    # and the new files are removed again.
+    await make_recipe(db_session)
+
+    from app.api.routes import photos as photos_module
+
+    real_write = photos_module.write_versions
+
+    def delete_recipe_then_write(token, versions):
+        connection = sqlite3.connect(tmp_path / "recipes.db")
+        connection.execute("DELETE FROM recipes WHERE id = 1")
+        connection.commit()
+        connection.close()
+        real_write(token, versions)
+
+    monkeypatch.setattr(photos_module, "write_versions", delete_recipe_then_write)
+    response = client.put("/api/recipes/1/photo", content=jpeg_bytes())
+
+    assert response.status_code == 404
     assert stored_files() == []
 
 

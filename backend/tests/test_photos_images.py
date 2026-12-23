@@ -48,6 +48,47 @@ def open_jpeg(data: bytes) -> Image.Image:
     return Image.open(io.BytesIO(data))
 
 
+def png_header_patched(size: tuple[int, int]) -> bytes:
+    """A small, valid PNG whose IHDR declares other dimensions; the pixel data
+    belongs to a 100 x 100 image, so decoding could never succeed."""
+    buffer = io.BytesIO()
+    Image.new("RGB", (100, 100)).save(buffer, format="PNG")
+    patched = bytearray(buffer.getvalue())
+    struct.pack_into(">II", patched, 16, size[0], size[1])  # width and height in IHDR
+    patched[29:33] = struct.pack(">I", zlib.crc32(bytes(patched[12:29])))
+    return bytes(patched)
+
+
+def jpeg_header_patched(size: tuple[int, int]) -> bytes:
+    """A small, valid JPEG whose SOF0 marker declares other dimensions."""
+    damaged = bytearray(jpeg_bytes((100, 100)))
+    start = damaged.find(b"\xff\xc0")  # the start of frame marker
+    assert start > 0
+    struct.pack_into(">HH", damaged, start + 5, size[1], size[0])  # height, width
+    return bytes(damaged)
+
+
+def mpo_bytes() -> bytes:
+    """An MPO file with two pictures, the first red and the second blue,
+    as some phones write a burst of shots."""
+    first = Image.new("RGB", (40, 30), RED)
+    second = Image.new("RGB", (40, 30), BLUE)
+    buffer = io.BytesIO()
+    first.save(buffer, format="MPO", save_all=True, append_images=[second])
+    data = buffer.getvalue()
+    assert open_jpeg(data).format == "MPO"
+    return data
+
+
+def jpeg_with_broken_profile() -> bytes:
+    """A valid JPEG whose embedded color profile is garbage bytes."""
+    buffer = io.BytesIO()
+    Image.new("RGB", (400, 300), RED).save(
+        buffer, format="JPEG", icc_profile=b"this is not a color profile"
+    )
+    return buffer.getvalue()
+
+
 # Scenario "Accepted formats" (recipe-photo-api spec) on the module.
 @pytest.mark.parametrize("maker", [jpeg_bytes, png_bytes, webp_bytes])
 def test_accepted_formats(maker):
@@ -95,7 +136,8 @@ def test_small_photo_is_not_enlarged():
     assert open_jpeg(versions.small).size == (300, 200)
 
 
-# Scenario "Rotated photo with a location" (recipe-photo-api spec).
+# Scenario "Rotated photo with a location" (recipe-photo-api spec), with the
+# comment of task 11.1: the versions carry no EXIF data and no comment.
 def test_rotated_photo_with_a_location_is_straightened_and_stripped():
     image = Image.new("RGB", (400, 300), BLUE)
     image.paste(RED, (0, 0, 60, 300))  # a red band on the left of the stored picture
@@ -107,9 +149,10 @@ def test_rotated_photo_with_a_location_is_straightened_and_stripped():
     gps[0x0002] = [IFDRational(31), IFDRational(8), IFDRational(13)]  # 31° 8′ 13″
     exif[0x8825] = gps
     buffer = io.BytesIO()
-    image.save(buffer, format="JPEG", exif=exif)
+    image.save(buffer, format="JPEG", exif=exif, comment=b"a secret comment")
     source = buffer.getvalue()
     assert open_jpeg(source).getexif()[0x8825]  # the upload really carries GPS data
+    assert open_jpeg(source).info.get("comment")  # and a comment
 
     versions = make_versions(source)
 
@@ -123,6 +166,54 @@ def test_rotated_photo_with_a_location_is_straightened_and_stripped():
         assert sum((a - b) ** 2 for a, b in zip(bottom, BLUE)) < sum((a - b) ** 2 for a, b in zip(bottom, RED))
         assert len(stored.getexif()) == 0
         assert "exif" not in stored.info
+        assert not stored.info.get("comment")
+
+
+# Scenario "Too many pixels" (recipe-photo-api spec): the PNG limit is 16
+# million pixels. 17 million (5000 x 3400) is just over it; 400 million
+# (20000 x 20000) is more than twice Pillow's own bomb limit, which must not
+# hide the message on too many pixels (design D3). Both refuse from the header
+# alone: the pixel data of the patched file belongs to a 100 x 100 image.
+@pytest.mark.parametrize("size", [(5000, 3400), (20000, 20000)])
+def test_png_header_over_the_limit_is_refused_without_decoding(size):
+    with pytest.raises(ImageTooLargeError) as refusal:
+        make_versions(png_header_patched(size))
+
+    assert "pixels" in str(refusal.value)
+
+
+# Scenario "Too many pixels" (recipe-photo-api spec) for a JPEG: at most 64
+# million pixels; 9000 x 7200 is over the limit.
+def test_jpeg_header_over_the_limit_is_refused_without_decoding():
+    with pytest.raises(ImageTooLargeError):
+        make_versions(jpeg_header_patched((9000, 7200)))
+
+
+# Scenario "JPEG with several pictures" (recipe-photo-api spec): an MPO file,
+# as some phones write it, is a JPEG; its first picture is used.
+def test_mpo_uses_its_first_picture():
+    versions = make_versions(mpo_bytes())
+
+    stored = open_jpeg(versions.large)
+    assert stored.size == (40, 30)
+    pixel = stored.getpixel((20, 15))
+    assert sum((a - b) ** 2 for a, b in zip(pixel, RED)) < sum(
+        (a - b) ** 2 for a, b in zip(pixel, BLUE)
+    )
+
+
+# Scenario "Broken color profile" (recipe-photo-api spec): a color profile
+# that cannot be read is ignored, the photo is still stored (design D3).
+def test_broken_color_profile_is_ignored():
+    versions = make_versions(jpeg_with_broken_profile())
+
+    stored = open_jpeg(versions.large)
+    assert stored.size == (400, 300)
+    pixel = stored.getpixel((200, 150))
+    assert sum((a - b) ** 2 for a, b in zip(pixel, RED)) < sum(
+        (a - b) ** 2 for a, b in zip(pixel, BLUE)
+    )
+    assert "icc_profile" not in stored.info
 
 
 # Scenario "Other content with an image type" (recipe-photo-api spec) on the module.

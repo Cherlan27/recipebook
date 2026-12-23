@@ -310,6 +310,20 @@ describe('uploadPhoto', () => {
     expect(error.message).toBe('The photo is too large.')
   })
 
+  it('throws PhotoRefusedError with the fallback message when the answer has no JSON', async () => {
+    // The proxy (Caddy) answers a body above its limit with 413 and no JSON.
+    stubFetch({
+      ok: false,
+      status: 413,
+      json: () => Promise.reject(new SyntaxError('Unexpected token < in JSON at position 0')),
+    })
+
+    const error = await uploadPhoto(5, file).catch((caught) => caught)
+
+    expect(error).toBeInstanceOf(PhotoRefusedError)
+    expect(error.message).toBe('This photo could not be accepted. Choose another one.')
+  })
+
   it('throws NotFoundError on 404 and UnauthenticatedError on 401', async () => {
     stubFetch({ ok: false, status: 404 })
     await expect(uploadPhoto(999, file)).rejects.toBeInstanceOf(NotFoundError)

@@ -250,6 +250,44 @@ export default function register(check, { shots }) {
     ]
   })
 
+  // Scenario "Preview under the security headers" (recipe-photo design D10):
+  // the preview of a chosen file uses a `blob:` address, which the CSP of the
+  // app allows for images. The check runs against the real app, so the real
+  // headers are in place; a blocked image would not load and the browser would
+  // log a CSP error, which fails every check anyway.
+  check('the preview works under the security headers', [true, true], async (page) => {
+    const id = await createRecipe(page, 971, 'Foto CSP Zzz', 'fotocsp')
+    await openEdit(page, id)
+    await page.locator('.photo-field').waitFor()
+
+    const [isBlob, loaded] = await page.evaluate(async () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 100
+      canvas.height = 80
+      const ctx = canvas.getContext('2d')
+      ctx.fillStyle = '#b91c1c'
+      ctx.fillRect(0, 0, 100, 80)
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg'))
+      const transfer = new DataTransfer()
+      transfer.items.add(new File([blob], 'foto.jpg', { type: 'image/jpeg' }))
+      const input = document.querySelector('input[type="file"]')
+      input.files = transfer.files
+      input.dispatchEvent(new Event('change'))
+      // Wait until the preview img has an address and finished loading.
+      const img = await new Promise((resolve) => {
+        const check = () => {
+          const preview = document.querySelector('.photo-preview img')
+          if (preview !== null && preview.complete && preview.src !== '') resolve(preview)
+          else setTimeout(check, 50)
+        }
+        check()
+      })
+      return [img.src.startsWith('blob:'), img.naturalWidth > 0]
+    })
+
+    return [isBlob, loaded]
+  })
+
   // The new texts have a contrast of at least 4.5:1 (recipe-ui spec).
   check('the photo texts are readable (4.5:1)', [true, true, true], async (page) => {
     const id = await createRecipe(page, 961, 'Foto Text Zzz', 'fototext')

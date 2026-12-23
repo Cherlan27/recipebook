@@ -14,6 +14,9 @@ BODY_FILE=.check-proxy-body.tmp
 EMPTY_ENV_FILE=.check-proxy-empty.env
 SLOW_FILE=.check-proxy-slow.tmp
 SLOW_RESULT=.check-proxy-slow-result.tmp
+COOKIE_FILE=.check-proxy-cookie.tmp
+PHOTO_FILE=.check-proxy-photo.tmp
+PHOTO_RECIPE_NR=101
 SLOW_PID=
 HTTPS=https://localhost:18443
 HTTP=http://localhost:18080
@@ -37,7 +40,7 @@ cleanup() {
   docker compose -p "$PROJECT" -f docker-compose.yml -f docker-compose.check.yml \
     --env-file "$ENV_FILE" down --volumes --remove-orphans >/dev/null 2>&1 || true
   rm -rf data-check "$ENV_FILE" "$BODY_FILE" "$EMPTY_ENV_FILE" \
-    "$SLOW_FILE" "$SLOW_RESULT"
+    "$SLOW_FILE" "$SLOW_RESULT" "$COOKIE_FILE" "$PHOTO_FILE"
 }
 trap cleanup EXIT
 
@@ -153,6 +156,94 @@ check_slow_upload() {
   elapsed=$(($(cat "$SLOW_FILE") - start))
   echo "slow upload: the connection ended after ${elapsed}s, /health answered $health meanwhile"
   [ "$health" = 200 ] && [ "$elapsed" -ge 25 ] && [ "$elapsed" -le 40 ]
+}
+
+# --- The photo checks of issue #4 --------------------------------------------------------
+
+login_cookie() {
+  # Logs in as the check user and keeps the session cookie in a file.
+  rm -f "$COOKIE_FILE"
+  local code
+  code=$(curl -sk -o /dev/null -w "%{http_code}" -c "$COOKIE_FILE" -X POST "$HTTPS/api/auth/login" \
+    -H "content-type: application/json" \
+    -d "{\"username\": \"$CHECK_USER\", \"password\": \"$CHECK_PASSWORD\"}") || return 1
+  [ "$code" = 200 ]
+}
+
+make_photo() { # $1: WIDTHxHEIGHT, $2: the file on the host
+  # The image is made with Pillow in the app container, so the host needs no
+  # tooling and the bytes are the real thing a phone would send.
+  local width="${1%x*}" height="${1#*x}"
+  compose exec -T recipebook python -c "
+from PIL import Image
+image = Image.new('RGB', ($width, $height), (200, 30, 30))
+image.paste((30, 30, 200), (0, 0, $width // 2, $height // 2))
+image.save('/tmp/check-photo.jpg', format='JPEG')
+" >/dev/null || return 1
+  compose cp recipebook:/tmp/check-photo.jpg "$2" >/dev/null || return 1
+}
+
+photo_recipe_id() { # answers the id of the check recipe, created once
+  # Creates the recipe (a 409 means an earlier check created it) and looks the
+  # id up by its number; 101 is PHOTO_RECIPE_NR.
+  local code body id
+  code=$(curl -sk -o /dev/null -w "%{http_code}" -b "$COOKIE_FILE" -X POST "$HTTPS/api/recipes" \
+    -H "content-type: application/json" -d "{\"nr\": $PHOTO_RECIPE_NR, \"name\": \"Check soup\"}") || return 1
+  case "$code" in
+    201 | 409) ;;
+    *) return 1 ;;
+  esac
+  body=$(curl -sk -b "$COOKIE_FILE" "$HTTPS/api/recipes?q=Check%20soup") || return 1
+  id=$(printf '%s' "$body" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);const hit=r.items.find(x=>x.nr===101);process.stdout.write(hit?String(hit.id):"")})') || return 1
+  [ -n "$id" ] && printf '%s' "$id"
+}
+
+check_photo_through_proxy() {
+  # Scenario "Photo through the proxy" (recipe-photo design D9): a photo of a
+  # normal size passes the proxy, is stored by the app and is served back.
+  login_cookie || return 1
+  local id
+  id=$(photo_recipe_id) || return 1
+  make_photo 400x300 "$PHOTO_FILE" || return 1
+  local code served
+  code=$(curl -sk -o /dev/null -w "%{http_code}" -b "$COOKIE_FILE" -X PUT "$HTTPS/api/recipes/$id/photo" \
+    -H "content-type: image/jpeg" --data-binary "@$PHOTO_FILE") || return 1
+  [ "$code" = 200 ] || return 1
+  served=$(curl -sk -o /dev/null -w "%{http_code} %{content_type}" -b "$COOKIE_FILE" "$HTTPS/api/recipes/$id/photo") || return 1
+  [ "$served" = "200 image/jpeg" ]
+}
+
+check_photo_body_too_large() {
+  # Scenario "Photo body too large" (recipe-photo design D9): the proxy
+  # rejects a photo body above its 16 MB limit before the app reads it; a
+  # stranger needs no session to be turned away.
+  head -c 17000000 /dev/zero | tr '\0' 'a' > "$PHOTO_FILE" || return 1
+  local code
+  code=$(curl -sk -o /dev/null -w "%{http_code}" -X PUT "$HTTPS/api/recipes/1/photo" \
+    -H "content-type: image/jpeg" --data-binary "@$PHOTO_FILE") || return 1
+  [ "$code" = 413 ]
+}
+
+check_largest_photos_in_container() {
+  # Scenario "Largest photos in the container" (recipe-photo design D3): the
+  # largest allowed photo, a JPEG of exactly 64 million pixels, passes the
+  # proxy and the app stores it without the container restarting or being
+  # OOM-killed; the 512 MB limit holds.
+  login_cookie || return 1
+  local id container restarts_before state_after
+  id=$(photo_recipe_id) || return 1
+  container=$(compose ps -q recipebook) || return 1
+  restarts_before=$(docker inspect -f '{{.RestartCount}}' "$container") || return 1
+  make_photo 8000x8000 "$PHOTO_FILE" || return 1
+  local code
+  code=$(curl -sk -o /dev/null -w "%{http_code}" -b "$COOKIE_FILE" -X PUT "$HTTPS/api/recipes/$id/photo" \
+    -H "content-type: image/jpeg" --data-binary "@$PHOTO_FILE") || return 1
+  [ "$code" = 200 ] || return 1
+  local served
+  served=$(curl -sk -o /dev/null -w "%{http_code}" -b "$COOKIE_FILE" "$HTTPS/api/recipes/$id/photo") || return 1
+  [ "$served" = 200 ] || return 1
+  state_after=$(docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}}' "$container") || return 1
+  [ "$state_after" = "$restarts_before false" ]
 }
 
 check_memory_limit() {
@@ -313,8 +404,13 @@ SLOW_PID=
 cat "$SLOW_RESULT"
 report "$status" "Body that arrives too slowly is ended"
 
+# The photo logins happen before the forged-header check, which blocks the
+# address for new logins with its 20 failed ones.
 for check in \
   "check_secure_cookie|Login over HTTPS sets a Secure cookie" \
+  "check_photo_through_proxy|Photo through the proxy" \
+  "check_photo_body_too_large|Photo body too large is rejected" \
+  "check_largest_photos_in_container|Largest photos in the container" \
   "check_forged_header|Forged address header through the proxy" \
   "check_name_missing|Name is missing stops the deployment" \
   "check_certificate_survives|Certificate survives a new container"

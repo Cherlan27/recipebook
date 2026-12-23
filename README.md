@@ -137,8 +137,10 @@ needs (next section).
 
 ### Opening the application to the internet
 
-Caddy rejects request bodies larger than 1 MB and ends a request whose body is
-not complete after 30 seconds, and the application container may use at most
+Caddy rejects request bodies larger than 1 MB, with one exception: the recipe
+photo address allows up to 16 MB (ADR-17), and the application checks the
+session before it reads a photo body. Caddy ends a request whose body is not
+complete after 30 seconds, and the application container may use at most
 512 MB of memory.
 
 Do the steps in this order.
@@ -262,7 +264,8 @@ The deployment reads its values from `.env` on the device (see
   It is created and checked for writing at startup; when it is not usable,
   the container does not start and the error names the path. The default in
   the container lies inside the bind-mounted `data/` directory, so photos
-  survive restarts and rebuilds like the database.
+  survive restarts and rebuilds like the database. Every recipe has one
+  photo, at most 15 MB; the proxy allows 16 MB on the photo address (ADR-17).
 
 ### Database migrations on container start
 

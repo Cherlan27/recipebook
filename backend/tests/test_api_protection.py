@@ -105,6 +105,27 @@ async def test_write_without_a_session_changes_nothing(anonymous_client, db_sess
     assert await db_session.scalar(select(Recipe.id)) == stored_recipe.id
 
 
+async def test_photo_upload_without_a_session_does_not_read_the_body(
+    anonymous_client, stored_recipe, monkeypatch
+):
+    # Scenario "Without a session" (recipe-photo-api spec): the answer is 401
+    # and the body of the upload is not read, so strangers cannot fill the
+    # memory of the app with large bodies (recipe-photo design D9).
+    from app.api.routes import photos as photos_module
+
+    reads: list = []
+
+    async def record(request):
+        reads.append(request)
+        raise AssertionError("the route read the body without a session")
+
+    monkeypatch.setattr(photos_module, "_read_body", record)
+    response = anonymous_client.put("/api/recipes/1/photo", content=b"x" * (15 * 1024 * 1024 + 1))
+
+    assert response.status_code == 401
+    assert reads == []
+
+
 async def test_health_stays_public(anonymous_client):
     response = anonymous_client.get("/health")
 

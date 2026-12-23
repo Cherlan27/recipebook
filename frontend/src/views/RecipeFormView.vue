@@ -309,17 +309,18 @@ async function savePhoto() {
 
 /** A photo that failed after the recipe was saved (design D6, mockup states 5 and 7). */
 async function failPhoto(error: unknown) {
-  if (error instanceof BackendUnavailableError) {
-    photoFailure.value = {
-      message: 'The upload did not work. Try again, or leave without the photo.',
-      retryable: true,
-    }
-  } else if (error instanceof PhotoRefusedError) {
+  if (error instanceof PhotoRefusedError) {
     // The same file would fail again: drop it and ask for another one.
     photoFailure.value = { message: error.message, retryable: false }
     photoChoice.value = { kind: 'keep' }
   } else {
-    throw error
+    // The backend is unreachable, or it answered an unexpected status, or a
+    // proxy answered without JSON: every other failed answer ends in the
+    // alert, and the file stays so "Try again" can repeat the upload.
+    photoFailure.value = {
+      message: 'The upload did not work. Try again, or leave without the photo.',
+      retryable: true,
+    }
   }
   await nextTick()
   photoAlertBox.value?.focus()
