@@ -48,7 +48,7 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 9. Documentation
 
-- [ ] 9.1 arc42: chapter 05 (`GET /api/tags`, list envelope and parameters, `recipeFilter.ts`, `FilterPanel.vue`, `recipes.name_key`), chapter 08 (search normalization shared by tags and recipes), chapter 09 (ADR 12).
+- [x] 9.1 arc42: chapter 05 (`GET /api/tags`, list envelope and parameters, `recipeFilter.ts`, `FilterPanel.vue`, `recipes.name_key`), chapter 08 (search normalization shared by tags and recipes), chapter 09 (ADR 12).
 
 ## 10. Verification
 
