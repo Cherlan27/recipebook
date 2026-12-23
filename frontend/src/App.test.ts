@@ -9,7 +9,7 @@ import { routes } from './router'
 
 vi.mock('./api/recipes', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api/recipes')>()),
-  fetchRecipes: () => Promise.resolve([]),
+  fetchRecipes: () => Promise.resolve({ items: [], total: 0 }),
 }))
 
 async function mountApp() {
@@ -43,7 +43,9 @@ describe('App', () => {
           status: 200,
           json: () =>
             Promise.resolve(
-              url === '/api/recipes/1'
+              url === '/api/tags'
+                ? []
+                : url === '/api/recipes/1'
                 ? {
                     id: 1,
                     nr: 1,
@@ -58,7 +60,7 @@ describe('App', () => {
                     created_at: '2026-10-01T10:00:00',
                     updated_at: '2026-10-01T10:00:00',
                   }
-                : [],
+                : { items: [], total: 0 },
             ),
         }),
       ),

@@ -24,7 +24,7 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 ## 5. API client
 
 - [ ] 5.1 `fetchRecipes(params?, signal?)` returns `{items, total}` and builds `q`, repeated `tags`, `time`, `effort`, `kids`; `fetchTags()`; an aborted request rejects with the abort error, not `BackendUnavailableError` (design D7).
-- [ ] 5.2 Move `RecipeFormView` to the envelope (next number from `items`) and its tag suggestions to `fetchTags()`; its existing tests stay green with updated mocks only (design D5).
+- [x] 5.2 Move `RecipeFormView` to the envelope (next number from `items`) and its tag suggestions to `fetchTags()`; its existing tests stay green with updated mocks only (design D5).
 
 ## 6. Filter logic
 
@@ -32,19 +32,19 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 7. Overview
 
-- [ ] 7.1 Scenarios "Overview shows recipes sorted by number", "Card of a recipe with only the required fields", "Empty-database hint" with the envelope (`total` 0 hides search and "Filters").
-- [ ] 7.2 Scenarios "Search after typing stops" and "Clear the search" (300 ms, fake timers).
-- [ ] 7.3 Scenarios "Address restores the filters", "Back from a recipe"; filter changes use `router.replace` (design D6).
-- [ ] 7.4 Scenarios "Chip removed" and "Count with filters": chip row with "Clear all", "N of T recipes" / "T recipes" in a polite live region.
-- [ ] 7.5 Scenario "No match" with "Clear search and filters".
-- [ ] 7.6 Scenarios "Older answer arrives late" and "Loading state": abort plus sequence guard, dimmed cards, "Searching …"; a failed request shows the backend-unreachable hint (design D7).
+- [x] 7.1 Scenarios "Overview shows recipes sorted by number", "Card of a recipe with only the required fields", "Empty-database hint" with the envelope (`total` 0 hides search and "Filters").
+- [x] 7.2 Scenarios "Search after typing stops" and "Clear the search" (300 ms, fake timers).
+- [x] 7.3 Scenarios "Address restores the filters", "Back from a recipe"; filter changes use `router.replace` (design D6).
+- [x] 7.4 Scenarios "Chip removed" and "Count with filters": chip row with "Clear all", "N of T recipes" / "T recipes" in a polite live region.
+- [x] 7.5 Scenario "No match" with "Clear search and filters".
+- [x] 7.6 Scenarios "Older answer arrives late" and "Loading state": abort plus sequence guard, dimmed cards, "Searching …"; a failed request shows the backend-unreachable hint (design D7).
 
 ## 8. Filter panel
 
-- [ ] 8.1 Scenarios "Count on the Filters button" and "Main button closes without changing the result": `components/FilterPanel.vue` in a `Drawer` (bottom below 640 px, right from 640 px), "×", Escape, backdrop, "Clear all", the note on empty values (design D9).
-- [ ] 8.2 Scenarios "Quick pick" and "Rare tag found by search": six "Most used" toggle buttons with counts from `fetchTags()`, "Other tags" `AutoComplete` without the quick picks.
-- [ ] 8.3 Scenarios "Range text and parameter", "Open top stop", "Full range does not filter": three range sliders, value text above each, commit on `slideend` and 300 ms after a key, per-thumb label and `aria-valuetext` (design D8).
-- [ ] 8.4 Styles from the mockups (`filter.css`) into the components or `style.css`: thumbs 28 px with a 44 px hit area, selected tag count pure white, contrast at least 4.5:1.
+- [x] 8.1 Scenarios "Count on the Filters button" and "Main button closes without changing the result": `components/FilterPanel.vue` in a `Drawer` (bottom below 640 px, right from 640 px), "×", Escape, backdrop, "Clear all", the note on empty values (design D9).
+- [x] 8.2 Scenarios "Quick pick" and "Rare tag found by search": six "Most used" toggle buttons with counts from `fetchTags()`, "Other tags" `AutoComplete` without the quick picks.
+- [x] 8.3 Scenarios "Range text and parameter", "Open top stop", "Full range does not filter": three range sliders, value text above each, commit on `slideend` and 300 ms after a key, per-thumb label and `aria-valuetext` (design D8).
+- [x] 8.4 Styles from the mockups (`filter.css`) into the components or `style.css`: thumbs 28 px with a 44 px hit area, selected tag count pure white, contrast at least 4.5:1.
 
 ## 9. Documentation
 
