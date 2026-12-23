@@ -127,6 +127,20 @@ export default function register(check) {
     const button = (await contrast(page.getByRole('button', { name: 'Create recipe' }))) >= 4.5
     return [tag, badge, quickTag, field, fieldBorder, button]
   })
+  check('hover is visible on secondary and text buttons', ['rgb(230, 237, 226)', 'rgb(230, 237, 226)'], async (page) => {
+    // "Edit" in a detail view is .btn-secondary, "Cancel" in the form is .btn-text.
+    await page.goto('/#/recipes/1')
+    await page.getByRole('link', { name: 'Edit' }).waitFor()
+    await page.getByRole('link', { name: 'Edit' }).hover()
+    await settled(page)
+    const edit = await page.getByRole('link', { name: 'Edit' }).evaluate((el) => getComputedStyle(el).backgroundColor)
+    await page.goto('/#/recipes/new')
+    await page.getByRole('button', { name: 'Cancel' }).waitFor()
+    await page.getByRole('button', { name: 'Cancel' }).hover()
+    await settled(page)
+    const cancel = await page.getByRole('button', { name: 'Cancel' }).evaluate((el) => getComputedStyle(el).backgroundColor)
+    return [edit, cancel]
+  })
   check('the suggestion chosen with the arrow keys is visible', [true, true, true], async (page) => {
     await page.goto('/#/recipes/new')
     await page.locator('#name').waitFor()

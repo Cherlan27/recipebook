@@ -13,7 +13,7 @@ Colors only: no change to layout, sizes, fonts or texts. The approved values are
 
 - [x] 3.1 Create `frontend/ui-checks/colors.check.mjs` in the style of `form.check.mjs`, with checks for the scenarios "PrimeVue renders the sage primary color", "No orange is left", "Text and controls are readable" and "Errors do not depend on color alone". For "No orange is left" compare computed colors with the eleven old preset values, `#faf7f2` and `#ede5da`; wait until the hover transition or dialog animation has ended. To prove that the check can fail, run it once against the old `theme.ts` and `style.css` (`git stash` or a temporary edit) and report the result.
 - [x] 3.2 Scenario "The suggestion chosen with the arrow keys is visible": add the check, see it fail, then style `.p-autocomplete-option.p-focus` and the existing selected rule with `--primary-soft`, and the `.uses` count inside with `--muted-on-ground` (design D4).
-- [ ] 3.3 Scenario "Hover is visible on secondary and text buttons": add the check, see it fail, then use `--primary-soft` in `.btn-secondary:hover` and `.btn-text:hover`.
+- [x] 3.3 Scenario "Hover is visible on secondary and text buttons": add the check, see it fail, then use `--primary-soft` in `.btn-secondary:hover` and `.btn-text:hover`.
 - [ ] 3.4 Scenario "A disabled stepper button looks inactive": add the check, see it fail, then set the border of `.stepper button[disabled]` to `--line`.
 - [ ] 3.5 Scenario "The browser tab shows the sage icon": add a check that the served `/favicon.svg` equals `docs/design/issue-32-sage-colors/favicon.svg` (ignore line endings), see it fail, then copy the file to `frontend/public/favicon.svg`.
 

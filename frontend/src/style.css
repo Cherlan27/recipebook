@@ -434,8 +434,9 @@ h2 {
   background: transparent;
   color: var(--primary-hover);
 }
+/* Hover uses --primary-soft so it is clearly visible (UX review U2). */
 .btn-text:hover {
-  background: var(--primary-tint);
+  background: var(--primary-soft);
   color: var(--primary-hover);
 }
 .btn-secondary {
@@ -444,7 +445,7 @@ h2 {
   border: 1px solid var(--primary-border);
 }
 .btn-secondary:hover {
-  background: var(--primary-tint);
+  background: var(--primary-soft);
   color: var(--primary-hover);
 }
 .btn-danger-outline {
