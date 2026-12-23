@@ -190,14 +190,65 @@ export default function register(check) {
     const served = (await (await page.request.get('/favicon.svg')).text()).replace(/\r\n/g, '\n')
     return served.trim() === APPROVED_FAVICON.trim()
   })
-  check('errors do not depend on color alone', [true, true], async (page) => {
+  check('errors do not depend on color alone', [true, true, true], async (page) => {
     await page.goto('/#/recipes/new')
     await page.locator('#name').waitFor()
     await page.getByRole('button', { name: 'Create recipe' }).click()
     await page.locator('#name-error').waitFor()
-    return page.evaluate(() => [
-      getComputedStyle(document.querySelector('#name')).borderTopColor === 'rgb(185, 28, 28)',
-      (document.querySelector('#name-error')?.innerText ?? '').trim().length > 0,
-    ])
+    return page.evaluate(() => {
+      const icon = document.querySelector('#name-error svg')
+      const rect = icon?.getBoundingClientRect()
+      return [
+        getComputedStyle(document.querySelector('#name')).borderTopColor === 'rgb(185, 28, 28)',
+        (document.querySelector('#name-error')?.innerText ?? '').trim().length > 0,
+        icon !== null &&
+          icon.getAttribute('aria-hidden') === 'true' &&
+          rect.width > 0 &&
+          rect.height > 0 &&
+          getComputedStyle(icon).flexShrink === '0',
+      ]
+    })
   })
+  /** Measures a toast: background, text contrast, icon contrast, close button and border. */
+  const toastReadability = async (page, severity) => {
+    const toast = page.locator(`.p-toast-message-${severity}`).first()
+    await toast.waitFor()
+    await settled(page) // the colors are measured after the opening animation
+    const colors = await toast.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return {
+        background: style.backgroundColor,
+        text: getComputedStyle(element.querySelector('.p-toast-summary')).color,
+        icon: getComputedStyle(element.querySelector('.p-toast-message-icon')).color,
+        close: getComputedStyle(element.querySelector('.p-toast-close-button')).color,
+        border: style.borderTopColor,
+      }
+    })
+    return [
+      colors.background === 'rgb(15, 23, 42)', // --heading, as in the mockup
+      ratio(colors.text, colors.background) >= 4.5,
+      ratio(colors.icon, colors.background) >= 3,
+      colors.close === 'rgb(255, 255, 255)',
+      colors.border === 'rgba(0, 0, 0, 0)', // no colored border
+    ]
+  }
+  check('toasts are readable', Array(10).fill(true), async (page) => {
+    // The success toast after a save.
+    await page.goto('/#/recipes/new')
+    await page.locator('#name').fill('Toast readability')
+    await page.getByRole('button', { name: 'Create recipe' }).click()
+    const success = await toastReadability(page, 'success')
+    // The error toast after a delete that fails: the route answers with 500,
+    // so nothing is deleted and the recipe stays.
+    await page.goto('/#/recipes/1')
+    await page.getByRole('button', { name: 'Delete' }).waitFor()
+    await page.route('**/api/recipes/1', async (intercepted) => {
+      if (intercepted.request().method() === 'DELETE') await intercepted.fulfill({ status: 500, body: '' })
+      else await intercepted.continue()
+    })
+    await page.getByRole('button', { name: 'Delete' }).click()
+    await page.getByRole('button', { name: 'Delete recipe' }).click()
+    const error = await toastReadability(page, 'error')
+    return [...success, ...error]
+  }, { consoleErrors: /status of 5\d\d/ })
 }

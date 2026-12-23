@@ -826,6 +826,10 @@ h2 {
   line-height: 1.4;
   color: var(--danger);
 }
+.field-error svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
 .alert {
   display: flex;
   gap: 10px;
@@ -880,6 +884,30 @@ h2 {
 }
 .confirm-danger.p-button:hover {
   background: var(--danger-hover);
+}
+
+/* Toast (mockup issue-25-recipe-form/form.css .toast, review R4): dark
+   background with white text, the severity icon carries the color. Position,
+   size, duration and texts stay the PrimeVue defaults. The .p-toast prefix
+   out-specifies the theme's single-class severity rules. */
+.p-toast .p-toast-message {
+  background: var(--heading);
+  border-color: transparent; /* no colored border */
+  color: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2);
+}
+.p-toast .p-toast-message-success .p-toast-message-icon {
+  color: #86efac;
+}
+.p-toast .p-toast-message-error .p-toast-message-icon {
+  color: var(--danger-border);
+}
+/* The close button stays visible on the dark background. */
+.p-toast .p-toast-message .p-toast-close-button:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+.p-toast .p-toast-message .p-toast-close-button:focus-visible {
+  outline-color: #ffffff;
 }
 
 @media (min-width: 640px) {
