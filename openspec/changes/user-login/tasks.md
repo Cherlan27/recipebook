@@ -18,8 +18,8 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 4. Slow down logins
 
-- [ ] 4.1 Throttle module (design D5): scenarios "Sixth attempt has to wait", "Login after the wait", "Failure after the wait", "Count resets after 15 minutes", "Unknown username is slowed down too", "Other accounts are not affected"; tests for the limit of 1000 names and for parallel attempts that are counted before the hash check.
-- [ ] 4.2 Login log (design D11), tested with `caplog`: scenarios "Successful and failed login in the log", "Unknown username in the log", "Start of a wait in the log".
+- [x] 4.1 Throttle module (design D5): scenarios "Sixth attempt has to wait", "Login after the wait", "Failure after the wait", "Count resets after 15 minutes", "Unknown username is slowed down too", "Other accounts are not affected"; tests for the limit of 1000 names and for parallel attempts that are counted before the hash check.
+- [x] 4.2 Login log (design D11), tested with `caplog`: scenarios "Successful and failed login in the log", "Unknown username in the log", "Start of a wait in the log".
 
 ## 5. Protect the API
 
