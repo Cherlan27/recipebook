@@ -133,6 +133,23 @@ After 5 failed logins in a row for one username, further logins for it SHALL ans
 - **WHEN** "ben" logs in with the correct password
 - **THEN** the login succeeds
 
+### Requirement: Logins are logged without secrets
+The container log SHALL contain an entry for every successful login, every failed login, and every start of a wait. An entry SHALL name the account if it exists. For an unknown username the entry SHALL say so without the entered value, because people sometimes type a password into the username field. No entry SHALL contain a password or a session token. Logins rejected with `429` SHALL NOT add entries of their own.
+
+#### Scenario: Successful and failed login in the log
+- **GIVEN** the account "Anna"
+- **WHEN** a login for "anna" fails and the next one succeeds
+- **THEN** the log has one warning about the failure and one info entry about the success, both with "Anna"
+- **AND** neither the passwords nor the session token occur in the log
+
+#### Scenario: Unknown username in the log
+- **WHEN** a login uses an unknown username
+- **THEN** the log has a warning about an unknown username, without the entered username and password
+
+#### Scenario: Start of a wait in the log
+- **WHEN** 5 logins for "anna" fail and 3 more are rejected with `429`
+- **THEN** the log has 5 warnings about failures and one about the wait, and none for the rejected logins
+
 ### Requirement: The operator manages accounts with a command
 A command on the server SHALL add an account, set a new password, block an account and unblock it. It SHALL ask for a password twice without showing it and never take it as an argument. A password SHALL have 12 to 128 characters, a username 1 to 50 characters after trimming. A new password and blocking SHALL end all sessions of the account. An error SHALL be named, change nothing and give a non-zero exit code.
 

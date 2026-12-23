@@ -30,6 +30,8 @@ See proposal.md for the motivation and ADR 13 for the main decision (accounts, d
 
 **D10 – Logout with unsaved input.** The header first navigates to `/login`, so the existing "Discard your changes?" question of the form applies. Only if the navigation happened, it sends the logout. If that fails, it goes back and shows a toast; the user stays logged in. The guard therefore does not redirect logged-in users away from `/login`.
 
+**D11 – Login log.** The login route writes to the `uvicorn.error` logger, the only one that reaches the container log: info for a success, warning for a failure and for the start of a wait. It logs the stored username, never the entered one. Client addresses are left to #28, because they are only reliable behind the proxy. Rejected: an entry per `429`, because an attacker could fill the SD card.
+
 ## Risks / Trade-offs
 
 - [Someone who knows a username can keep its login slowed down] → running sessions are not affected; limits per address come with #28.

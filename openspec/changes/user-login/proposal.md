@@ -8,6 +8,7 @@ Everyone who reaches the app can read, change and delete all recipes. That is ac
 - New endpoints `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`. The issue names them without the `/api` prefix; they follow the existing routes.
 - Two new tables, `users` and `sessions`. Recipes stay unchanged.
 - Failed logins are slowed down: after 5 failures in a row for a username, 30 seconds wait.
+- Logins and failed logins are written to the container log, without secrets.
 - A command in the container adds accounts, sets passwords, blocks and unblocks accounts.
 - `/docs`, `/redoc` and `/openapi.json` are off unless switched on; `make backend` switches them on.
 - Login page, a header with username and "Log out", return to the wanted page after login, and a login dialog in the recipe form that keeps unsaved input.
@@ -18,7 +19,7 @@ Not included: registration, password reset by email, roles, two-factor login, re
 ## Capabilities
 
 ### New Capabilities
-- `user-auth`: accounts, sessions, protection of the API, slowed-down logins, account command.
+- `user-auth`: accounts, sessions, protection of the API, slowed-down logins, login log, account command.
 - `login-ui`: login page, header, handling of an expired session in the user interface.
 
 ### Modified Capabilities

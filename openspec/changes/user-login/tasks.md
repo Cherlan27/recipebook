@@ -19,6 +19,7 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 ## 4. Slow down logins
 
 - [ ] 4.1 Throttle module (design D5): scenarios "Sixth attempt has to wait", "Login after the wait", "Failure after the wait", "Count resets after 15 minutes", "Unknown username is slowed down too", "Other accounts are not affected"; tests for the limit of 1000 names and for parallel attempts that are counted before the hash check.
+- [ ] 4.2 Login log (design D11), tested with `caplog`: scenarios "Successful and failed login in the log", "Unknown username in the log", "Start of a wait in the log".
 
 ## 5. Protect the API
 
@@ -48,7 +49,7 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 10. Documentation and configuration
 
-- [ ] 10.1 README: create the first account after the deploy, manage accounts, new environment variables; the note "no authentication" changes to "login, but no TLS yet (#28)". `docker-compose.yml` names `RECIPEBOOK_SESSION_COOKIE_SECURE: "false"` with a comment on #28.
+- [ ] 10.1 README: create the first account after the deploy, manage accounts, find failed logins in the container log, new environment variables; the note "no authentication" changes to "login, but no TLS yet (#28)". `docker-compose.yml` names `RECIPEBOOK_SESSION_COOKIE_SECURE: "false"` with a comment on #28.
 - [ ] 10.2 arc42 chapter 05: auth routes, protected router, account command, new tables, new frontend modules. `CLAUDE.md`: the same in the architecture section, and that new routes go into the protected router.
 
 ## 11. Verification
