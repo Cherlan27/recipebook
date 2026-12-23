@@ -388,6 +388,160 @@ export default function register(check, { shots }) {
     { width: 390, touch: true },
   )
 
+  // Review R15: a removal aborts a week request that is running, so the
+  // shown week loads again. Proof of the finding: the removal fails, "Next
+  // week" with a slow answer, "Try again" while it loads: without the fix,
+  // 7 skeletons stay for good, without an error.
+  check(
+    'A removal after paging reloads the shown week',
+    { heading: '28 Dec – 3 Jan 2027', skeletons: 0, ready: true },
+    async (page, context) => {
+      await pinClock(page)
+      // An entry only this check removes, so no other check is affected.
+      const created = await context.request.post('/api/recipes', {
+        data: {
+          nr: 10, name: 'Kartoffelgratin', effort: 2, time_minutes: 45, kids_favorite: 6,
+          tags: ['main'], servings: 4, ingredients: 'water\nsalt', steps: 'Mix\nCook',
+        },
+      })
+      if (!created.ok()) throw new Error(`recipe seeding failed: ${created.status()} ${await created.text()}`)
+      const id = (await created.json()).id
+      const planned = await context.request.post('/api/plan', { data: { date: '2026-12-21', recipe_id: id } })
+      if (!planned.ok()) throw new Error(`plan seeding failed: ${planned.status()}`)
+      await openCalendar(page)
+
+      let deletes = 0
+      await page.route('**/api/plan**', async (route) => {
+        const request = route.request()
+        if (request.method() === 'DELETE') {
+          deletes += 1
+          // The first removal fails (proof), the retry succeeds.
+          if (deletes === 1) return route.fulfill({ status: 500, body: 'boom', contentType: 'text/plain' })
+        }
+        if (request.method() === 'GET' && request.url().includes('from=2026-12-28')) {
+          await new Promise((resolve) => setTimeout(resolve, 800)) // a slow answer
+        }
+        await route.continue()
+      })
+
+      await page.locator('[aria-label="Remove Kartoffelgratin from Monday 21 Dec"]').click()
+      await page.locator('.p-toast').waitFor() // the removal failed
+      await page.locator('button[aria-label="Next week"]').click()
+      // "Try again" while the next week loads (proof).
+      await page.locator('.p-toast .toast-action').click()
+      await page.waitForFunction(
+        () =>
+          document.querySelectorAll('.week .skeleton').length === 0 &&
+          [...document.querySelectorAll('.add')].length > 0 &&
+          [...document.querySelectorAll('.add')].every((button) => !button.disabled),
+        null,
+        { timeout: 5000 },
+      )
+      return {
+        heading: await heading(page),
+        skeletons: await page.locator('.week .skeleton').count(),
+        ready: true,
+      }
+    },
+    // The first removal fails on purpose (proof), the browser logs it.
+    { width: 390, touch: true, consoleErrors: /500 \(Internal Server Error\)/ },
+  )
+
+  // Review R16: "Undo" of a view that is gone still shows on the calendar
+  // that is open now. Proof: remove an entry, open a recipe, go back with
+  // "Calendar", press "Undo": the server has the recipe, and the calendar
+  // must show it too.
+  check(
+    'Undo of a gone view shows on the calendar',
+    { gone: 'gone', shown: 'shown' },
+    async (page, context) => {
+      await pinClock(page)
+      // An entry only this check touches, on a day no other check uses.
+      const created = await context.request.post('/api/recipes', {
+        data: {
+          nr: 11, name: 'Gulasch', effort: 2, time_minutes: 90, kids_favorite: 8,
+          tags: ['main'], servings: 4, ingredients: 'water\nsalt', steps: 'Mix\nCook',
+        },
+      })
+      if (!created.ok()) throw new Error(`recipe seeding failed: ${created.status()} ${await created.text()}`)
+      const id = (await created.json()).id
+      const planned = await context.request.post('/api/plan', { data: { date: '2026-12-27', recipe_id: id } })
+      if (!planned.ok()) throw new Error(`plan seeding failed: ${planned.status()}`)
+      // Monday carries a recipe, so the week has a link to a recipe page.
+      await seedPlan(context, [['2026-12-21', 4]])
+      await openCalendar(page)
+
+      await page.locator('[aria-label="Remove Gulasch from Sunday 27 Dec"]').click()
+      await page.locator('.p-toast').waitFor()
+      const gone = await page.evaluate(
+        () => ![...document.querySelectorAll('.day')][6].textContent.includes('Gulasch'),
+      )
+
+      // Open a recipe and go back with its "Calendar" link: a new view is
+      // shown (the coordinator's probe steps).
+      await page.locator('.meal a', { hasText: 'Lasagne' }).first().click()
+      await page.waitForURL(/#\/recipes\/\d+/)
+      await page.locator('a.back').click()
+      await page.locator('.day').first().waitFor()
+      await page.waitForFunction(
+        () => [...document.querySelectorAll('.add')].length > 0 && [...document.querySelectorAll('.add')].every((button) => !button.disabled),
+      )
+      const stillGone = await page.evaluate(
+        () => ![...document.querySelectorAll('.day')][6].textContent.includes('Gulasch'),
+      )
+
+      // "Undo" in the toast of the gone view.
+      await page.locator('.p-toast .toast-action').click()
+      await page.waitForFunction(
+        () => [...document.querySelectorAll('.day')][6].textContent.includes('Gulasch'),
+        null,
+        { timeout: 5000 },
+      )
+      return { gone: gone && stillGone ? 'gone' : 'NOTGONE', shown: 'shown' }
+    },
+    { width: 390, touch: true },
+  )
+
+  // Review R17: the remembered position belongs to the first placement of a
+  // view or is dropped, never used by paging. Proof: open a recipe in the
+  // week of 7 December, enter the calendar at another week, page back to
+  // 7 December: the page must not jump to the remembered position.
+  check(
+    'Paging never uses the remembered position',
+    { heading: '7 – 13 Dec 2026', atTop: true },
+    async (page, context) => {
+      await pinClock(page)
+      await seedPlan(context, [1, 2, 3, 4, 5, 6, 7].map((id) => ['2026-12-07', id]))
+      await openCalendar(page, '?week=2026-12-07')
+      const remembered = await page.evaluate(() => {
+        window.scrollTo(0, 280)
+        return window.scrollY
+      })
+
+      // Open a recipe in this week: the calendar remembers 280.
+      await page.locator('.meal a.open').first().click()
+      await page.waitForURL(/#\/recipes\/\d+\?week=2026-12-07/)
+
+      // Enter the calendar at the current week, then page back to the 7th.
+      await page.locator('.main-nav a').filter({ hasText: 'Calendar' }).click()
+      await page.locator('.day').first().waitFor()
+      await page.waitForFunction(
+        () => [...document.querySelectorAll('.add')].length > 0 && [...document.querySelectorAll('.add')].every((button) => !button.disabled),
+      )
+      await page.locator('button[aria-label="Previous week"]').click()
+      await page.locator('.week-bar h2').filter({ hasText: '14 – 20 Dec 2026' }).waitFor()
+      await page.locator('button[aria-label="Previous week"]').click()
+      await page.locator('.week-bar h2').filter({ hasText: '7 – 13 Dec 2026' }).waitFor()
+      await page.waitForTimeout(300)
+      const scrollY = await page.evaluate(() => window.scrollY)
+      return {
+        heading: await heading(page),
+        atTop: remembered > 0 && scrollY < 50,
+      }
+    },
+    { width: 390, touch: true },
+  )
+
   // The way back ends when the recipe page is left for another page
   // (review R8): the remembered position must not return from "Recipes".
   check(

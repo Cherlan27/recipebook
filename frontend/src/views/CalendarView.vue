@@ -26,6 +26,18 @@ export function takeRememberedCalendarVisit(monday: string): number | null {
 export function resetRememberedCalendarVisit(): void {
   rememberedVisit = null
 }
+
+/**
+ * Counts plan changes made by a view that is already gone (review R16):
+ * "Undo" or "Try again" of its toast changes the plan, and the calendar
+ * shown now reloads its week. Every mounted view watches the count.
+ */
+const planVersion = ref(0)
+
+/** Notes a plan change of a gone view; the open calendar reloads. */
+export function notePlanChange(): void {
+  planVersion.value += 1
+}
 </script>
 
 <script setup lang="ts">
@@ -119,6 +131,9 @@ let forceScrollToday = false
 // The weeks this view has positioned already: the page is positioned once
 // when a week opens and on "Today", and reloads keep the position (review R1).
 const positionedWeeks = new Set<string>()
+// Whether this view has placed itself once; later placements never use the
+// remembered position, paging must not jump back (review R17).
+let placedOnce = false
 // Set when the session ended: the redirect changes the route, and no later
 // request may follow it (the view is on its way out). Also set when the view
 // is gone, so an unmounted view neither loads, scrolls nor redirects (R8).
@@ -231,13 +246,26 @@ async function afterLoad() {
   }
   if (positionedWeeks.has(week)) return // a reload keeps the position
   positionedWeeks.add(week)
+  // The remembered position belongs to the first placement of a view or is
+  // dropped; paging must never use it (review R17).
+  if (placedOnce) return
+  placedOnce = true
   const restored = takeRememberedCalendarVisit(week)
   if (restored !== null) {
     window.scrollTo(0, restored)
     return
   }
+  // A week that is not the remembered one is no way back (review R17).
+  resetRememberedCalendarVisit()
   if (week === mondayOf(todayValue.value)) scrollToToday()
 }
+
+// A change of a view that is gone (review R16): the calendar shown now
+// shows it, so "Undo" puts the recipe back on the day. The watcher is
+// dropped with the view, so a gone view loads, scrolls or redirects nothing.
+watch(planVersion, () => {
+  void load()
+})
 
 function onRecipeLinkClick() {
   rememberCalendarVisit(monday.value, window.scrollY)
@@ -279,7 +307,9 @@ async function addPlanToDay(day: string, recipe: RecipeListItem) {
   try {
     await addPlanEntry(day, recipe.id)
     announcement.value = `“${recipe.name}” planned for ${weekdayShort(day)} ${dayMonth(day)}.`
-    await load()
+    // Review R16: a gone view lets the calendar shown now reload.
+    if (leaving) notePlanChange()
+    else await load()
   } catch (error) {
     if (error instanceof UnauthenticatedError) {
       if (leaving) return
@@ -314,7 +344,9 @@ async function doRemove(entry: PlannedRecipeEntry) {
   const day = entry.date
   // The entry disappears at once (design D8, review R7): take it out before
   // the request and abort a week request in flight, so its older answer
-  // cannot bring the entry back.
+  // cannot bring the entry back. Review R15: the abort voids that request,
+  // so the shown week loads again after the removal.
+  const voidedRunningRequest = loading.value
   controller?.abort()
   entries.value = (entries.value ?? []).filter((item) => item.id !== entry.id)
   try {
@@ -337,11 +369,22 @@ async function doRemove(entry: PlannedRecipeEntry) {
   }
   // A 404 already counts as removed (design D8): the entry is gone.
   addButtons[day]?.focus({ preventScroll: true })
-  if (entry.recipe_id === null) return // a deleted recipe cannot come back: no undo
+  // Review R15: the abort voided a week request, or the shown week has no
+  // data: it loads again. Review R16: a gone view lets the calendar shown
+  // now reload, so its toast works on that calendar.
+  const weekNeedsReload = voidedRunningRequest || !weekReady.value
+  if (entry.recipe_id === null) {
+    // A deleted recipe cannot come back: no undo.
+    if (leaving) notePlanChange()
+    else if (weekNeedsReload) await load()
+    return
+  }
   addActionToast('success', `“${entry.name}” removed from ${dayInToast(day)}.`, {
     label: 'Undo',
     callback: () => undoRemove(entry),
   })
+  if (leaving) notePlanChange()
+  else if (weekNeedsReload) await load()
 }
 
 async function undoRemove(entry: PlannedRecipeEntry) {
@@ -361,7 +404,10 @@ async function undoRemove(entry: PlannedRecipeEntry) {
     })
     return
   }
-  await load()
+  // The calendar that is open now shows the recipe again, also when this
+  // view is gone and another one was created in between (review R16).
+  if (leaving) notePlanChange()
+  else await load()
   addButtons[day]?.focus({ preventScroll: true })
 }
 
