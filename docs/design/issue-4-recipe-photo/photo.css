@@ -9,7 +9,8 @@
 .banner { position: relative; height: 160px; margin: -16px -16px 0; }
 
 /* Recipe page: the photo is above the title on the phone, beside it from 640 px */
-.hero-photo { height: 180px; border-radius: var(--radius-tile); overflow: hidden; background: var(--primary-soft); }
+.no-photo.failed { flex-direction: column; gap: 6px; color: var(--primary-hover); font-size: 14px; font-weight: 600; }
+.hero-photo { height: 140px; border-radius: var(--radius-tile); overflow: hidden; background: var(--primary-soft); }
 .hero-text { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .hero-main { display: flex; flex-direction: column; gap: 14px; }
 
@@ -31,7 +32,7 @@
 }
 @media (min-width: 640px) {
   .hero-main.has-photo { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; align-items: start; }
-  .hero-photo { height: 100%; min-height: 210px; max-height: 280px; }
+  .hero-photo { height: 210px; }
   .photo-field { flex-direction: row; gap: 20px; align-items: center; }
   .photo-preview { flex: 0 0 240px; height: 160px; }
 }

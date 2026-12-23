@@ -22,7 +22,7 @@
         <div class="photo-preview"><img class="photo" src="photo-landscape.svg" alt="Preview of the photo"></div>
         <div class="photo-side">
           <p class="photo-status" role="status">New photo, not saved yet</p>
-          <div class="photo-buttons"><button type="button" class="btn btn-secondary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Choose another</button><button type="button" class="btn btn-text">Discard new photo</button></div>
+          <div class="photo-buttons"><button type="button" class="btn btn-secondary" aria-describedby="photo-3-hint"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Choose another</button><button type="button" class="btn btn-text">Undo</button></div>
           <p class="hint" id="photo-3-hint">JPEG, PNG or WebP, up to 15 MB. Saved in a smaller size and without location data.</p>
         </div>
       </div>
@@ -36,7 +36,7 @@
         <div class="photo-preview is-empty"><span class="no-photo"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h18a9 7 0 0 1-18 0zM8 9c0-2 2-2 2-4M13 9c0-2 2-2 2-4"/></svg></span></div>
         <div class="photo-side">
           <p class="photo-status" role="status">The photo will be removed when you save</p>
-          <div class="photo-buttons"><button type="button" class="btn btn-secondary">Keep photo</button><button type="button" class="btn btn-secondary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Choose photo</button></div>
+          <div class="photo-buttons"><button type="button" class="btn btn-secondary">Keep photo</button><button type="button" class="btn btn-secondary" aria-describedby="photo-4-hint"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Choose photo</button></div>
           <p class="hint" id="photo-4-hint">JPEG, PNG or WebP, up to 15 MB. Saved in a smaller size and without location data.</p>
         </div>
       </div>
@@ -50,8 +50,8 @@
         <div class="photo-preview"><img class="photo" src="photo-landscape.svg" alt="Preview of the photo"></div>
         <div class="photo-side">
           <p class="photo-status" role="status">Current photo</p>
-          <p class="field-error" id="photo-5-error"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg><span>This photo is 22 MB. Choose one up to 15 MB.</span></p>
-          <div class="photo-buttons"><button type="button" class="btn btn-secondary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Replace photo</button><button type="button" class="btn btn-remove">Remove photo</button></div>
+          <p class="field-error" id="photo-5-error" role="alert"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg><span>This photo is 22 MB. Choose one up to 15 MB.</span></p>
+          <div class="photo-buttons"><button type="button" class="btn btn-secondary" aria-describedby="photo-5-error photo-5-hint"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Replace photo</button><button type="button" class="btn btn-remove">Remove photo</button></div>
           <p class="hint" id="photo-5-hint">JPEG, PNG or WebP, up to 15 MB. Saved in a smaller size and without location data.</p>
         </div>
       </div>
@@ -65,27 +65,26 @@
         <div class="photo-preview is-empty"><span class="no-photo"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h18a9 7 0 0 1-18 0zM8 9c0-2 2-2 2-4M13 9c0-2 2-2 2-4"/></svg></span></div>
         <div class="photo-side">
           <p class="photo-status" role="status">No photo yet</p>
-          <p class="field-error" id="photo-6-error"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg><span>This file type does not work. Choose a JPEG, PNG or WebP photo.</span></p>
-          <div class="photo-buttons"><button type="button" class="btn btn-secondary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Choose photo</button></div>
+          <p class="field-error" id="photo-6-error" role="alert"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg><span>This file type does not work. Choose a JPEG, PNG or WebP photo.</span></p>
+          <div class="photo-buttons"><button type="button" class="btn btn-secondary" aria-describedby="photo-6-error photo-6-hint"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Choose photo</button></div>
           <p class="hint" id="photo-6-hint">JPEG, PNG or WebP, up to 15 MB. Saved in a smaller size and without location data.</p>
         </div>
       </div>
     </section></div></main>
 </div>
-<p class="state-note">5 · Damaged file, found by the server</p>
+<p class="state-note">5 · Damaged file: the server refuses it after the recipe is saved</p>
 <div class="state-frame">
-<main class="container"><div class="form-grid"><section class="form-card wide" aria-labelledby="photo-7">
+<main class="container"><div class="alert" role="alert" tabindex="-1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg><div><strong>The recipe is saved, but the photo is not</strong><p>This photo could not be read. Choose another one.</p></div></div><div class="form-grid"><section class="form-card wide" aria-labelledby="photo-7">
       <h2 id="photo-7">Photo</h2>
       <div class="photo-field">
         <div class="photo-preview is-empty"><span class="no-photo"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h18a9 7 0 0 1-18 0zM8 9c0-2 2-2 2-4M13 9c0-2 2-2 2-4"/></svg></span></div>
         <div class="photo-side">
           <p class="photo-status" role="status">No photo yet</p>
-          <p class="field-error" id="photo-7-error"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg><span>This photo could not be read. Choose another one.</span></p>
-          <div class="photo-buttons"><button type="button" class="btn btn-secondary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Choose photo</button></div>
+          <div class="photo-buttons"><button type="button" class="btn btn-secondary" aria-describedby="photo-7-hint"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Choose photo</button></div>
           <p class="hint" id="photo-7-hint">JPEG, PNG or WebP, up to 15 MB. Saved in a smaller size and without location data.</p>
         </div>
       </div>
-    </section></div></main>
+    </section></div></main><div class="action-bar"><div class="inner"><a class="btn btn-text" href="detail-no-photo.html">Leave without photo</a><button type="button" class="btn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Save changes</button></div></div>
 </div>
 <p class="state-note">6 · Saving: the recipe is saved, the photo is on its way</p>
 <div class="state-frame">
@@ -112,7 +111,7 @@
         <div class="photo-preview"><img class="photo" src="photo-landscape.svg" alt="Preview of the photo"></div>
         <div class="photo-side">
           <p class="photo-status" role="status">New photo, not saved yet</p>
-          <div class="photo-buttons"><button type="button" class="btn btn-secondary"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Choose another</button><button type="button" class="btn btn-text">Discard new photo</button></div>
+          <div class="photo-buttons"><button type="button" class="btn btn-secondary" aria-describedby="photo-9-hint"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="4"/></svg>Choose another</button><button type="button" class="btn btn-text">Undo</button></div>
           <p class="hint" id="photo-9-hint">JPEG, PNG or WebP, up to 15 MB. Saved in a smaller size and without location data.</p>
         </div>
       </div>
@@ -130,7 +129,7 @@
       </div>
     </div>
     <div class="hero-main has-photo">
-      <div class="hero-photo"><span class="no-photo" role="img" aria-label="The photo could not be loaded"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h18a9 7 0 0 1-18 0zM8 9c0-2 2-2 2-4M13 9c0-2 2-2 2-4"/></svg></span></div>
+      <div class="hero-photo"><span class="no-photo failed"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h18a9 7 0 0 1-18 0zM8 9c0-2 2-2 2-4M13 9c0-2 2-2 2-4"/></svg>Photo could not be loaded</span></div>
       <div class="hero-text">
         <div class="top">
           <div class="title"><span class="badge">1</span><h1>Spaghetti bolognese</h1></div>

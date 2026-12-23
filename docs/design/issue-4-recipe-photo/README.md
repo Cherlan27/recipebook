@@ -10,6 +10,7 @@ drawings (SVG) that stand in for real photos. The form is simplified: only the
 | Page | Shows |
 |---|---|
 | `overview.html` | Cards with a wide photo on top, with and without a photo |
+| `overview-no-photos.html` | No listed recipe has a photo: cards as today |
 | `detail.html` | Recipe with a landscape photo |
 | `detail-portrait.html` | Recipe with a portrait photo |
 | `detail-no-photo.html` | Recipe without a photo, as today |
@@ -31,9 +32,16 @@ drawings (SVG) that stand in for real photos. The form is simplified: only the
   Rejected: a small square photo beside the name. It needs less scrolling on the
   phone, but the photo is too much in the background.
 - **No photo:** on the phone the card has no photo area, so the list stays short.
-  From 640 px it shows a quiet placeholder, so the cards of a row stay aligned. The
-  recipe page shows nothing, so the ingredients start earlier.
-- **If only the photo fails,** the recipe stays saved. "Try again" sends only the photo
-  and never creates a second recipe.
+  From 640 px it shows a quiet placeholder, so the cards of a row stay aligned. If
+  none of the listed recipes has a photo, no card has a photo area (U4). The recipe page shows nothing, so the ingredients start earlier.
+- **If only the photo fails,** the recipe stays saved. "Try again" saves
+  changed fields first, then sends the photo, and never creates a second recipe (U2).
+  "Leave without photo" asks the usual discard question if fields were changed. If the
+  server refuses the file, there is no "Try again", because it would fail again (U1).
+- **Undo** in the form returns to the state before: the old photo, or no photo (U5).
+- **Frame on the recipe page:** fixed heights, 140 px on the phone, 210 px on the
+  tablet, 240 px on the desktop, for landscape and portrait photos (U3, U7).
+- **Errors in the form** are announced and connected to the choose button, which
+  keeps the focus (U6).
 - **Alternative text:** empty in the list, because the name is next to the photo.
   On the recipe page it is "Photo of" and the recipe name.
