@@ -44,7 +44,7 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 8. Browser checks of the calendar
 
-- [ ] 8.1 `frontend/ui-checks/calendar.check.mjs` with a fixed browser clock (23 December 2026) and entries created through the API: scenarios "Layout at each width", "Keyboard", "Navigation layout", "Today is below the first screen", "Back from a recipe", "Removed and undone", contrast of the new texts, target sizes.
+- [x] 8.1 `frontend/ui-checks/calendar.check.mjs` with a fixed browser clock (23 December 2026) and entries created through the API: scenarios "Layout at each width", "Keyboard", "Navigation layout", "Today is below the first screen", "Back from a recipe", "Removed and undone", contrast of the new texts, target sizes.
 
 ## 9. Recipe page
 
