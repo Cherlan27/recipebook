@@ -39,8 +39,8 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 8. Header and logout
 
-- [ ] 8.1 `components/AppHeader.vue` in `App.vue`: scenario "Header content"; the full username is in the `title`.
-- [ ] 8.2 Scenarios "Logout", "Logout with unsaved input", "Logout fails" (design D10). A `401` on logout counts as logged out.
+- [x] 8.1 `components/AppHeader.vue` in `App.vue`: scenario "Header content"; the full username is in the `title`.
+- [x] 8.2 Scenarios "Logout", "Logout with unsaved input", "Logout fails" (design D10). A `401` on logout counts as logged out.
 
 ## 9. Expired session
 
