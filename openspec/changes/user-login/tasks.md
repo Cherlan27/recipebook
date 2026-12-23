@@ -11,10 +11,10 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 3. Login and sessions
 
-- [ ] 3.1 `POST /api/auth/login` and `GET /api/auth/me`: scenarios "Correct login", "Secure cookie by configuration", "Current user", "Database content", "Same answer for every reason", "Unknown username also costs a password check" (design D4, D6).
-- [ ] 3.2 `require_user` with `get_now` (design D3): scenarios "Unknown session token", "Expired session", "Use extends the session", "No write on every request", "Login removes expired sessions".
-- [ ] 3.3 `POST /api/auth/logout`: scenario "Token does not work after logout".
-- [ ] 3.4 Command and sessions together: scenarios "New password ends sessions", "Block and unblock", and the login part of "Add an account".
+- [x] 3.1 `POST /api/auth/login` and `GET /api/auth/me`: scenarios "Correct login", "Secure cookie by configuration", "Current user", "Database content", "Same answer for every reason", "Unknown username also costs a password check" (design D4, D6).
+- [x] 3.2 `require_user` with `get_now` (design D3): scenarios "Unknown session token", "Expired session", "Use extends the session", "No write on every request", "Login removes expired sessions".
+- [x] 3.3 `POST /api/auth/logout`: scenario "Token does not work after logout".
+- [x] 3.4 Command and sessions together: scenarios "New password ends sessions", "Block and unblock", and the login part of "Add an account".
 
 ## 4. Slow down logins
 
