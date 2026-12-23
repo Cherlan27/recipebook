@@ -118,7 +118,7 @@ describe('RecipeFormView, create mode', () => {
   it('sends nr 8 and empty optional fields for a recipe with only a name, then opens the detail view and toasts', async () => {
     const created = detailRecipe({ id: 9, nr: 8, name: 'Lentil soup' })
     const fetchMock = stubApi({
-      'GET /api/recipes': response(200, [listItem(1), listItem(2), listItem(7)]),
+      'GET /api/recipes': response(200, { items: [listItem(1), listItem(2), listItem(7)], total: 3 }),
       'POST /api/recipes': response(201, created),
     })
     const toastSpy = vi.spyOn(ToastEventBus, 'emit')
@@ -152,7 +152,7 @@ describe('RecipeFormView, create mode', () => {
     let releasePost: (value: { ok: boolean; status: number; json: () => Promise<unknown> }) => void =
       () => undefined
     const fetchMock = stubApi({
-      'GET /api/recipes': response(200, [listItem(1), listItem(2), listItem(7)]),
+      'GET /api/recipes': response(200, { items: [listItem(1), listItem(2), listItem(7)], total: 3 }),
       'POST /api/recipes': () =>
         new Promise((resolve) => {
           releasePost = resolve
@@ -182,7 +182,7 @@ describe('RecipeFormView, create mode', () => {
 
   it('rejects a name of only spaces before sending, shows the message under the field and links to it from the summary', async () => {
     const fetchMock = stubApi({
-      'GET /api/recipes': response(200, [listItem(1)]),
+      'GET /api/recipes': response(200, { items: [listItem(1)], total: 1 }),
     })
 
     const { wrapper } = await mountForm('/recipes/new')
@@ -200,7 +200,7 @@ describe('RecipeFormView, create mode', () => {
 
   it('shows a 422 message under the field it names and in the summary, and keeps the input', async () => {
     const fetchMock = stubApi({
-      'GET /api/recipes': response(200, [listItem(1)]),
+      'GET /api/recipes': response(200, { items: [listItem(1)], total: 1 }),
       'POST /api/recipes': response(422, {
         detail: [{ loc: ['body', 'time_minutes'], msg: 'Time must be 0 or more.' }],
       }),
@@ -221,7 +221,7 @@ describe('RecipeFormView, create mode', () => {
 
   it('shows "Could not save the recipe" when the server does not answer, and keeps the input', async () => {
     stubApi({
-      'GET /api/recipes': response(200, [listItem(1)]),
+      'GET /api/recipes': response(200, { items: [listItem(1)], total: 1 }),
       'POST /api/recipes': new TypeError('Failed to fetch'),
     })
 
@@ -236,7 +236,7 @@ describe('RecipeFormView, create mode', () => {
 
   it('focuses the error summary after a failed submit', async () => {
     stubApi({
-      'GET /api/recipes': response(200, [listItem(1)]),
+      'GET /api/recipes': response(200, { items: [listItem(1)], total: 1 }),
     })
 
     const { wrapper } = await mountForm('/recipes/new')
@@ -252,7 +252,7 @@ describe('RecipeFormView, create mode', () => {
 describe('RecipeFormView, API field errors', () => {
   it('shows a 422 message under servings, marks the field and keeps the input', async () => {
     stubApi({
-      'GET /api/recipes': response(200, [listItem(1)]),
+      'GET /api/recipes': response(200, { items: [listItem(1)], total: 1 }),
       'POST /api/recipes': response(422, {
         detail: [{ loc: ['body', 'servings'], msg: 'Servings must be 0 or more.' }],
       }),
@@ -274,7 +274,7 @@ describe('RecipeFormView, API field errors', () => {
 
   it('shows 422 messages under kids, effort and tags, each with aria-invalid', async () => {
     stubApi({
-      'GET /api/recipes': response(200, [listItem(1)]),
+      'GET /api/recipes': response(200, { items: [listItem(1)], total: 1 }),
       'POST /api/recipes': response(422, {
         detail: [
           { loc: ['body', 'kids_favorite'], msg: "Kids' favorite must be 0 or more." },
@@ -310,7 +310,9 @@ describe('RecipeFormView, number conflict', () => {
         return Promise.resolve(
           response(
             200,
-            listCall === 1 ? [listItem(1), listItem(7)] : [listItem(1), listItem(7), listItem(8)],
+            listCall === 1
+            ? { items: [listItem(1), listItem(7)], total: 2 }
+            : { items: [listItem(1), listItem(7), listItem(8)], total: 3 },
           ),
         )
       },
@@ -342,7 +344,7 @@ describe('RecipeFormView, number conflict', () => {
 
   it('shows the save-failed message when the retry conflicts again', async () => {
     const fetchMock = stubApi({
-      'GET /api/recipes': response(200, [listItem(1), listItem(7)]),
+      'GET /api/recipes': response(200, { items: [listItem(1), listItem(7)], total: 2 }),
       'POST /api/recipes': response(409, { detail: { message: 'Number 8 is already used.' } }),
     })
 
@@ -371,7 +373,7 @@ describe('RecipeFormView, edit mode', () => {
     })
     const replaced = { ...stored, name: 'Spaghetti', tags: ['main'] }
     const fetchMock = stubApi({
-      'GET /api/recipes': response(200, [listItem(1), listItem(12, { tags: ['main'] })]),
+      'GET /api/recipes': response(200, { items: [listItem(1), listItem(12, { tags: ['main'] })], total: 2 }),
       'GET /api/recipes/4': response(200, stored),
       'PUT /api/recipes/4': response(200, replaced),
     })
@@ -427,7 +429,7 @@ describe('RecipeFormView, edit mode', () => {
 
   it('shows the not-found hint of the detail view for an unknown id', async () => {
     stubApi({
-      'GET /api/recipes': response(200, []),
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
       'GET /api/recipes/999': response(404),
     })
 
@@ -441,7 +443,7 @@ describe('RecipeFormView, edit mode', () => {
 describe('RecipeFormView, field help', () => {
   it('shows "Not set" selected on a new form and still sends a null effort', async () => {
     const fetchMock = stubApi({
-      'GET /api/recipes': response(200, []),
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
       'POST /api/recipes': response(201, detailRecipe({ id: 9, nr: 1 })),
     })
 
@@ -459,7 +461,7 @@ describe('RecipeFormView, field help', () => {
 
   it('shows "Not set" selected when the stored effort is empty', async () => {
     stubApi({
-      'GET /api/recipes': response(200, []),
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
       'GET /api/recipes/4': response(200, detailRecipe({ effort: null })),
     })
 
@@ -470,7 +472,7 @@ describe('RecipeFormView, field help', () => {
 
   it('sends the picked effort and "Not set" as an empty effort', async () => {
     const fetchMock = stubApi({
-      'GET /api/recipes': response(200, []),
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
       'POST /api/recipes': response(201, detailRecipe({ id: 9, nr: 1 })),
     })
 
@@ -488,7 +490,7 @@ describe('RecipeFormView, field help', () => {
 
   it('gives 1 on "+" from an empty field and counts three presses as 3', async () => {
     const fetchMock = stubApi({
-      'GET /api/recipes': response(200, []),
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
       'POST /api/recipes': response(201, detailRecipe({ id: 9, nr: 1 })),
     })
 
@@ -512,7 +514,7 @@ describe('RecipeFormView, field help', () => {
 
   it('disables "+" at 10 and "−" at 0', async () => {
     stubApi({
-      'GET /api/recipes': response(200, [listItem(12)]),
+      'GET /api/recipes': response(200, { items: [listItem(12)], total: 1 }),
       'GET /api/recipes/4': response(
         200,
         detailRecipe({ kids_favorite: 10, effort: null }),
@@ -528,7 +530,7 @@ describe('RecipeFormView, field help', () => {
 
   it('disables "−" at 0', async () => {
     stubApi({
-      'GET /api/recipes': response(200, [listItem(12)]),
+      'GET /api/recipes': response(200, { items: [listItem(12)], total: 1 }),
       'GET /api/recipes/4': response(200, detailRecipe({ kids_favorite: 0 })),
     })
 
@@ -540,7 +542,7 @@ describe('RecipeFormView, field help', () => {
 
   it('counts the non-empty lines of ingredients and steps live', async () => {
     stubApi({
-      'GET /api/recipes': response(200, []),
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
     })
 
     const { wrapper } = await mountForm('/recipes/new')
@@ -566,7 +568,8 @@ function suggestionOptions(): Element[] {
 }
 
 describe('RecipeFormView, tags', () => {
-  const fourFamily = [1, 2, 3, 4].map((nr) => listItem(nr, { tags: ['family'] }))
+  // The tag endpoint answers what the recipe list used to feed the suggestions with.
+  const familyTags = response(200, [{ name: 'family', recipes: 4 }])
 
   /**
    * Types into the tag input and waits for the suggestion search. The search
@@ -580,7 +583,7 @@ describe('RecipeFormView, tags', () => {
   }
 
   it('suggests an existing tag with its use count and offers to add the typed text', async () => {
-    stubApi({ 'GET /api/recipes': response(200, fourFamily) })
+    stubApi({ 'GET /api/recipes': response(200, { items: [], total: 0 }), 'GET /api/tags': familyTags })
 
     const { wrapper } = await mountForm('/recipes/new')
     await typeInTags(wrapper, 'FA')
@@ -596,7 +599,7 @@ describe('RecipeFormView, tags', () => {
   it('sends only the remaining tag after a chip is removed', async () => {
     const stored = detailRecipe({ tags: ['main', 'pasta'] })
     const fetchMock = stubApi({
-      'GET /api/recipes': response(200, [listItem(12)]),
+      'GET /api/recipes': response(200, { items: [listItem(12)], total: 1 }),
       'GET /api/recipes/4': response(200, stored),
       'PUT /api/recipes/4': response(200, stored),
     })
@@ -614,7 +617,7 @@ describe('RecipeFormView, tags', () => {
   })
 
   it('does not add a tag that differs from a chosen one only in case', async () => {
-    stubApi({ 'GET /api/recipes': response(200, fourFamily) })
+    stubApi({ 'GET /api/recipes': response(200, { items: [], total: 0 }), 'GET /api/tags': familyTags })
 
     const { wrapper } = await mountForm('/recipes/new')
     const input = wrapper.find('#tags')
@@ -640,7 +643,7 @@ describe('RecipeFormView, tags', () => {
 describe('RecipeFormView, unsaved changes', () => {
   it('leaves an unchanged form without asking', async () => {
     const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
-    stubApi({ 'GET /api/recipes': response(200, []) })
+    stubApi({ 'GET /api/recipes': response(200, { items: [], total: 0 }) })
 
     const { wrapper, router } = await mountForm('/recipes/new')
     await wrapper.find('.action-bar .btn-text').trigger('click')
@@ -655,7 +658,7 @@ describe('RecipeFormView, unsaved changes', () => {
 
   it('asks before leaving a changed form and keeps it on "Keep editing"', async () => {
     const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
-    stubApi({ 'GET /api/recipes': response(200, []) })
+    stubApi({ 'GET /api/recipes': response(200, { items: [], total: 0 }) })
 
     const { wrapper, router } = await mountForm('/recipes/new')
     await wrapper.find('#name').setValue('Changed')
@@ -679,7 +682,7 @@ describe('RecipeFormView, unsaved changes', () => {
   it('leaves to the detail view on "Discard changes" in the edit form', async () => {
     const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
     stubApi({
-      'GET /api/recipes': response(200, []),
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
       'GET /api/recipes/4': response(200, detailRecipe()),
     })
 
@@ -697,7 +700,7 @@ describe('RecipeFormView, unsaved changes', () => {
 
   it('asks before the back link leads away from a changed form', async () => {
     const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
-    stubApi({ 'GET /api/recipes': response(200, []) })
+    stubApi({ 'GET /api/recipes': response(200, { items: [], total: 0 }) })
 
     const { wrapper, router } = await mountForm('/recipes/new')
     await wrapper.find('#name').setValue('Changed')
@@ -710,7 +713,7 @@ describe('RecipeFormView, unsaved changes', () => {
 
   it('asks the browser before reload or closing while the form is dirty, and not while it is clean', async () => {
     const addSpy = vi.spyOn(window, 'addEventListener')
-    stubApi({ 'GET /api/recipes': response(200, []) })
+    stubApi({ 'GET /api/recipes': response(200, { items: [], total: 0 }) })
 
     const { wrapper } = await mountForm('/recipes/new')
     const handler = addSpy.mock.calls
@@ -729,7 +732,7 @@ describe('RecipeFormView, unsaved changes', () => {
   it('does not ask after a successful save', async () => {
     const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
     stubApi({
-      'GET /api/recipes': response(200, []),
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
       'POST /api/recipes': response(201, detailRecipe({ id: 9, nr: 1 })),
     })
 

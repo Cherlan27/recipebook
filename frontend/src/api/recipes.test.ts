@@ -8,6 +8,7 @@ import {
   deleteRecipe,
   fetchRecipe,
   fetchRecipes,
+  fetchTags,
   replaceRecipe,
   type RecipeWrite,
 } from './recipes'
@@ -25,12 +26,50 @@ afterEach(() => {
 })
 
 describe('fetchRecipes', () => {
-  it('requests the relative list URL and returns the parsed list', async () => {
-    const list = [{ id: 1, nr: 3, name: 'Soup' }]
+  it('requests the relative list URL and returns the parsed envelope', async () => {
+    const list = { items: [{ id: 1, nr: 3, name: 'Soup' }], total: 7 }
     const fetchMock = stubFetch({ ok: true, status: 200, json: () => Promise.resolve(list) })
 
     await expect(fetchRecipes()).resolves.toEqual(list)
     expect(fetchMock).toHaveBeenCalledWith('/api/recipes')
+  })
+
+  it('builds q, repeated tags and the range parameters into the URL', async () => {
+    const fetchMock = stubFetch({ ok: true, status: 200, json: () => Promise.resolve({ items: [], total: 0 }) })
+
+    await fetchRecipes({ q: 'soup', tags: ['main', 'pasta'], time: '15-60', effort: '1-2', kids: '5-10' })
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/recipes?q=soup&tags=main&tags=pasta&time=15-60&effort=1-2&kids=5-10',
+    )
+  })
+
+  it('sends no query for empty params', async () => {
+    const fetchMock = stubFetch({ ok: true, status: 200, json: () => Promise.resolve({ items: [], total: 0 }) })
+
+    await fetchRecipes({ q: '', tags: [] })
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/recipes')
+  })
+
+  it('passes the abort signal to fetch', async () => {
+    const controller = new AbortController()
+    const fetchMock = stubFetch({ ok: true, status: 200, json: () => Promise.resolve({ items: [], total: 0 }) })
+
+    await fetchRecipes(undefined, controller.signal)
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/recipes', { signal: controller.signal })
+  })
+
+  it('rejects with the abort error, not BackendUnavailableError, when the request is aborted', async () => {
+    const controller = new AbortController()
+    const abortError = new DOMException('This operation was aborted', 'AbortError')
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(abortError)))
+
+    const error = await fetchRecipes(undefined, controller.signal).catch((caught) => caught)
+
+    expect(error).toBe(abortError)
+    expect(error).not.toBeInstanceOf(BackendUnavailableError)
   })
 
   it('throws BackendUnavailableError on a network error', async () => {
@@ -43,6 +82,25 @@ describe('fetchRecipes', () => {
     stubFetch({ ok: false, status: 503 })
 
     await expect(fetchRecipes()).rejects.toBeInstanceOf(BackendUnavailableError)
+  })
+})
+
+describe('fetchTags', () => {
+  it('requests the tag list URL and returns the parsed tags', async () => {
+    const tags = [
+      { name: 'main', recipes: 4 },
+      { name: 'Pasta', recipes: 2 },
+    ]
+    const fetchMock = stubFetch({ ok: true, status: 200, json: () => Promise.resolve(tags) })
+
+    await expect(fetchTags()).resolves.toEqual(tags)
+    expect(fetchMock).toHaveBeenCalledWith('/api/tags')
+  })
+
+  it('throws BackendUnavailableError on a network error', async () => {
+    stubFetch(new TypeError('Failed to fetch'))
+
+    await expect(fetchTags()).rejects.toBeInstanceOf(BackendUnavailableError)
   })
 })
 

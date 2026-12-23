@@ -2,21 +2,27 @@ from collections.abc import Awaitable, Callable
 from typing import NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.recipe_filters import RecipeQuery, apply_filters, recipe_query
 from app.db.session import get_db
 from app.models import Recipe, Tag
 from app.models.tag import normalize_tag_name
-from app.schemas import RecipeDetail, RecipeListItem, RecipeWrite
+from app.schemas import RecipeDetail, RecipeList, RecipeWrite
 
 router = APIRouter(prefix="/api/recipes")
 
 
-@router.get("", response_model=list[RecipeListItem])
-async def list_recipes(db: AsyncSession = Depends(get_db)) -> list[Recipe]:
-    return list((await db.scalars(select(Recipe).order_by(Recipe.nr))).all())
+@router.get("", response_model=RecipeList)
+async def list_recipes(
+    db: AsyncSession = Depends(get_db), query: RecipeQuery = Depends(recipe_query)
+) -> RecipeList:
+    total = await db.scalar(select(func.count()).select_from(Recipe)) or 0
+    stmt = apply_filters(select(Recipe), query).order_by(Recipe.nr)
+    items = list((await db.scalars(stmt)).all())
+    return RecipeList(items=items, total=total)
 
 
 @router.get("/{recipe_id}", response_model=RecipeDetail)

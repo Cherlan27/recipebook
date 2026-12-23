@@ -36,7 +36,7 @@ Backend dependencies are managed with `uv` (`uv add <pkg>`, `uv add --dev <pkg>`
 ## Architecture
 
 **Backend (`backend/app/`)** is layered on purpose (see `docs/adr/0006-layered-backend-structure.md`), even though it currently only has one endpoint:
-- `app/api/routes/` — FastAPI routers (one module per resource, e.g. `health.py`)
+- `app/api/routes/` — FastAPI routers (one module per resource, e.g. `health.py`); parsing and query logic of a route lives next to it in `app/api/` (e.g. `recipe_filters.py`)
 - `app/core/config.py` — `pydantic-settings`-based `Settings`, exported as a singleton `settings`; env vars use the `RECIPEBOOK_` prefix
 - `app/db/session.py` — async SQLAlchemy engine/session (SQLite via `aiosqlite`, driver URL `sqlite+aiosqlite:///...`). The engine enables `PRAGMA foreign_keys=ON` on every connection (`create_engine_with_foreign_keys`). `init_db()` is called from the FastAPI `lifespan` in `app/main.py`: it creates the data directory and runs the schema migrations in a worker thread, which is also what creates the `.db` file (`create_async_engine` alone does not).
 - `app/db/migrate.py` — synchronous `run_migrations()` (Alembic, `sqlite://` driver, see `docs/adr/0008-alembic-migrations-at-startup.md`): copies an existing database with pending migrations to `<name>.bak-<revision>` first, upgrades to head, and turns any failure into a `RuntimeError` that aborts startup; on every start it also aborts if `PRAGMA foreign_key_check` reports violations

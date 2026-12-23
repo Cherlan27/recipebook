@@ -9,7 +9,7 @@ import { routes } from './router'
 
 vi.mock('./api/recipes', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api/recipes')>()),
-  fetchRecipes: () => Promise.resolve([]),
+  fetchRecipes: () => Promise.resolve({ items: [], total: 0 }),
 }))
 
 async function mountApp() {
@@ -43,7 +43,9 @@ describe('App', () => {
           status: 200,
           json: () =>
             Promise.resolve(
-              url === '/api/recipes/1'
+              url === '/api/tags'
+                ? []
+                : url === '/api/recipes/1'
                 ? {
                     id: 1,
                     nr: 1,
@@ -58,7 +60,7 @@ describe('App', () => {
                     created_at: '2026-10-01T10:00:00',
                     updated_at: '2026-10-01T10:00:00',
                   }
-                : [],
+                : { items: [], total: 0 },
             ),
         }),
       ),
@@ -75,6 +77,47 @@ describe('App', () => {
     await flushPromises()
     expect((wrapper.find('#name').element as HTMLInputElement).value).toBe('Pasta')
 
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps the same view instance when only the query changes (R9)', async () => {
+    // The filters are part of the address; keying the RouterView by the full
+    // path would re-create the overview on every filter change.
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ items: [], total: 0 }) })))
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    await router.push('/')
+    await router.isReady()
+
+    const wrapper = mountWithPrimeVue(App, { global: { plugins: [router] } })
+    await flushPromises()
+    const before = wrapper.find('main').element
+
+    await router.push('/?q=soup&tags=main')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/?q=soup&tags=main')
+    expect(wrapper.find('main').element).toBe(before)
+    vi.unstubAllGlobals()
+  })
+
+  it('re-creates the view when the path changes (R9)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ items: [], total: 0 }) })),
+    )
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    await router.push('/')
+    await router.isReady()
+
+    const wrapper = mountWithPrimeVue(App, { global: { plugins: [router] } })
+    await flushPromises()
+    const list = wrapper.find('main').element
+
+    await router.push('/recipes/new')
+    await flushPromises()
+
+    expect(wrapper.find('#name').exists()).toBe(true)
+    expect(wrapper.find('main').element).not.toBe(list)
     vi.unstubAllGlobals()
   })
 

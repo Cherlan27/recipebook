@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup #10 – Filter panel open</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../issue-18-recipe-styling/mockup.css">
+<link rel="stylesheet" href="../issue-25-recipe-form/form.css">
+<link rel="stylesheet" href="filter.css">
+</head>
+<body>
+<div inert>
+<header class="app-header">
+  <div class="inner">
+    <span class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h8M8 11h6"/></svg>
+      Recipebook
+    </span>
+  </div>
+</header>
+<main class="container">
+  <div class="page-title">
+    <div class="titles"><h1>Recipes</h1></div>
+    <a class="btn" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New recipe</a>
+  </div>
+  <div class="toolbar" role="search">
+    <div class="search">
+      <svg class="lens" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input type="search" value="" placeholder="Search recipes" aria-label="Search recipes by name">
+      
+    </div>
+    <a class="btn btn-secondary filter-btn" href="filters.html" aria-label="Filters, 3 active" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Filters<span class="count" aria-hidden="true">3</span></a>
+  </div>
+  <div class="active-filters" aria-label="Active filters"><span class="chip">main<button type="button" aria-label="Remove filter main"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span><span class="chip">15–60 min<button type="button" aria-label="Remove filter 15–60 min"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span><span class="chip">Easy – Medium<button type="button" aria-label="Remove filter Easy – Medium"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span><button class="link-btn" type="button">Clear all</button></div>
+  <p class="result-count" role="status">3 of 7 recipes</p>
+  <ul class="cards">
+    <li><a class="card" href="#">
+      <div class="head"><span class="badge">1</span><span class="name">Spaghetti bolognese</span></div>
+      <div class="stats">
+        <div class="stat"><span class="label">Time</span><span class="value">45 min</span></div>
+        <div class="stat"><span class="label">Effort</span><span class="value">Medium</span></div>
+        <div class="stat"><span class="label">Kids</span><span class="value">9/10</span></div>
+      </div>
+      <div class="tags"><span class="tag">main</span><span class="tag">pasta</span></div>
+    </a></li>
+    <li><a class="card" href="#">
+      <div class="head"><span class="badge">4</span><span class="name">Chicken curry</span></div>
+      <div class="stats">
+        <div class="stat"><span class="label">Time</span><span class="value">40 min</span></div>
+        <div class="stat"><span class="label">Effort</span><span class="value">Medium</span></div>
+        <div class="stat"><span class="label">Kids</span><span class="value">7/10</span></div>
+      </div>
+      <div class="tags"><span class="tag">main</span><span class="tag">spicy</span></div>
+    </a></li>
+    <li><a class="card" href="#">
+      <div class="head"><span class="badge">6</span><span class="name">Fish sticks with mashed potatoes</span></div>
+      <div class="stats">
+        <div class="stat"><span class="label">Time</span><span class="value">30 min</span></div>
+        <div class="stat"><span class="label">Effort</span><span class="value">Easy</span></div>
+        <div class="stat"><span class="label">Kids</span><span class="value">–</span></div>
+      </div>
+      <div class="tags"><span class="tag">fish</span><span class="tag">main</span></div>
+    </a></li>
+  </ul>
+</main>
+</div>
+<div class="backdrop" style="align-items:flex-end;padding:0"></div>
+<div class="drawer" role="dialog" aria-modal="true" aria-labelledby="filters-title">
+  <div class="grip" aria-hidden="true"></div>
+  <header><h2 id="filters-title">Filters</h2><button class="close" type="button" aria-label="Close filters"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div class="body">
+    <div class="filter-group">
+      <span class="group-label" id="tags-label">Tags</span>
+      <p class="hint">Shows recipes that have all chosen tags.</p>
+      <span class="sub-label" id="top-label">Most used</span>
+      <div class="options" role="group" aria-labelledby="top-label"><button class="opt" type="button" aria-pressed="true">main <span class="uses">4</span></button><button class="opt" type="button" aria-pressed="false">pasta <span class="uses">2</span></button><button class="opt" type="button" aria-pressed="false">vegetarian <span class="uses">2</span></button><button class="opt" type="button" aria-pressed="false">breakfast <span class="uses">1</span></button><button class="opt" type="button" aria-pressed="false">fish <span class="uses">1</span></button><button class="opt" type="button" aria-pressed="false">soup <span class="uses">1</span></button></div>
+      <label class="sub-label" for="tag-search">Other tags</label>
+      <div class="tag-field">
+        <div class="tag-input"><input id="tag-search" value="" placeholder="Type to find a tag" role="combobox" aria-expanded="false" aria-autocomplete="list"></div>
+      </div>
+    </div>
+    <div class="filter-group">
+      <div class="slider-head"><span class="group-label" id="time-label">Time</span><output class="slider-value" id="time-value">15–60 min</output></div>
+      <div class="dual" style="--lo:14.3%;--hi:57.1%" role="group" aria-labelledby="time-label">
+        <input class="range" type="range" min="0" max="7" step="1" value="1" aria-label="Time, from" aria-valuetext="from 15 min">
+        <input class="range" type="range" min="0" max="7" step="1" value="4" aria-label="Time, to" aria-valuetext="to 60 min">
+      </div>
+      <div class="ticks" aria-hidden="true"><span>0</span><span>15</span><span>30</span><span>45</span><span>60</span><span>90</span><span>120</span><span>120+</span></div>
+    </div>
+    <div class="filter-group">
+      <div class="slider-head"><span class="group-label" id="effort-label">Effort</span><output class="slider-value" id="effort-value">Easy – Medium</output></div>
+      <div class="dual" style="--lo:0.0%;--hi:50.0%" role="group" aria-labelledby="effort-label">
+        <input class="range" type="range" min="0" max="2" step="1" value="0" aria-label="Effort, from" aria-valuetext="from Easy">
+        <input class="range" type="range" min="0" max="2" step="1" value="1" aria-label="Effort, to" aria-valuetext="to Medium">
+      </div>
+      <div class="ticks" aria-hidden="true"><span>Easy</span><span>Medium</span><span>Elaborate</span></div>
+    </div>
+    <div class="filter-group">
+      <div class="slider-head"><span class="group-label" id="kids-label">Kids' favorite</span><output class="slider-value" id="kids-value">Any rating</output></div>
+      <div class="dual" style="--lo:0.0%;--hi:100.0%" role="group" aria-labelledby="kids-label">
+        <input class="range" type="range" min="0" max="10" step="1" value="0" aria-label="Kids' favorite, from" aria-valuetext="from 0">
+        <input class="range" type="range" min="0" max="10" step="1" value="10" aria-label="Kids' favorite, to" aria-valuetext="to 10">
+      </div>
+      <div class="ticks" aria-hidden="true"><span>0</span><span></span><span></span><span></span><span></span><span>5</span><span></span><span></span><span></span><span></span><span>10</span></div>
+    </div>
+    <p class="note">A narrowed range leaves out recipes without a value for it.</p>
+  </div>
+  <footer>
+    <button class="btn btn-text" type="button">Clear all</button>
+    <button class="btn" type="button">Show 3 recipes</button>
+  </footer>
+</div>
+</body>
+</html>
