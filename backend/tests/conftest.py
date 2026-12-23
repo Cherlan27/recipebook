@@ -22,6 +22,31 @@ def photo_upload_path(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(settings, "upload_path", tmp_path / "photos")
 
 
+@pytest.fixture(autouse=True)
+def fresh_login_counters():
+    """The login counters start empty in every test, so no test inherits the
+    failures of another one (design D5, D6)."""
+    from app.auth import throttle as throttle_module
+
+    throttle_module.throttle.reset()
+    throttle_module.address_throttle.reset()
+    yield
+    throttle_module.throttle.reset()
+    throttle_module.address_throttle.reset()
+
+
+@pytest.fixture
+def client_at(db_session, tmp_path):
+    """Builds a TestClient whose requests carry a set client address (design D6)."""
+
+    def make(address: str) -> TestClient:
+        app.dependency_overrides[get_db] = _override_get_db(tmp_path / "recipes.db")
+        return TestClient(app, client=(address, 5555))
+
+    yield make
+    app.dependency_overrides.clear()
+
+
 @pytest.fixture
 async def db_session(tmp_path) -> AsyncGenerator[AsyncSession, None]:
     """A session on a temporary database built by the real migrations."""

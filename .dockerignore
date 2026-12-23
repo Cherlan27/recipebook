@@ -18,6 +18,9 @@ frontend/dist/
 .vscode/
 .idea/
 
+# Deployment values (the real public name stays on the device)
+.env
+
 # OpenSpec / docs / project tooling (not needed inside the image)
 openspec/
 docs/

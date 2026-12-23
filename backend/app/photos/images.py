@@ -1,4 +1,4 @@
-"""Turn uploaded image bytes into the two stored JPEG versions (design D3, ADR-16)."""
+"""Turn uploaded image bytes into the two stored JPEG versions (design D3, ADR-17)."""
 
 import io
 from dataclasses import dataclass

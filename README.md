@@ -59,18 +59,17 @@ cd backend && uv run pytest
 cd frontend && npm test
 ```
 
-## Self-Hosted Deployment (Home Network)
+## Self-Hosted Deployment
 
-Runs the application as a single Docker container: the backend serves the built
-frontend and the API from the same port, so no CORS configuration or reverse
-proxy is needed (see [ADR-7](docs/adr/0007-single-container-deployment.md)).
-Tested with a Raspberry Pi (`linux/arm64`) as the target device; the same
-Dockerfile also builds on `linux/amd64` for local verification.
-
-This is scoped to the home network: there is login, but no TLS yet. The
-password and the session cookie are not encrypted in transit until a reverse
-proxy terminates HTTPS; issue #28 tracks public HTTPS access on the Raspberry
-Pi with Caddy. Do not expose the published port to the public internet.
+Runs the application as two Docker containers on one device (a Raspberry Pi):
+the backend serves the built frontend and the API from one origin, so no CORS
+configuration is needed (see [ADR-7](docs/adr/0007-single-container-deployment.md)),
+and a Caddy proxy in front of it serves the application under a public name
+with HTTPS (see [ADR-16](docs/adr/0016-public-https-access-with-caddy.md)).
+Every device — at home and outside — opens the same HTTPS name; the
+application port 8090 answers only on the device itself. Tested with a
+Raspberry Pi (`linux/arm64`) as the target device; the same Dockerfile also
+builds on `linux/amd64` for local verification.
 
 ### Prerequisites on the target device
 
@@ -80,6 +79,8 @@ Pi with Caddy. Do not expose the published port to the public internet.
 - A directory for the database file, on **local storage**. SQLite's file
   locking is unreliable on NFS/SMB shares, so do not point the data directory
   at a NAS share mounted into the host filesystem.
+- A free [DuckDNS](https://www.duckdns.org/) name and a router you can
+  configure; the examples below use a FritzBox.
 
 ### Steps
 
@@ -99,32 +100,116 @@ Pi with Caddy. Do not expose the published port to the public internet.
    ```
 
    If the device's primary account uses a different UID/GID, set
-   `RECIPEBOOK_UID` and `RECIPEBOOK_GID` before the next step instead of
-   `1000:1000`, e.g. `export RECIPEBOOK_UID=$(id -u) RECIPEBOOK_GID=$(id -g)`.
+   `RECIPEBOOK_UID` and `RECIPEBOOK_GID` in `.env` (step 3) instead of
+   `1000:1000`; `id -u` and `id -g` print them. A value set with `export`
+   would be lost in the next shell.
    If the container cannot write to `data/`, it fails at startup with an
    error naming the configured database path — that error is the symptom of
    this mismatch.
 
-3. Build and start the container:
+3. Copy `.env.example` to `.env` and set `RECIPEBOOK_DOMAIN` to the public
+   name (see "The public name" below). The deployment stops with an error
+   naming the missing value when it is not set:
+
+   ```
+   cp .env.example .env
+   ```
+
+4. Build and start the containers:
 
    ```
    docker compose up -d --build
    ```
 
-   The image is built directly on the target device from source; nothing is
-   pushed to or pulled from a registry.
+   The application image is built directly on the target device from source;
+   nothing is pushed to a registry. The Caddy image (`caddy:2-alpine`) is
+   pulled from Docker Hub. Caddy starts when the application is healthy.
 
-4. Open the application from any device in the home network at
-   `http://<device-ip>:8090`. Every page needs a login, so create the first
-   account before anyone can use the app (also after an upgrade of an existing
-   deployment):
+### The public name
+
+The application is reachable under a free [DuckDNS](https://www.duckdns.org/)
+name like `yourname.duckdns.org`. The name points to the IPv4 address of the
+home connection; the router keeps it up to date. The name appears in public
+certificate lists (for example crt.sh), so it should hold nothing personal.
+
+Create the name on the DuckDNS website; the site shows the token the router
+needs (next section).
+
+### Opening the application to the internet
+
+Caddy rejects request bodies larger than 1 MB and ends a request whose body is
+not complete after 30 seconds, and the application container may use at most
+512 MB of memory.
+
+Do the steps in this order.
+
+1. Deploy the application (the steps above, 1 to 4). From the deploy until
+   the ports are open (step 6), the application is reachable only through the
+   SSH tunnel.
+2. Configure the router to update the DuckDNS name. In the FritzBox:
+   *Internet* > *Permit Access* > *DynDNS* (German: *Internet* > *Freigaben*
+   > *DynDNS*), provider *User-defined*, update URL:
+
+   ```
+   https://www.duckdns.org/update?domains=<yourname>&token=<pass>&ip=<ipaddr>
+   ```
+
+   Replace only `<yourname>` with your DuckDNS name; the FritzBox fills in
+   `<pass>` from its password field, which holds the token, and `<ipaddr>`
+   itself. User name: any value. Domain name: `<yourname>.duckdns.org`. The
+   token goes into the password field of the router and nowhere else — never
+   into the repository and never onto the device. At DuckDNS the IPv6 field
+   stays empty: the deployment serves IPv4 only (ADR-16 D3).
+3. Wait until the name answers with the current IPv4 address of the home
+   connection (the DuckDNS website or `nslookup <yourname>.duckdns.org`).
+4. Check the deployment through the SSH tunnel, before any port is open:
+
+   ```
+   ssh -L 8090:localhost:8090 <user>@<device>
+   ```
+
+   Then open `http://localhost:8090/health` in the browser on the computer
+   where you started the tunnel; it answers `{"status":"ok"}`.
+5. Create the first account; every page needs a login, so nobody can use the
+   app before it exists (also after an upgrade of an existing deployment):
 
    ```
    docker compose exec recipebook python -m app.cli add-user <username>
    ```
 
    The command asks for a password twice without showing it; the password must
-   have 12 to 128 characters. Log in with the username and that password.
+   have 12 to 128 characters.
+6. Open TCP ports 80 and 443 in the router and forward them to the device.
+   Caddy asks for the TLS certificate when it starts; with the ports closed
+   these attempts fail and it retries with growing pauses. After opening the
+   ports, restart it and watch the log:
+
+   ```
+   docker compose restart caddy
+   docker compose logs -f caddy
+   ```
+
+   The log shows the certificate arriving; this can take a minute.
+7. Check from a mobile network (not from the home Wi-Fi): open
+   `https://<yourname>.duckdns.org` — the browser accepts the certificate and
+   the login works. And `http://<yourname>.duckdns.org:8090` must not answer.
+   From the home network, `http://<device-ip>:8090` must not answer either.
+
+### Emergency access with an SSH tunnel
+
+Port 8090 is bound to the loopback address of the device only
+(`127.0.0.1:8090:8000`), so the home network cannot reach the application
+directly. If the name, the router or the certificate fails, the application
+stays reachable over SSH:
+
+```
+ssh -L 8090:localhost:8090 <user>@<device>
+```
+
+Then open `http://localhost:8090` in the browser on the computer where you
+started the tunnel. The tunnel needs no open router ports and works without
+TLS. The login over the tunnel needs a browser that accepts `Secure` cookies
+on `http://localhost` — Chrome, Edge and Firefox do, Safari does not.
 
 ### Managing accounts
 
@@ -147,7 +232,9 @@ spaces.
 Every successful login, every failed login and every start of a login wait is
 written to the container log, without passwords or session tokens. Failed
 logins of one username slow further logins down (5 failures, then 30 seconds
-wait). Find the entries with:
+wait); failed logins of one client address stop further logins from it after
+20 in 15 minutes, and the address comes from the proxy, so a forged header
+does not help. Find the entries with:
 
 ```
 docker compose logs recipebook | grep -i login
@@ -155,13 +242,23 @@ docker compose logs recipebook | grep -i login
 
 ### Environment variables
 
-- `RECIPEBOOK_SESSION_COOKIE_SECURE` (default `false`): adds `Secure` to the
-  session cookie. Switch it on when the deployment serves HTTPS; until #28 the
-  home network uses HTTP, so it stays off.
+The deployment reads its values from `.env` on the device (see
+`.env.example`); the rest it sets in `docker-compose.yml`.
+
+- `RECIPEBOOK_DOMAIN`: the public name of the application (a DuckDNS name).
+  Required — the deployment stops with an error naming it when it is missing.
+- `RECIPEBOOK_SESSION_COOKIE_SECURE` (default `false`, the deployment sets
+  `true`): adds `Secure` to the session cookie; only over HTTPS.
+- `RECIPEBOOK_CORS_ALLOWED_ORIGINS` (default `['http://localhost:5173']`, the
+  deployment sets `[]`): the origins allowed to call the API from another
+  page; the deployment serves one origin and allows none.
+- `FORWARDED_ALLOW_IPS` (set by the deployment to the address of the Caddy
+  container): the addresses Uvicorn trusts for `X-Forwarded-For`; the client
+  address of the login limit comes from there.
 - `RECIPEBOOK_API_DOCS` (default `false`): serves `/docs`, `/redoc` and
   `/openapi.json`. `make backend` switches them on for development.
 - `RECIPEBOOK_UPLOAD_PATH` (default `backend/data/photos`, container:
-  `/app/data/photos`): the folder the recipe photo files live in (ADR-16).
+  `/app/data/photos`): the folder the recipe photo files live in (ADR-17).
   It is created and checked for writing at startup; when it is not usable,
   the container does not start and the error names the path. The default in
   the container lies inside the bind-mounted `data/` directory, so photos
@@ -230,10 +327,63 @@ image and recreating the container). It does **not** survive
 (e.g. an SD card dying on the Raspberry Pi). Surviving restarts is not a
 backup: the only copies the application makes are the migration copies
 described above, and they live on the same storage as the database. Back up
-`data/` yourself to protect against storage failure. A backup needs the
-database **and** the `data/photos/` folder: restoring only the database makes
-the photos of the recipes answer "not found", and the pages show their
-placeholder (the recipes themselves stay).
+`data/` yourself to protect against storage failure (next section). A backup
+needs the database **and** the `data/photos/` folder: restoring only the
+database makes the photos of the recipes answer "not found", and the pages
+show their placeholder (the recipes themselves stay).
+
+### Backing up the database
+
+Back the database up to another machine. SQLite's backup function makes a
+consistent copy while the application runs; the `sqlite3` command-line tool
+is not installed on the device or in the image, but Python is:
+
+1. Copy the database out of the container to the device:
+
+   ```
+   mkdir -p backups
+   docker compose exec recipebook python -c "import sqlite3; source = sqlite3.connect('/app/data/app.db'); target = sqlite3.connect('/tmp/app-backup.db'); source.backup(target); target.close(); source.close()"
+   docker compose cp recipebook:/tmp/app-backup.db backups/app-backup.db
+   ```
+
+2. Copy `backups/app-backup.db` to another machine and keep it there.
+3. Delete both local copies — the one on the device and the one left in the
+   container:
+
+   ```
+   rm backups/app-backup.db
+   docker compose exec recipebook rm /tmp/app-backup.db
+   ```
+
+   The backup holds the password hashes of all accounts, so keep it private
+   like the database itself. Repeat the backup as often as you need.
+
+To restore: stop the stack (`docker compose down`), replace `data/app.db` with
+the backup file, and start again (`docker compose up -d`). Pending migrations
+run at the start, so a backup from an older release is brought up to date.
+
+### Updates and rollback
+
+**Updates.** System: `sudo apt update && sudo apt full-upgrade`, and reboot
+after kernel or Docker updates (see Troubleshooting); the containers come back
+by themselves (`restart: unless-stopped`). Application: `git pull` and
+`docker compose up -d --build` — pending migrations run at the start. Caddy:
+`docker compose pull caddy` fetches a new `caddy:2-alpine` (the application
+image is built on the device and has no registry), `docker compose up -d`
+applies it.
+
+**Rollback.** Close ports 80 and 443 in the router, check out the previous
+release and rebuild:
+
+```
+git checkout <previous-release>
+docker compose up -d --build --remove-orphans
+```
+
+Then check `http://localhost:8090/health` over the SSH tunnel and open the
+ports again. This release needs no undone migration; a rollback over a release
+that migrated the database needs a data copy restored (see the migration
+section above).
 
 ### Troubleshooting
 

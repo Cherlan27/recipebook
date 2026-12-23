@@ -15,7 +15,7 @@ class RecipeListItem(BaseModel):
     time_minutes: int | None
     kids_favorite: int | None
     tags: list[str]
-    # The token of the photo files, or null without a photo (ADR-16).
+    # The token of the photo files, or null without a photo (ADR-17).
     photo: str | None
 
     @field_validator("tags", mode="before")

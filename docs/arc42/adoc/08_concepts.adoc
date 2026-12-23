@@ -67,7 +67,7 @@ The SQLite schema is owned by versioned Alembic migrations in `backend/app/db/mi
 
 === Recipe Photos
 
-A recipe can have one photo (issue #4, ADR-16). The image is a file, never a database value.
+A recipe can have one photo (issue #4, ADR-17). The image is a file, never a database value.
 
 * **Files on disk, a token in the database.** `recipes.photo` holds a random token (32 hex characters) or `null`; the files are `<token>-large.jpg` and `<token>-small.jpg` under `RECIPEBOOK_UPLOAD_PATH` (container `/app/data/photos`, on the same volume as the database). Every upload gets a new token, so no part of a file name comes from the client and an old cache entry never shows a new file under old rules.
 * **The upload is the raw body.** `PUT /api/recipes/{id}/photo` reads `request.stream()` and stops as soon as 15 MB are exceeded; the declared content type is ignored, the content decides (JPEG, PNG or WebP only).
@@ -86,6 +86,16 @@ Accounts and sessions are owned by the application, without an external identity
 * **Slowed-down logins.** After 5 failures in a row for a username each further attempt waits 30 seconds. The counters are in memory and are cleared by a restart.
 * **Login log.** Successful logins, failed logins and the start of a wait go to the container log. A failed login with an unknown username is logged too, but without the entered value, because it may be a mistyped password.
 * **Expired session in the interface.** Reading leads to the login page and back. Saving a recipe opens a login dialog above the form, so no input is lost.
+
+=== Security Headers and Public Access
+
+The deployment is reachable from the internet (ADR-16), so every answer carries protection and the login is limited per client address.
+
+* **TLS.** A Caddy container terminates HTTPS with an automatically renewed certificate, redirects HTTP to HTTPS and rejects request bodies larger than 1 MB. A request body that is not complete after 30 seconds is ended, and the application container may use at most 512 MB of memory. The application port stays on the loopback address of the device; the SSH tunnel is the way in when the name or the certificate fails.
+* **Security headers.** One middleware puts a Content-Security-Policy (scripts only from the own origin), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: same-origin` on every answer, and `Strict-Transport-Security` (one year) when the secure cookie is on. The browser checks fail on any CSP error.
+* **Client addresses.** Uvicorn takes `X-Forwarded-For` only from the Caddy container (`FORWARDED_ALLOW_IPS`), so a client cannot forge the address the login limit counts.
+* **Login limit per address.** 20 failed logins from one address in 15 minutes stop further logins from it, next to the limit per username; a success takes back only its own attempt.
+* **No other origin.** The deployment allows no cross-origin requests; the development origin stays a development-only setting.
 
 === Automated Testing
 

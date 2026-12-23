@@ -50,7 +50,7 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 10. Merge of main (#28, #38)
 
-- [ ] 10.1 `git merge origin/main` into the branch. Keep both sides in every conflict. Renumber our ADR to `docs/adr/0017-photos-as-files.md` and every reference to it (code comments, arc42, `CLAUDE.md`); references to ADR 16 as the public access stay. `make check` and `make check-ui` pass before the next group. The migration must have one head.
+- [x] 10.1 `git merge origin/main` into the branch. Keep both sides in every conflict. Renumber our ADR to `docs/adr/0017-photos-as-files.md` and every reference to it (code comments, arc42, `CLAUDE.md`); references to ADR 16 as the public access stay. `make check` and `make check-ui` pass before the next group. The migration must have one head.
 
 ## 11. Photos behind the proxy
 

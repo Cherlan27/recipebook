@@ -44,7 +44,7 @@ async def init_db() -> None:
             f"Cannot create database directory at {settings.database_path.parent}: {exc}"
         ) from exc
 
-    # The photo folder must be usable before the app serves requests (ADR-16).
+    # The photo folder must be usable before the app serves requests (ADR-17).
     ensure_upload_path()
 
     # Alembic is synchronous and must not run on the event loop's thread.

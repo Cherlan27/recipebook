@@ -1,4 +1,4 @@
-"""The photo routes of a recipe (issue #4, ADR-16).
+"""The photo routes of a recipe (issue #4, ADR-17).
 
 PUT stores the raw request body as the photo, GET serves a version, DELETE removes it.
 All of them sit in the protected router, so a missing session answers 401 (design D1).

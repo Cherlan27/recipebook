@@ -66,37 +66,51 @@ endif::arc42help[]
 
 *Mitigation*: Documented explicitly in the deployment instructions (README) that the data directory must be on local storage.
 
-=== No backup of deployment data
+=== No automatic backup of deployment data
 
 *Risk*: The bind-mounted data directory survives container restarts and image rebuilds, but this is not a backup. Volume removal (`docker compose down -v`), accidental deletion, or storage failure (e.g. SD card death on the Raspberry Pi) still causes data loss.
 
 *Impact*: All recipe data on the deployed instance.
 
-*Mitigation*: Stated explicitly in the deployment instructions so the persistence guarantee is not overread. Since ADR-8 a copy of the database is written before schema migrations, but it lives on the same storage and only exists for releases that migrate — it is a restore point for failed migrations, not a backup. A backup needs the database **and** the `data/photos/` folder (ADR-16): restoring only the database makes the photos answer "not found", and the pages show their placeholder while the recipes themselves stay. Regular backups remain an unaddressed concern, to be picked up as their own effort if needed.
+*Mitigation*: Stated explicitly in the deployment instructions so the persistence guarantee is not overread. The README describes a manual backup: a consistent copy via SQLite's backup function inside the running container, copied to another machine with `docker compose cp`. Automatic backups are missing and remain an open concern, to be picked up as their own effort if needed. Since ADR-8 a copy of the database is written before schema migrations, but it lives on the same storage and only exists for releases that migrate — it is a restore point for failed migrations, not a backup. A backup needs the database **and** the `data/photos/` folder (ADR-17): restoring only the database makes the photos answer "not found", and the pages show their placeholder while the recipes themselves stay.
 
 === Orphaned recipe photo files
 
-*Risk*: The photo files and the database commit cannot be one transaction (ADR-16). A crash between writing the files and committing the token, or two uploads for one recipe at the same moment, can leave files that no recipe points to; restoring an older database copy can point to files that were deleted since.
+*Risk*: The photo files and the database commit cannot be one transaction (ADR-17). A crash between writing the files and committing the token, or two uploads for one recipe at the same moment, can leave files that no recipe points to; restoring an older database copy can point to files that were deleted since.
 
 *Impact*: A few hundred kilobytes of disk per orphaned file, and recipes whose photo file is missing show the placeholder (`GET` answers `404`). No recipe is lost.
 
 *Mitigation*: The upload order (write, commit, then delete the old files) and the delete order (commit, then delete) keep the common cases clean, and a file that cannot be deleted is logged without failing the request. Orphaned files are accepted as harmless; a cleanup job is deliberately not part of issue #4.
 
-=== No TLS on the home-network deployment
+=== No TLS on the home-network deployment (resolved by #28)
 
-*Risk*: The app has a login (ADR-13), but the home-network deployment (ADR-7) uses HTTP. Someone who can listen in the home network can read passwords and session cookies.
+*Risk*: The app has a login (ADR-13), but the home-network deployment (ADR-7) used HTTP. Someone who could listen in the home network could read passwords and session cookies.
 
-*Impact*: Acceptable for the home-network scope this deployment targets; would not be acceptable if the instance became reachable beyond the home network.
-
-*Mitigation*: Scope is limited to the home network; port 8090 must not be opened to the internet. TLS and public access are issue #28.
+*Status*: Resolved. Issue #28 (ADR-16) put a Caddy proxy in front of the app: HTTPS with an automatically renewed certificate, HTTP redirected, the `Secure` session cookie on, and port 8090 bound to the loopback address only.
 
 === Slowed-down logins can be triggered by others
 
-*Risk*: Failed logins are counted per username (ADR-13). Someone who knows a username can keep its login slowed down.
+*Risk*: Failed logins are counted per username (ADR-13) and per client address (#28). Someone who knows a username can keep its login slowed down; 20 wrong passwords from one address stop new logins from it for up to 15 minutes.
 
-*Impact*: The person cannot log in on a new device during that time. Running sessions are not affected.
+*Impact*: The affected person, or the whole home network behind one address, cannot log in on a new device during that time. Running sessions are not affected.
 
-*Mitigation*: Accepted for the home network. Limits per client address need the reverse proxy and belong to #28.
+*Mitigation*: Accepted. The counters live in memory and the failures leave the window after 15 minutes; a restart clears them.
+
+=== Public exposure of the application
+
+*Risk*: The application is reachable from the internet (ADR-16): everyone can reach the login page and try logins, although the recipes and all other data need a login.
+
+*Impact*: Login guesses and scan traffic reach the instance; a failure of the app exposes the login page to anyone.
+
+*Mitigation*: Failed logins are limited per username and per client address, every failure gives the same answer and reveals no accounts, the API documentation is off unless switched on, and the security headers and the `Secure` cookie protect the sessions. The proxy rejects bodies larger than 1 MB and ends uploads after 30 seconds, and the 512 MB limit of the app container keeps the memory of the other services free.
+
+=== Dependence on DuckDNS and the internet connection
+
+*Risk*: The public name is served by DuckDNS and points to the home connection; the router keeps it up to date (ADR-16).
+
+*Impact*: If DuckDNS, the home connection or the router's update fails, the application is not reachable by name, also at home.
+
+*Mitigation*: The SSH tunnel through the loopback port 8090 stays as the way in (the README documents it); the data and the accounts are on the device and are not affected.
 
 === Host/container UID mismatch on first deploy
 

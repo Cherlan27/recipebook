@@ -6,7 +6,7 @@ export interface RecipeListItem {
   time_minutes: number | null
   kids_favorite: number | null
   tags: string[]
-  /** The token of the photo files, or null without a photo (ADR-16). */
+  /** The token of the photo files, or null without a photo (ADR-17). */
   photo: string | null
 }
 

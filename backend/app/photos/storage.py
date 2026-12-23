@@ -1,4 +1,4 @@
-"""The photo files under `settings.upload_path` (design D1, D4, ADR-16)."""
+"""The photo files under `settings.upload_path` (design D1, D4, ADR-17)."""
 
 import logging
 import secrets

@@ -1,4 +1,4 @@
-"""The photo folder is created and checked at startup (ADR 16, deployment spec)."""
+"""The photo folder is created and checked at startup (ADR 17, deployment spec)."""
 
 import pytest
 from fastapi.testclient import TestClient

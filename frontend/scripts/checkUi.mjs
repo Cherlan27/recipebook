@@ -13,6 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 import { password } from '../ui-checks/accounts.mjs'
 import { recipes } from '../ui-checks/recipes.mjs'
+import { startClock, TEST_START } from './startClock.mjs'
 
 const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const backend = path.resolve(frontend, '../backend')
@@ -114,17 +115,19 @@ async function runFile(browser, file) {
    * `expected`. `user`: the account the check starts logged in as, `null` for
    * "not logged in". `consoleErrors`: a regular expression for the console
    * errors the check expects (the browser logs every 401, 429 and 5xx answer);
-   * every other console error and every page error fails the check.
+   * every other console error and every page error fails the check. `date`:
+   * where the clock of the browser starts (see `startClock.mjs`).
    */
-  const check = (name, expected, run, { width = 1280, touch = false, user = 'Anna', consoleErrors } = {}) =>
-    checks.push({ name, expected, run, width, touch, user, consoleErrors })
+  const check = (name, expected, run, { width = 1280, touch = false, user = 'Anna', consoleErrors, date = TEST_START } = {}) =>
+    checks.push({ name, expected, run, width, touch, user, consoleErrors, date })
   const { default: register } = await import(pathToFileURL(path.join(frontend, 'ui-checks', file)))
   register(check, { shots })
 
   const app = await startApp()
   let failed = 0
-  const runOne = async ({ name, expected, run, width, touch, user, consoleErrors }) => {
+  const runOne = async ({ name, expected, run, width, touch, user, consoleErrors, date }) => {
     const context = await browser.newContext({ viewport: { width, height: 850 }, hasTouch: touch, isMobile: touch, baseURL: app.base })
+    await context.addInitScript(startClock, date)
     const page = await context.newPage()
     page.setDefaultTimeout(5000)
     const errors = []

@@ -1,0 +1,24 @@
+# The public site of the deployment (ADR-16). The domain comes from the
+# RECIPEBOOK_DOMAIN environment variable, which compose sets from .env.
+{
+	# The configuration is read at start; nothing changes it at runtime.
+	admin off
+	# A request body that is not complete after 30 seconds is ended, so
+	# strangers cannot hold uploads open (ADR-16; design D10).
+	servers {
+		timeouts {
+			read_body 30s
+		}
+	}
+}
+
+{$RECIPEBOOK_DOMAIN} {
+	# Recipes are far smaller than 1 MB (ADR-16 D8; issue #4 raises it).
+	request_body {
+		max_size 1MB
+	}
+
+	# Caddy replaces the X-Forwarded-For that clients send (design D5), so the
+	# app sees the real address only; the app trusts this container alone.
+	reverse_proxy recipebook:8000
+}

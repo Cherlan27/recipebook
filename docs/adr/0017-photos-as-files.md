@@ -1,4 +1,4 @@
-# 16. Recipe photos are files, not database rows
+# 17. Recipe photos are files, not database rows
 
 Date: 2026-12-23
 

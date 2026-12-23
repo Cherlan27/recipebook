@@ -1609,3 +1609,60 @@ h2 {
   .has-photo .hero-photo { height: 240px; }
   .has-photo .top { flex-direction: column; align-items: flex-start; gap: 16px; }
 }
+
+/* Christmas greeting (issue #38, mockup in docs/design/issue-38-christmas-greeting).
+   A modal <dialog> over the whole window; it scrolls if the window is very low.
+   Only the Santa brings its own colors. */
+.greeting[open] {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px 16px 8px;
+  background: var(--primary-hover); /* sage-700 */
+  color: #fff;
+  text-align: center;
+  cursor: pointer; /* a tap anywhere closes the greeting */
+}
+html:has(.greeting[open]) { overflow: hidden; }
+.greeting-content { margin: auto; display: flex; flex-direction: column; align-items: center; }
+.greeting svg { display: block; width: min(300px, 70vw, 46vh); height: auto; }
+.greeting h1 { margin: 24px 0 28px; color: #fff; font-size: clamp(30px, 8vw, 52px); line-height: 1.15; text-wrap: balance; }
+.greeting button { border: 0; border-radius: var(--radius-tile); cursor: pointer; }
+.greeting-continue { flex-shrink: 0; min-width: 180px; min-height: 48px; padding: 0 28px; background: #fff; color: var(--primary-hover); font: 600 17px var(--font); }
+.greeting-continue:hover { background: var(--primary-soft); }
+.greeting-continue:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* Quiet second action in the bottom right corner. It is part of the layout, not
+   positioned, so it never covers "Continue" in a low window. */
+.greeting-mute { align-self: flex-end; flex-shrink: 0; min-height: 44px; margin-right: -8px; padding: 0 8px; background: transparent; color: var(--primary-border); font: 13px var(--font); }
+.greeting-mute:hover { color: #fff; text-decoration: underline; }
+.greeting-mute:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+
+/* The Santa laughs: two bursts of "ho ho ho", 4.4 s with the delay, then he keeps
+   smiling. Under 5 s, so no pause control is needed (WCAG 2.2.2). */
+@media (prefers-reduced-motion: no-preference) {
+  .santa { transform-origin: 50% 90%; animation: santa-shake 2s ease-in-out 0.4s 2; }
+  .santa-mouth { transform-origin: 120px 166px; animation: santa-laugh 2s ease-in-out 0.4s 2; }
+}
+@keyframes santa-shake {
+  0%, 60%, 100% { transform: none; }
+  10%, 50% { transform: translateY(-7px) rotate(-3deg); }
+  20%, 40% { transform: translateY(2px); }
+  30% { transform: translateY(-7px) rotate(3deg); }
+}
+@keyframes santa-laugh {
+  0%, 60%, 100% { transform: none; }
+  10%, 30%, 50% { transform: scaleY(1.35); }
+  20%, 40% { transform: scaleY(0.6); }
+}
+@media (max-height: 480px) {
+  .greeting[open] { padding-top: 12px; }
+  .greeting svg { width: min(300px, 70vw, 40vh); }
+  .greeting h1 { margin: 12px 0 16px; font-size: 28px; }
+}
