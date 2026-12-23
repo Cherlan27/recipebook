@@ -54,6 +54,6 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 11. Verification
 
-- [ ] 11.1 Run `make check`; it passes twice in a row.
+- [x] 11.1 Run `make check`; it passes twice in a row.
 - [ ] 11.2 Manual: scenario "Manual acceptance of the login against the mockups" (product owner, before merge).
 - [ ] 11.3 Manual: scenario "Command in the container on the Raspberry Pi" (deployment check).
