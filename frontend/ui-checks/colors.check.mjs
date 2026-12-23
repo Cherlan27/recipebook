@@ -127,6 +127,29 @@ export default function register(check) {
     const button = (await contrast(page.getByRole('button', { name: 'Create recipe' }))) >= 4.5
     return [tag, badge, quickTag, field, fieldBorder, button]
   })
+  check('the suggestion chosen with the arrow keys is visible', [true, true, true], async (page) => {
+    await page.goto('/#/recipes/new')
+    await page.locator('#name').waitFor()
+    const input = page.locator('.tag-input input')
+    await input.click()
+    await input.pressSequentially('m')
+    await page.locator('.p-autocomplete-option').first().waitFor()
+    await input.press('ArrowDown')
+    await page.waitForTimeout(100)
+    const focused = page.locator('.p-autocomplete-option.p-focus')
+    await focused.waitFor()
+    const [onlyOne, othersPlain] = await page.evaluate(() => {
+      const soft = 'rgb(230, 237, 226)'
+      const options = [...document.querySelectorAll('.p-autocomplete-option')]
+      const chosen = options.filter((option) => option.classList.contains('p-focus'))
+      return [
+        chosen.length === 1 && getComputedStyle(chosen[0]).backgroundColor === soft,
+        options.filter((option) => !option.classList.contains('p-focus')).every((option) => getComputedStyle(option).backgroundColor !== soft),
+      ]
+    })
+    const countReadable = (await contrast(page.locator('.p-autocomplete-option.p-focus .uses'))) >= 4.5
+    return [onlyOne, othersPlain, countReadable]
+  })
   check('errors do not depend on color alone', [true, true], async (page) => {
     await page.goto('/#/recipes/new')
     await page.locator('#name').waitFor()

@@ -793,9 +793,19 @@ h2 {
   font-size: 13px;
   color: var(--muted);
 }
-.p-autocomplete-overlay li.p-autocomplete-option[data-p-selected='true'],
-.p-autocomplete-overlay li.p-autocomplete-option[aria-selected='true'] {
-  background: var(--primary-tint);
+/* The row under the arrow keys (PrimeVue: .p-focus) and the selected rows
+   (UX review U1): a highlight strong enough to see, and a readable count.
+   The extra .p-autocomplete-list beats the theme's rule of higher
+   specificity (.p-autocomplete-option:not(...):not(...).p-focus). */
+.p-autocomplete-overlay .p-autocomplete-list li.p-autocomplete-option.p-focus,
+.p-autocomplete-overlay .p-autocomplete-list li.p-autocomplete-option[data-p-selected='true'],
+.p-autocomplete-overlay .p-autocomplete-list li.p-autocomplete-option[aria-selected='true'] {
+  background: var(--primary-soft);
+}
+.p-autocomplete-overlay .p-autocomplete-list li.p-autocomplete-option.p-focus .uses,
+.p-autocomplete-overlay .p-autocomplete-list li.p-autocomplete-option[data-p-selected='true'] .uses,
+.p-autocomplete-overlay .p-autocomplete-list li.p-autocomplete-option[aria-selected='true'] .uses {
+  color: var(--muted-on-ground);
 }
 
 /* Errors */
