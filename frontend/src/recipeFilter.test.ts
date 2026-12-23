@@ -231,6 +231,19 @@ describe('moveThumb', () => {
     expect(moveThumb([4, 7], [5, 7], top, 0, 7).stops).toEqual([4, 7])
   })
 
+  it('keeps the chosen bound within one drag past the other thumb (R6)', () => {
+    // One drag of the "from" thumb from [1,4] far past the other thumb: the
+    // lower bound stays chosen and stops at 4; only the upper bound never moves.
+    let gesture = noGesture
+    let stops: [number, number] = [1, 4]
+    for (const next of [[2, 4], [4, 4], [7, 4]] as [number, number][]) {
+      const result = moveThumb(stops, next, gesture, 0, 7, 'drag')
+      stops = result.stops
+      gesture = result.gesture
+    }
+    expect(stops).toEqual([4, 4])
+  })
+
   it('follows the dragged position and stops at the other bound (R6)', () => {
     // A drag from equal thumbs [4,4] down to stop 1: the lower bound follows and stops at 1.
     let gesture = noGesture

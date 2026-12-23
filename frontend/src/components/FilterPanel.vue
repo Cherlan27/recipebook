@@ -32,11 +32,29 @@ const wide = useMinWidth(640)
 
 // Working copy of the filters; every change is emitted at once.
 const local = ref<Filters>({ ...props.filters, tags: [...props.filters.tags] })
+// The filters we emitted last; an echo of them back through the address must
+// not reset the panel (R9: the panel stays mounted while the address changes).
+let lastEmitted: Filters | null = null
 
 function emitChange(patch: Partial<Filters>) {
   const next = { ...local.value, ...patch }
   local.value = next
+  lastEmitted = next
   emit('change', next)
+}
+
+function sameFilters(a: Filters, b: Filters | null): boolean {
+  if (b === null) return false
+  const sameRange = (x: FieldRange | null, y: FieldRange | null) =>
+    x === y || (x !== null && y !== null && x.lo === y.lo && x.hi === y.hi)
+  return (
+    a.q === b.q &&
+    a.tags.length === b.tags.length &&
+    a.tags.every((tag, index) => tag === b.tags[index]) &&
+    sameRange(a.time, b.time) &&
+    sameRange(a.effort, b.effort) &&
+    sameRange(a.kids, b.kids)
+  )
 }
 
 // --- Tags: six quick picks plus a search for the rest (design D9) ---
@@ -234,8 +252,36 @@ function onDocumentPointerDown(event: Event) {
 function onSliderPointerDown() {
   pointerActive = true
   touchedField = null
+  cancelPendingSwallow()
   document.addEventListener('mouseup', onPointerRelease)
   document.addEventListener('touchend', onPointerRelease)
+}
+
+// The browser fires a click on the slider after a drag's mouseup. PrimeVue's
+// root reads that click as a bar click and jumps the thumb it last touched,
+// which would move the bound past the point the drag stopped at; the click
+// belongs to the drag and must not change anything (R6).
+let pendingSwallow: ((event: Event) => void) | null = null
+
+function cancelPendingSwallow() {
+  if (pendingSwallow !== null) {
+    document.removeEventListener('click', pendingSwallow, true)
+    pendingSwallow = null
+  }
+}
+
+function swallowNextClick() {
+  cancelPendingSwallow()
+  pendingSwallow = (event: Event) => {
+    // Only the drag's own click on the slider is swallowed; any other click
+    // passes through and consumes the swallow.
+    const target = event.target as Element | null
+    if (target !== null && target.closest('.p-slider') !== null) {
+      event.stopPropagation()
+    }
+    cancelPendingSwallow()
+  }
+  document.addEventListener('click', pendingSwallow, true)
 }
 
 function onPointerRelease() {
@@ -243,8 +289,10 @@ function onPointerRelease() {
   document.removeEventListener('touchend', onPointerRelease)
   if (!pointerActive) return
   pointerActive = false
-  if (touchedField !== null) pendingFields.add(touchedField)
+  if (touchedField === null) return // a press without a move, e.g. a bar click: let it through
+  pendingFields.add(touchedField)
   touchedField = null
+  swallowNextClick()
   flushCommit()
 }
 
@@ -255,8 +303,10 @@ function onSlideEnd(field: RangeField) {
   resetGesture(field)
   if (!pointerActive) return
   pointerActive = false
-  if (touchedField !== null) pendingFields.add(touchedField)
+  if (touchedField === null) return
+  pendingFields.add(touchedField)
   touchedField = null
+  swallowNextClick()
   flushCommit()
 }
 
@@ -322,8 +372,19 @@ const kidsPt = computed(() => ({
 watch(
   () => props.filters,
   (filters) => {
+    // An echo of our own change must not disturb a pending commit (R9).
+    if (sameFilters(filters, lastEmitted)) {
+      local.value = { ...filters, tags: [...filters.tags] }
+      return
+    }
+    // A running pointer drag owns the sliders until it ends (R6, R9).
+    if (pointerActive) {
+      local.value = { ...filters, tags: [...filters.tags] }
+      return
+    }
     // An external change (address, chip) resets the panel; a pending commit
     // would compute from the new stops, so it is dropped.
+    lastEmitted = null
     clearTimeout(commitTimer)
     commitTimer = undefined
     pendingFields.clear()
@@ -367,6 +428,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   clearTimeout(commitTimer)
+  cancelPendingSwallow()
   document.removeEventListener('mousedown', onDocumentPointerDown)
   document.removeEventListener('touchstart', onDocumentPointerDown)
   document.removeEventListener('mouseup', onPointerRelease)
@@ -473,7 +535,6 @@ onUnmounted(() => {
           :step="1"
           range
           :pt="timePt"
-          aria-labelledby="time-label"
           class="range-slider"
           @slideend="onSlideEnd('time')"
         />
@@ -496,7 +557,6 @@ onUnmounted(() => {
           :step="1"
           range
           :pt="effortPt"
-          aria-labelledby="effort-label"
           class="range-slider"
           @slideend="onSlideEnd('effort')"
         />
@@ -519,7 +579,6 @@ onUnmounted(() => {
           :step="1"
           range
           :pt="kidsPt"
-          aria-labelledby="kids-label"
           class="range-slider"
           @slideend="onSlideEnd('kids')"
         />

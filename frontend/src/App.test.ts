@@ -80,6 +80,47 @@ describe('App', () => {
     vi.unstubAllGlobals()
   })
 
+  it('keeps the same view instance when only the query changes (R9)', async () => {
+    // The filters are part of the address; keying the RouterView by the full
+    // path would re-create the overview on every filter change.
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ items: [], total: 0 }) })))
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    await router.push('/')
+    await router.isReady()
+
+    const wrapper = mountWithPrimeVue(App, { global: { plugins: [router] } })
+    await flushPromises()
+    const before = wrapper.find('main').element
+
+    await router.push('/?q=soup&tags=main')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/?q=soup&tags=main')
+    expect(wrapper.find('main').element).toBe(before)
+    vi.unstubAllGlobals()
+  })
+
+  it('re-creates the view when the path changes (R9)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ items: [], total: 0 }) })),
+    )
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    await router.push('/')
+    await router.isReady()
+
+    const wrapper = mountWithPrimeVue(App, { global: { plugins: [router] } })
+    await flushPromises()
+    const list = wrapper.find('main').element
+
+    await router.push('/recipes/new')
+    await flushPromises()
+
+    expect(wrapper.find('#name').exists()).toBe(true)
+    expect(wrapper.find('main').element).not.toBe(list)
+    vi.unstubAllGlobals()
+  })
+
   it('shows a toast that a view sends after a save or delete, outside the routed view', async () => {
     await mountApp()
 

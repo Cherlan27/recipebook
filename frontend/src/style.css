@@ -1029,8 +1029,14 @@ h2 {
 }
 .p-drawer-mask.p-drawer-bottom .filter-drawer.p-drawer {
   border-radius: 16px 16px 0 0;
+  /* PrimeVue gives a bottom drawer a fixed height of 10rem; the sheet takes
+     the content's height up to 88vh, the content scrolls (R10). */
+  height: auto;
   max-height: 88vh;
   box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.25);
+}
+.p-drawer-mask.p-drawer-bottom .filter-drawer .p-drawer-content {
+  height: auto;
 }
 /* The grip of the bottom sheet (mockup .grip). */
 .p-drawer-mask.p-drawer-bottom .filter-drawer .p-drawer-header {
@@ -1090,6 +1096,7 @@ h2 {
   gap: 10px;
   padding: 12px 20px;
   border-top: 1px solid var(--line);
+  flex-shrink: 0; /* the footer stays put while the content scrolls (R10) */
 }
 .filter-drawer .note {
   margin: 0;
@@ -1174,8 +1181,19 @@ h2 {
   font-weight: 700;
   color: var(--primary-hover); /* 8.3:1 on --surface */
 }
-.filter-drawer .p-slider {
-  margin: 12px 14px;
+/* The wrap gives the 28 px thumbs their 44 px hit area, as in the mockup
+   (.dual), so the thumb never touches the tick labels (R12). Grid keeps the
+   track at the full width: its thumbs are out of flow, so a row flex would
+   shrink the track to nothing. */
+.slider-wrap {
+  display: grid;
+  align-items: center;
+  height: 44px;
+}
+/* The extra class beats the theme's `.p-slider-horizontal` rule of the same
+   specificity, which the theme injects after this file. */
+.filter-drawer .p-slider.p-component {
+  margin: 0 14px;
   height: 6px;
   border-radius: 3px;
   background: var(--line);
@@ -1193,6 +1211,13 @@ h2 {
   background: var(--surface);
   border: 3px solid var(--primary);
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+}
+/* The margins centre the thumb on the track: PrimeVue's own margins are half
+   of its 20 px handle (from a rule of the same specificity that the theme
+   injects later), ours are half of 28 px (R12). */
+.filter-drawer .p-slider .p-slider-handle {
+  margin-block-start: -14px;
+  margin-inline-start: -14px;
 }
 .filter-drawer .p-slider-handle::after {
   content: '';

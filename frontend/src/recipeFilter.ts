@@ -172,7 +172,14 @@ export function moveThumb(
   const handle = loMoved ? 0 : 1
   const delta = loMoved ? loDiff : hiDiff
   let bound = gesture.bound
-  if (old[0] === old[1]) {
+  if (mode === 'drag') {
+    // Within one pointer drag the chosen bound stays (R6); only a drag that
+    // starts with equal thumbs picks it by direction.
+    if (bound === null) {
+      bound =
+        old[0] === old[1] ? (delta < 0 ? 'lo' : 'hi') : loMoved ? 'lo' : 'hi'
+    }
+  } else if (old[0] === old[1]) {
     bound = delta < 0 ? 'lo' : 'hi' // equal thumbs: the direction decides, not the handle
   } else if (bound === null || gesture.handle !== handle) {
     bound = loMoved ? 'lo' : 'hi'

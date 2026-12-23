@@ -207,6 +207,69 @@ describe('FilterPanel', () => {
     vi.useRealTimers()
   })
 
+  it('keeps a pending slider change when an echo of its own change lands (R9)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel()
+
+    // A key change on the time slider is pending (committed 300 ms after the key).
+    await pressKey(sliders()[0]!, 'ArrowRight')
+
+    // A tag toggle lands and its echo comes back from the address; the pending
+    // slider change must survive and commit too.
+    options()[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+    await wrapper.setProps({ filters: { ...empty, tags: ['main'] } })
+    await vi.advanceTimersByTimeAsync(300)
+
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({
+      ...empty,
+      tags: ['main'],
+      time: { lo: 15, hi: null },
+    })
+  })
+
+  it('does not reset the sliders while a pointer drag runs (R9)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel({ filters: { ...empty, time: { lo: 15, hi: 60 } } })
+    const from = sliders()[0]!
+    stubSliderGeometry(from)
+
+    from.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    await flushPromises()
+    document.dispatchEvent(pointerMove(20)) // stop 2
+    await flushPromises()
+
+    // The address changes mid-drag to another value: the running drag must
+    // not be reset under the pointer.
+    await wrapper.setProps({ filters: { ...empty, time: { lo: 0, hi: 30 } } })
+
+    document.dispatchEvent(pointerMove(40)) // stop 4
+    await flushPromises()
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+    await flushPromises()
+
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 60, hi: 60 } })
+  })
+
+  it('gives every thumb its own accessible name (R11)', async () => {
+    await mountPanel()
+
+    // aria-labelledby on the Slider would win over the per-thumb aria-label
+    // and rename every thumb to the group label.
+    const names = sliders().map((handle) => handle.getAttribute('aria-label'))
+    expect(names).toEqual([
+      'Time, from',
+      'Time, to',
+      'Effort, from',
+      'Effort, to',
+      "Kids' favorite, from",
+      "Kids' favorite, to",
+    ])
+    for (const handle of sliders()) {
+      expect(handle.getAttribute('aria-labelledby')).toBeNull()
+    }
+  })
+
   it('says that a narrowed range leaves out recipes without a value', async () => {
     await mountPanel()
 
@@ -406,6 +469,37 @@ describe('FilterPanel', () => {
     await flushPromises()
 
     expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 15, hi: 60 } })
+  })
+
+  it('keeps the moved bound within one drag past the other thumb (R6)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel({ filters: { ...empty, time: { lo: 15, hi: 60 } } })
+    const from = sliders()[0]!
+    stubSliderGeometry(from)
+
+    // One drag from stop 1 to stop 7, past the "to" thumb on stop 4.
+    from.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    await flushPromises()
+    for (const px of [20, 30, 40, 50, 60, 70]) {
+      document.dispatchEvent(pointerMove(px))
+      await flushPromises()
+    }
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+    await flushPromises()
+
+    // The from thumb stops at 60; the to thumb never moves with it.
+    expect(wrapper.emitted('change')).toHaveLength(1)
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 60, hi: 60 } })
+
+    // The browser fires a click on the slider after the drag's mouseup; it
+    // belongs to the drag and must not act as a bar click (R6).
+    const root = from.parentElement as HTMLElement
+    const click = new MouseEvent('click', { bubbles: true })
+    Object.defineProperty(click, 'pageX', { value: 70 })
+    root.dispatchEvent(click)
+    await vi.advanceTimersByTimeAsync(400)
+
+    expect(wrapper.emitted('change')).toHaveLength(1)
   })
 
   // R8: an address range between the stops shows the nearest stops, and one
