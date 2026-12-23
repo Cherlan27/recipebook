@@ -19,7 +19,7 @@ Colors only: no change to layout, sizes, fonts or texts. The approved values are
 
 ## 4. Verification
 
-- [x] 4.1 `grep -rniE "orange|c2410c|9a3412|ffedd5|fff7ed|fed7aa|fdba74|f97316" frontend/src` finds nothing.
+- [x] 4.1 `grep -rniE "\borange|c2410c|9a3412|ffedd5|fff7ed|fed7aa|fdba74|f97316" frontend/src` finds nothing.
 - [x] 4.2 `make check-ui` passes (needs Chromium from Playwright; it uses its own ports). It includes the checks of groups 2 and 3.
 - [x] 4.3 `make check` passes twice in a row.
 

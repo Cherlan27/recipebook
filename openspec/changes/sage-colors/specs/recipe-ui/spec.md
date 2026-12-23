@@ -46,6 +46,11 @@ All pages, the header, the panel, the dialogs and the PrimeVue components SHALL 
 - **THEN** the field has a red border (`#b91c1c`) and a message with an icon and a text
 - Verified by a browser check.
 
+#### Scenario: Toasts are readable
+- **WHEN** a recipe is saved, and when a delete fails
+- **THEN** the toast has the background `#0f172a` and white text with a contrast of at least 4.5:1, and its icon has at least 3:1
+- Verified by a browser check.
+
 #### Scenario: The browser tab shows the sage icon
 - **WHEN** the app is open
 - **THEN** the page icon is the approved `favicon.svg` of `docs/design/issue-32-sage-colors/`
