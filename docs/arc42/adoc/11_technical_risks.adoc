@@ -66,13 +66,13 @@ endif::arc42help[]
 
 *Mitigation*: Documented explicitly in the deployment instructions (README) that the data directory must be on local storage.
 
-=== No backup of deployment data
+=== No automatic backup of deployment data
 
 *Risk*: The bind-mounted data directory survives container restarts and image rebuilds, but this is not a backup. Volume removal (`docker compose down -v`), accidental deletion, or storage failure (e.g. SD card death on the Raspberry Pi) still causes data loss.
 
 *Impact*: All recipe data on the deployed instance.
 
-*Mitigation*: Stated explicitly in the deployment instructions so the persistence guarantee is not overread. Since ADR-8 a copy of the database is written before schema migrations, but it lives on the same storage and only exists for releases that migrate — it is a restore point for failed migrations, not a backup. Regular backups remain an unaddressed concern, to be picked up as their own effort if needed.
+*Mitigation*: Stated explicitly in the deployment instructions so the persistence guarantee is not overread. The README describes a manual backup: a consistent copy via SQLite's backup function inside the running container, copied to another machine with `docker compose cp`. Automatic backups are missing and remain an open concern, to be picked up as their own effort if needed. Since ADR-8 a copy of the database is written before schema migrations, but it lives on the same storage and only exists for releases that migrate — it is a restore point for failed migrations, not a backup.
 
 === No TLS on the home-network deployment (resolved by #28)
 
@@ -90,7 +90,7 @@ endif::arc42help[]
 
 === Public exposure of the application
 
-*Risk*: The application is reachable from the internet (ADR-16): everyone can reach the login page and try logins, and every answer is public.
+*Risk*: The application is reachable from the internet (ADR-16): everyone can reach the login page and try logins, although the recipes and all other data need a login.
 
 *Impact*: Login guesses and scan traffic reach the instance; a failure of the app exposes the login page to anyone.
 

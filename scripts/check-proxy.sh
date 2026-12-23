@@ -193,12 +193,14 @@ check_port_bindings() {
     *'"host_ip":"127.0.0.1"'*) ;;
     *) return 1 ;;
   esac
-  # ... and the proxy ports are published on all interfaces.
+  # ... and the proxy ports are published on IPv4 only (ADR-16 D3): a bare
+  # "80:80" publishes on the IPv6 address as well.
   for target in 80 443; do
     port_object=$(printf '%s' "$flat" | grep -oE "\{[^{}]*\"target\":$target[,}][^{}]*\}" | head -1)
     [ -n "$port_object" ] || return 1
     case "$port_object" in
-      *'"host_ip":"127.0.0.1"'*) return 1 ;;
+      *'"host_ip":"0.0.0.0"'*) ;;
+      *) return 1 ;;
     esac
   done
 }

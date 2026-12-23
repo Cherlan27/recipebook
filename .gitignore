@@ -17,9 +17,9 @@ frontend/dist/
 # the device
 .env
 
-# `make check-proxy` (own compose project)
+# `make check-proxy` (own compose project and its temporary files)
 data-check/
-.check-proxy.env
+.check-proxy*
 
 # Editors / OS
 .DS_Store

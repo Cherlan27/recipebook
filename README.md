@@ -136,27 +136,36 @@ needs (next section).
 
 ### Opening the application to the internet
 
-Do the steps in this order; the application stays closed until step 5.
+Do the steps in this order.
 
-1. Configure the router to update the DuckDNS name. In the FritzBox:
-   *Internet* > *Account* > *Dynamic DNS* — provider *DuckDNS*, domain
-   `<yourname>.duckdns.org`, user: any, password: the token from the DuckDNS
-   website. The token goes into the password field of the router and nowhere
-   else — never into the repository and never onto the device. A router
-   without a DuckDNS provider updates the name with a scheduled request to
-   `https://www.duckdns.org/update?domains=<yourname>&token=<TOKEN>&ip=`,
-   which also keeps the token in the router only.
-2. Wait until the name answers with the current IPv4 address of the home
+1. Deploy the application (the steps above, 1 to 4). From the deploy until
+   the ports are open (step 6), the application is reachable only through the
+   SSH tunnel.
+2. Configure the router to update the DuckDNS name. In the FritzBox:
+   *Internet* > *Permit Access* > *DynDNS* (German: *Internet* > *Freigaben*
+   > *DynDNS*), provider *User-defined*, update URL:
+
+   ```
+   https://www.duckdns.org/update?domains=<yourname>&token=<pass>&ip=<ipaddr>
+   ```
+
+   Replace only `<yourname>` with your DuckDNS name; the FritzBox fills in
+   `<pass>` from its password field, which holds the token, and `<ipaddr>`
+   itself. User name: any value. Domain name: `<yourname>.duckdns.org`. The
+   token goes into the password field of the router and nowhere else — never
+   into the repository and never onto the device. At DuckDNS the IPv6 field
+   stays empty: the deployment serves IPv4 only (ADR-16 D3).
+3. Wait until the name answers with the current IPv4 address of the home
    connection (the DuckDNS website or `nslookup <yourname>.duckdns.org`).
-3. Check the deployment through the SSH tunnel, before any port is open:
+4. Check the deployment through the SSH tunnel, before any port is open:
 
    ```
    ssh -L 8090:localhost:8090 <user>@<device>
    ```
 
-   Then open `http://localhost:8090/health` in a browser on the device; it
-   answers `{"status":"ok"}`.
-4. Create the first account; every page needs a login, so nobody can use the
+   Then open `http://localhost:8090/health` in the browser on the computer
+   where you started the tunnel; it answers `{"status":"ok"}`.
+5. Create the first account; every page needs a login, so nobody can use the
    app before it exists (also after an upgrade of an existing deployment):
 
    ```
@@ -165,12 +174,21 @@ Do the steps in this order; the application stays closed until step 5.
 
    The command asks for a password twice without showing it; the password must
    have 12 to 128 characters.
-5. Open TCP ports 80 and 443 in the router and forward them to the device.
-   Caddy asks for the TLS certificate on the first request; this can take a
-   minute. If it is still waiting, restart it: `docker compose restart caddy`.
-6. Check from a mobile network (not from the home Wi-Fi): open
+6. Open TCP ports 80 and 443 in the router and forward them to the device.
+   Caddy asks for the TLS certificate when it starts; with the ports closed
+   these attempts fail and it retries with growing pauses. After opening the
+   ports, restart it and watch the log:
+
+   ```
+   docker compose restart caddy
+   docker compose logs -f caddy
+   ```
+
+   The log shows the certificate arriving; this can take a minute.
+7. Check from a mobile network (not from the home Wi-Fi): open
    `https://<yourname>.duckdns.org` — the browser accepts the certificate and
-   the login works. And `http://<home-ip>:8090` must not answer.
+   the login works. And `http://<yourname>.duckdns.org:8090` must not answer.
+   From the home network, `http://<device-ip>:8090` must not answer either.
 
 ### Emergency access with an SSH tunnel
 
@@ -183,8 +201,10 @@ stays reachable over SSH:
 ssh -L 8090:localhost:8090 <user>@<device>
 ```
 
-Then open `http://localhost:8090` in a browser on the device. The tunnel needs
-no open router ports and works without TLS.
+Then open `http://localhost:8090` in the browser on the computer where you
+started the tunnel. The tunnel needs no open router ports and works without
+TLS. The login over the tunnel needs a browser that accepts `Secure` cookies
+on `http://localhost` — Chrome, Edge and Firefox do, Safari does not.
 
 ### Managing accounts
 
@@ -312,8 +332,17 @@ is not installed on the device or in the image, but Python is:
    docker compose cp recipebook:/tmp/app-backup.db backups/app-backup.db
    ```
 
-2. Copy `backups/app-backup.db` to another machine and delete the local copy.
-   Repeat as often as you need.
+2. Copy `backups/app-backup.db` to another machine and keep it there.
+3. Delete both local copies — the one on the device and the one left in the
+   container:
+
+   ```
+   rm backups/app-backup.db
+   docker compose exec recipebook rm /tmp/app-backup.db
+   ```
+
+   The backup holds the password hashes of all accounts, so keep it private
+   like the database itself. Repeat the backup as often as you need.
 
 To restore: stop the stack (`docker compose down`), replace `data/app.db` with
 the backup file, and start again (`docker compose up -d`). Pending migrations
@@ -325,7 +354,8 @@ run at the start, so a backup from an older release is brought up to date.
 after kernel or Docker updates (see Troubleshooting); the containers come back
 by themselves (`restart: unless-stopped`). Application: `git pull` and
 `docker compose up -d --build` — pending migrations run at the start. Caddy:
-`docker compose pull` fetches a new `caddy:2-alpine`, `docker compose up -d`
+`docker compose pull caddy` fetches a new `caddy:2-alpine` (the application
+image is built on the device and has no registry), `docker compose up -d`
 applies it.
 
 **Rollback.** Close ports 80 and 443 in the router, check out the previous

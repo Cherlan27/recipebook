@@ -50,8 +50,10 @@ services:
     # The default command runs the Caddyfile below; Caddy gets and renews the
     # certificate, redirects HTTP to HTTPS and forwards to the app (ADR-16 D1).
     ports:
-      - "80:80"
-      - "443:443"
+      # IPv4 only (ADR-16 D3): a bare "80:80" publishes on the IPv6 address
+      # as well, and the deployment has no IPv6 setup.
+      - "0.0.0.0:80:80"
+      - "0.0.0.0:443:443"
     volumes:
       # The certificates live in the named volume and survive a new container.
       - caddy_data:/data
