@@ -39,7 +39,7 @@ On December 24, 25 and 26 of every year, by the local date of the device, the in
 - **THEN** no greeting appears, neither before nor after
 
 ### Requirement: Content and closing
-The greeting SHALL cover the whole window and show a Santa, the heading "Hoho, Merry Christmas" the button "Continue" and below it, less prominent, the button "Don't show again today". It SHALL be a modal dialog named by its heading; the picture SHALL be hidden from screen readers. While it is open, the focus SHALL stay inside and the page behind it SHALL NOT scroll or take the focus. "Continue", Escape and a click or tap anywhere outside the buttons SHALL close it.
+The greeting SHALL cover the whole window and show a Santa, the heading "Hoho, Merry Christmas" the button "Continue" and, as small text in the bottom right corner, the button "Don't show again today". It SHALL be a modal dialog named by its heading; the picture SHALL be hidden from screen readers. While it is open, the focus SHALL stay inside and the page behind it SHALL NOT scroll or take the focus. "Continue", Escape and a click or tap anywhere outside the buttons SHALL close it.
 
 #### Scenario: Greeting is open
 - **WHEN** the greeting appears
@@ -52,7 +52,7 @@ The greeting SHALL cover the whole window and show a Santa, the heading "Hoho, M
 
 #### Scenario: Layout
 - **WHEN** the greeting is open at 320 x 568, 390 x 844, 568 x 320 and 1280 x 850 px
-- **THEN** it covers the window, nothing scrolls sideways, the Santa, the heading and both buttons are completely visible, and both buttons are at least 44 px high
+- **THEN** it covers the window, nothing scrolls sideways, the Santa, the heading and both buttons are completely visible, and both buttons are at least 44 px high and do not overlap, with "Don't show again today" in the bottom right corner
 
 ### Requirement: Not again today
 "Don't show again today" SHALL close the greeting and SHALL keep it away on this device for the rest of the local day, for every person who uses this browser. If the browser cannot store or read this choice, the app SHALL work as without it.
