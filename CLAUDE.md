@@ -46,7 +46,7 @@ Backend dependencies are managed with `uv` (`uv add <pkg>`, `uv add --dev <pkg>`
 - `app/db/migrate.py` — synchronous `run_migrations()` (Alembic, `sqlite://` driver, see `docs/adr/0008-alembic-migrations-at-startup.md`): copies an existing database with pending migrations to `<name>.bak-<revision>` first, upgrades to head, and turns any failure into a `RuntimeError` that aborts startup; on every start it also aborts if `PRAGMA foreign_key_check` reports violations
 - `app/db/migrations/` — Alembic environment (`env.py`) and revisions (`versions/`); create one with `cd backend && uv run alembic revision --autogenerate -m "..."`, review it, and commit it with the model change (a drift test fails otherwise). The migration connection deliberately has foreign keys off.
 - `app/db/base.py` — SQLAlchemy `DeclarativeBase` with the constraint naming convention
-- `app/models/` — SQLAlchemy models: `Recipe`, `recipe_tags` (`recipe.py`), `Tag` (`tag.py`), `User` (`user.py`) and `Session` (`session.py`); import new models in `app/models/__init__.py` so `Base.metadata` is complete
+- `app/models/` — SQLAlchemy models: `Recipe`, `recipe_tags` (`recipe.py`), `Tag` (`tag.py`), `User` (`user.py`), `Session` (`session.py`) and `PlannedRecipe` (`planned_recipe.py`, the calendar entry of the week calendar, ADR-15); import new models in `app/models/__init__.py` so `Base.metadata` is complete
 - `app/schemas/` — Pydantic response schemas (`RecipeListItem`, `RecipeDetail`, in `recipe.py`); routes return these, never the ORM models
 - `app/main.py` — wires the FastAPI app, CORS middleware, and routers together
 

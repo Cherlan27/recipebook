@@ -32,6 +32,12 @@ describe('routes', () => {
     expect(resolved.params.id).toBe('5')
   })
 
+  it('resolves /calendar to the calendar view', () => {
+    const memoryRouter = createRouter({ history: createMemoryHistory(), routes })
+
+    expect(memoryRouter.resolve('/calendar').name).toBe('calendar')
+  })
+
   it('puts the route in the URL hash', () => {
     const hashRouter = createRouter({ history: createWebHashHistory(), routes })
 

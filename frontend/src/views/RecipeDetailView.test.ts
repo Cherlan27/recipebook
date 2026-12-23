@@ -1,4 +1,6 @@
-import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
+process.env.TZ = 'Europe/Berlin'
+
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { flushPromises, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import ConfirmationEventBus from 'primevue/confirmationeventbus'
@@ -34,8 +36,13 @@ function stubWidth(minWidth: boolean) {
 }
 
 async function mountDetail(id: number | string = 5) {
+  return mountDetailPath(`/recipes/${id}`)
+}
+
+/** Mounts the detail view at a full route path, with its query. */
+async function mountDetailPath(path: string) {
   const router = createRouter({ history: createMemoryHistory(), routes })
-  await router.push(`/recipes/${id}`)
+  await router.push(path)
   await router.isReady()
   const wrapper = mountWithPrimeVue(RecipeDetailView, { global: { plugins: [router] } })
   await flushPromises()
@@ -95,6 +102,7 @@ function tiles(root: DOMWrapper<Element> | VueWrapper): Record<string, string> {
 }
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -385,5 +393,190 @@ describe('RecipeDetailView', () => {
     expect(deleteCalls).toHaveLength(0)
     expect(router.currentRoute.value.fullPath).toBe('/recipes/5')
     expect(wrapper.text()).toContain('Bread')
+  })
+})
+/** The detail view with planned dates, as the recipe page shows them (issue #33). */
+describe('the recipe page and its planned days (issue #33)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-23T12:00:00Z'))
+  })
+
+  /** Stubs the recipe, its planned dates and the day-info/planning API. */
+  function stubPlanApi(options: { dates?: string[]; datesFail?: boolean; postStatus?: number } = {}) {
+    const { dates = [], datesFail = false, postStatus = 201 } = options
+    const store = [...dates]
+    return vi.fn((url: string, init?: { method?: string; body?: string }) => {
+      if (url === '/api/recipes/5' && (init?.method ?? 'GET') === 'GET') {
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(fullRecipe) })
+      }
+      if (url === '/api/recipes/5/planned-dates') {
+        // A fresh array per answer, as the API does: a shared, mutated array
+        // would never trigger the view's reactivity.
+        return datesFail
+          ? Promise.resolve({ ok: false, status: 500 })
+          : Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([...store]) })
+      }
+      if (url.startsWith('/api/plan?')) {
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]) })
+      }
+      if (url === '/api/plan' && init?.method === 'POST') {
+        const body = JSON.parse(init.body as string) as { date: string; recipe_id: number }
+        store.push(body.date)
+        return Promise.resolve(
+          postStatus === 201
+            ? { ok: true, status: 201, json: () => Promise.resolve({ id: 1, ...body, name: 'Pasta', time_minutes: 25 }) }
+            : { ok: false, status: postStatus },
+        )
+      }
+      return Promise.resolve({ ok: false, status: 404 })
+    })
+  }
+
+  const planRow = (wrapper: VueWrapper) => wrapper.find('.plan-row')
+  const planRowText = (wrapper: VueWrapper) => planRow(wrapper).text()
+
+  it('shows "Last planned" with today and "Next planned" with the first day after today', async () => {
+    stubWidth(true)
+    vi.stubGlobal('fetch', stubPlanApi({ dates: ['2026-12-03', '2026-12-23', '2026-12-29'] }))
+
+    const { wrapper } = await mountDetail(5)
+
+    expect(planRow(wrapper).exists()).toBe(true)
+    expect(planRowText(wrapper)).toContain('Last planned')
+    expect(planRowText(wrapper)).toContain('Today')
+    expect(planRowText(wrapper)).toContain('Next planned')
+    expect(planRowText(wrapper)).toContain('Tue 29 Dec')
+  })
+
+  it('shows the year only when the planned day lies in another year', async () => {
+    stubWidth(true)
+    vi.stubGlobal('fetch', stubPlanApi({ dates: ['2025-12-03'] }))
+
+    const { wrapper } = await mountDetail(5)
+
+    expect(planRowText(wrapper)).toContain('Wed 3 Dec 2025')
+    expect(planRowText(wrapper)).not.toContain('Next planned')
+  })
+
+  it('hides a value without a day', async () => {
+    stubWidth(true)
+    vi.stubGlobal('fetch', stubPlanApi({ dates: ['2026-12-29'] }))
+
+    const { wrapper } = await mountDetail(5)
+
+    expect(planRowText(wrapper)).not.toContain('Last planned')
+    expect(planRowText(wrapper)).toContain('Next planned')
+    expect(planRowText(wrapper)).toContain('Tue 29 Dec')
+  })
+
+  it('shows the recipe without planned days when they cannot be loaded', async () => {
+    stubWidth(true)
+    vi.stubGlobal('fetch', stubPlanApi({ datesFail: true }))
+
+    const { wrapper } = await mountDetail(5)
+
+    expect(wrapper.find('h1').text()).toBe('Pasta')
+    expect(planRowText(wrapper)).not.toContain('Last planned')
+    expect(planRowText(wrapper)).not.toContain('Next planned')
+    // The Plan button stays, planning does not need the loaded days.
+    expect(planRow(wrapper).find('button').text()).toContain('Plan')
+  })
+
+  it('shows the back link "Calendar" to the same week when opened from the calendar', async () => {
+    stubWidth(true)
+    stubRecipe(fullRecipe)
+
+    const { wrapper } = await mountDetailPath('/recipes/5?week=2026-12-21')
+
+    const back = wrapper.find('a.back')
+    expect(back.text()).toBe('Calendar')
+    expect(back.attributes('href')).toBe('/calendar?week=2026-12-21')
+  })
+
+  it('keeps the back link "All recipes" for an invalid or missing week', async () => {
+    stubWidth(true)
+    stubRecipe(fullRecipe)
+
+    for (const query of ['', '?week=abc']) {
+      const { wrapper } = await mountDetailPath(`/recipes/5${query}`)
+      const back = wrapper.find('a.back')
+      expect(back.text()).toBe('All recipes')
+      expect(back.attributes('href')).toBe('/')
+    }
+  })
+
+  it('plans a day from the date dialog, closes it, toasts and updates the planned days', async () => {
+    stubWidth(true)
+    const fetchMock = stubPlanApi({ dates: [] })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const { wrapper } = await mountDetail(5)
+    const toastSpy = vi.spyOn(ToastEventBus, 'emit')
+
+    await planRow(wrapper).find('button').trigger('click')
+    await flushPromises()
+
+    // The dialog opened on the first free day from today: the 23rd.
+    const dialog = document.querySelector('.plan-dialog') as HTMLElement
+    expect(dialog.textContent).toContain('Plan “Pasta”')
+    expect(dialog.textContent).toContain('Plan for 23 Dec')
+
+    // The user chooses the 26th and plans it.
+    const cell = [...document.querySelectorAll('td.p-datepicker-day-cell')].find(
+      (td) => td.getAttribute('aria-label') === '26' && !td.classList.contains('p-datepicker-other-month'),
+    )
+    ;(cell!.querySelector('span.p-datepicker-day') as HTMLElement).click()
+    await flushPromises()
+    ;[...dialog.querySelectorAll<HTMLButtonElement>('.buttons button')].at(-1)!.click()
+    await flushPromises()
+
+    const post = fetchMock.mock.calls.find(
+      ([, init]) => (init as { method?: string } | undefined)?.method === 'POST',
+    )
+    expect(JSON.parse((post![1] as { body: string }).body)).toEqual({ date: '2026-12-26', recipe_id: 5 })
+    expect(toastSpy).toHaveBeenCalledWith('add', expect.objectContaining({ summary: 'Planned for Sat 26 Dec.' }))
+    expect(document.querySelector('.plan-dialog')).toBe(null)
+    // The planned days updated: "Next planned" now names the 26th.
+    expect(planRowText(wrapper)).toContain('Next planned')
+    expect(planRowText(wrapper)).toContain('Sat 26 Dec')
+  })
+
+  it('names the planned days of today and later in the delete confirmation', async () => {
+    stubWidth(true)
+    vi.stubGlobal('fetch', stubPlanApi({ dates: ['2026-12-23', '2026-12-29', '2026-12-30', '2027-01-02', '2027-01-03'] }))
+    const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
+
+    const { wrapper } = await mountDetail(5)
+    await wrapper.find('.detail-actions button').trigger('click')
+
+    const options = lastConfirm(confirmSpy)
+    expect(options!['message']).toContain('It is still planned for today, Tue 29 Dec and 3 more days.')
+    expect(options!['message']).toContain('The calendar keeps its name')
+  })
+
+  it('names one further day in the singular in the delete confirmation', async () => {
+    // Review R11: exactly one further day reads "1 more day".
+    stubWidth(true)
+    vi.stubGlobal('fetch', stubPlanApi({ dates: ['2026-12-23', '2026-12-29', '2026-12-30'] }))
+    const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
+
+    const { wrapper } = await mountDetail(5)
+    await wrapper.find('.detail-actions button').trigger('click')
+
+    const options = lastConfirm(confirmSpy)
+    expect(options!['message']).toContain('It is still planned for today, Tue 29 Dec and 1 more day.')
+  })
+
+  it('does not mention the calendar in the delete confirmation when only past days are planned', async () => {
+    stubWidth(true)
+    vi.stubGlobal('fetch', stubPlanApi({ dates: ['2026-12-01', '2026-12-02'] }))
+    const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
+
+    const { wrapper } = await mountDetail(5)
+    await wrapper.find('.detail-actions button').trigger('click')
+
+    const options = lastConfirm(confirmSpy)
+    expect(options!['message']).not.toContain('calendar')
   })
 })

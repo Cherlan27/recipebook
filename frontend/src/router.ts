@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
 import { authGuard } from './auth'
+import CalendarView from './views/CalendarView.vue'
 import LoginView from './views/LoginView.vue'
 import RecipeDetailView from './views/RecipeDetailView.vue'
 import RecipeFormView from './views/RecipeFormView.vue'
@@ -13,6 +14,7 @@ export const routes: RouteRecordRaw[] = [
   { path: '/recipes/new', name: 'recipe-form-new', component: RecipeFormView },
   { path: '/recipes/:id', name: 'recipe-detail', component: RecipeDetailView },
   { path: '/recipes/:id/edit', name: 'recipe-form-edit', component: RecipeFormView },
+  { path: '/calendar', name: 'calendar', component: CalendarView },
 ]
 
 export const router = createRouter({ history: createWebHashHistory(), routes })

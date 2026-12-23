@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.recipe_filters import RecipeQuery, apply_filters, recipe_query
 from app.db.session import get_db
-from app.models import Recipe, Tag
+from app.models import PlannedRecipe, Recipe, Tag
 from app.models.tag import normalize_tag_name
 from app.schemas import RecipeDetail, RecipeList, RecipeWrite
 
@@ -31,6 +31,19 @@ async def get_recipe(recipe_id: int, db: AsyncSession = Depends(get_db)) -> Reci
     if recipe is None:
         raise HTTPException(status_code=404, detail="Recipe not found")
     return recipe
+
+
+@router.get("/{recipe_id}/planned-dates", response_model=list[str])
+async def planned_dates(recipe_id: int, db: AsyncSession = Depends(get_db)) -> list[str]:
+    """All dates on which the recipe is planned, ascending (design D3)."""
+    if await db.get(Recipe, recipe_id) is None:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    rows = await db.scalars(
+        select(PlannedRecipe.date)
+        .where(PlannedRecipe.recipe_id == recipe_id)
+        .order_by(PlannedRecipe.date)
+    )
+    return [day.isoformat() for day in rows]
 
 
 async def _resolve_tags(db: AsyncSession, names: list[str]) -> list[Tag]:
@@ -160,6 +173,11 @@ async def replace_recipe(
         recipe.steps = body.steps
         recipe.tags = await _resolve_tags(db, body.tags)
         await _delete_unused_tags(db)
+        # Plan entries show the current name, in the same transaction (ADR-15).
+        await db.execute(
+            text("UPDATE planned_recipes SET recipe_name = :name WHERE recipe_id = :recipe_id"),
+            {"name": body.name, "recipe_id": recipe_id},
+        )
         return recipe
 
     replaced = await _commit_or_conflict(db, body.nr, write)
@@ -172,6 +190,8 @@ async def delete_recipe(recipe_id: int, db: AsyncSession = Depends(get_db)) -> N
     recipe = await db.get(Recipe, recipe_id)
     if recipe is None:
         raise HTTPException(status_code=404, detail="Recipe not found")
+    # The entries survive the recipe (ADR-15): the foreign key clears `recipe_id`,
+    # and the plan answers their time as null from then on (the join, review R4).
     await db.delete(recipe)
     await _delete_unused_tags(db)
     await db.commit()

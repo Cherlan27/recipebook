@@ -1,0 +1,136 @@
+/* Mockup styles for issue #33 (week calendar). Builds on the styles of #18, #25,
+   #10, #5 and #32; only new parts are here. */
+
+/* Navigation. Phone and tablet: own row below the header, equal columns for any
+   number of areas. From 1024 px: inside the header. */
+.app-header .inner { flex-wrap: wrap; height: auto; min-height: 56px; row-gap: 0; }
+.app-header .account { margin-left: auto; max-width: calc(100% - 150px); }
+.main-nav { order: 3; flex: 0 0 calc(100% + 32px); margin: 0 -16px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-top: 1px solid rgba(255, 255, 255, 0.25); }
+.main-nav a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 4px; border-bottom: 3px solid transparent; border-top: 3px solid transparent; color: #fff; font-size: 15px; font-weight: 600; }
+.main-nav a:hover { background: var(--primary-hover); color: #fff; }
+.main-nav a[aria-current] { border-bottom-color: #fff; background: var(--primary-hover); }
+
+/* Week bar */
+.week-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.week-bar h2 { flex: 1; font-size: 17px; text-align: center; }
+.icon-btn { flex-shrink: 0; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--primary-border); border-radius: var(--radius-tile); background: var(--surface); color: var(--primary-hover); cursor: pointer; }
+.icon-btn:hover { background: var(--primary-soft); color: var(--primary-hover); }
+
+/* Week: days below each other; seven columns from 1024 px */
+.week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.day { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 6px 8px 8px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); }
+.day.today { border: 2px solid var(--primary); padding: 5px 7px 7px 13px; }
+.day-head { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.day-head .label { display: flex; align-items: center; gap: 8px; }
+.day-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--heading); }
+.day-head h3 .date { font-weight: 400; color: var(--muted-dark); }
+.today-mark { padding: 2px 8px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 12px; font-weight: 700; }
+.add { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-tile); background: transparent; color: var(--primary-hover); font: 600 15px var(--font); cursor: pointer; }
+.add[disabled] { opacity: 0.5; cursor: default; }
+.add:not([disabled]):hover { background: var(--primary-soft); color: var(--primary-hover); }
+.meals { list-style: none; margin: 0; padding: 0 6px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.meals:empty { display: none; }
+.meal { position: relative; display: flex; align-items: center; min-height: 48px; border-radius: var(--radius-tile); background: var(--primary-soft); }
+.meal .open { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 4px 8px 12px; border-radius: var(--radius-tile); color: var(--heading); font-size: 16px; font-weight: 600; line-height: 1.3; }
+.meal .name { min-width: 0; overflow-wrap: anywhere; }
+.meal a.open:hover .name { text-decoration: underline; }
+.meal .time { flex-shrink: 0; font-size: 13px; font-weight: 400; color: var(--muted-dark); }
+.meal .remove { flex-shrink: 0; width: 44px; height: 44px; border: 0; border-radius: var(--radius-tile); background: transparent; color: var(--muted-dark); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.meal .remove:hover { background: var(--primary-border); color: var(--heading); }
+.meal.gone { background: var(--surface); border: 1px dashed var(--field-border); }
+.meal.gone .open { color: var(--text); font-weight: 400; }
+
+:where(.main-nav a, .meal a, .add, .icon-btn, .remove, .pick):focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.main-nav a:focus-visible { outline-color: #fff; outline-offset: -4px; }
+
+/* Loading */
+.picks .skeleton { margin: 0 8px 8px; }
+.picker .none p { margin: 0 0 12px; }
+.skeleton { height: 48px; border-radius: var(--radius-tile); background: var(--line); }
+
+/* Picker: full screen on the phone, dialog from 640 px */
+.backdrop.picker-back { padding: 0; align-items: stretch; }
+.picker { width: 100%; display: flex; flex-direction: column; background: var(--surface); }
+.picker header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 16px; }
+.picker header h2 { font-size: 20px; }
+.picker header .icon-btn { border: 0; }
+.picker .search { flex: 0 0 auto; margin: 0 16px 8px; }
+.picks { list-style: none; margin: 0; padding: 0 8px 12px; overflow-y: auto; }
+.pick { width: 100%; min-height: 60px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding: 8px; border: 0; border-radius: var(--radius-tile); background: transparent; font: 600 16px/1.3 var(--font); color: var(--heading); text-align: left; cursor: pointer; }
+.pick:hover { background: var(--primary-soft); }
+.pick small { flex-shrink: 0; font-size: 13px; font-weight: 400; color: var(--muted-dark); }
+.pick[disabled] { background: transparent; color: var(--muted-dark); font-weight: 400; cursor: default; }
+.picker .none { margin: 0; padding: 16px; font-size: 15px; color: var(--muted-dark); }
+
+/* Recipe page: plan row below the tags */
+.plan-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: -12px; padding-top: 6px; border-top: 1px solid var(--line); }
+.plan-row dl { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 14px; }
+/* Phone: one line and a quiet button, so that the ingredients start earlier (U5) */
+@media (max-width: 639px) {
+  .plan-row dt span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .plan-row .plan-btn { flex-shrink: 0; padding: 0 12px; background: transparent; color: var(--primary-hover); }
+  .plan-row .plan-btn:hover { background: var(--primary-soft); }
+}
+.plan-row dl div { display: flex; flex-wrap: wrap; gap: 0 6px; }
+.plan-row dt { color: var(--muted-dark); }
+.plan-row dd { margin: 0; font-weight: 600; color: var(--heading); }
+
+/* Narrow phones: "Calendar" does not wrap, so the buttons beside it give way */
+@media (max-width: 359px) { .detail-actions .btn { padding: 0 8px; } }
+
+/* Date dialog (PrimeVue DatePicker, inline) */
+.month { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.month th { height: 32px; font-size: 13px; font-weight: 600; color: var(--muted-dark); }
+.month td { padding: 0; text-align: center; }
+.month button { position: relative; }
+.month .dot { position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: currentColor; }
+.month button { width: 100%; max-width: 44px; height: 44px; border: 0; border-radius: var(--radius-tile); background: transparent; font: 400 16px var(--font); color: var(--heading); cursor: pointer; }
+.month button:hover { background: var(--primary-soft); }
+.month button[aria-current="date"] { box-shadow: inset 0 0 0 2px var(--primary); font-weight: 700; }
+.month button[aria-pressed="true"] { background: var(--primary); color: #fff; font-weight: 700; }
+.month-head { display: flex; align-items: center; justify-content: space-between; }
+.month-head strong { color: var(--heading); font-size: 16px; }
+.dialog .day-info { font-size: 15px; color: var(--muted-dark); }
+
+/* Toast with an action; static on the states page so every state shows its own */
+.toast .toast-action { margin-left: auto; white-space: nowrap; min-height: 44px; padding: 0 10px; border: 0; background: transparent; color: #fff; font: 700 15px var(--font); text-decoration: underline; cursor: pointer; }
+.toast.error svg { color: #fca5a5; }
+.state-frame .toast { position: static; margin-top: 12px; }
+.state-frame .picker { max-width: 480px; margin: 0 auto; border: 1px solid var(--line); border-radius: var(--radius-card); }
+
+@media (min-width: 640px) {
+  .pick { min-height: 56px; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+  .plan-row { gap: 12px; margin-bottom: 0; padding-top: 14px; }
+  .plan-row dl { flex-direction: column; gap: 4px; font-size: 15px; }
+  .week-bar h2 { flex: 0 0 auto; margin: 0 8px; font-size: 20px; }
+  .week-bar .today-btn { margin-left: auto; }
+  .backdrop.picker-back { padding: 16px; align-items: center; }
+  .picker { max-width: 480px; max-height: 640px; border-radius: var(--radius-card); box-shadow: 0 20px 48px rgba(15, 23, 42, 0.3); }
+  /* Tablet: day name on the left, recipes on the right */
+  .day { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; align-items: start; }
+  .day-head { display: contents; }
+  .day-head .label { min-height: 48px; }
+  .day .meals { grid-column: 2; grid-row: 1; }
+  .day .add { grid-column: 3; grid-row: 1; min-height: 48px; }
+}
+
+@media (min-width: 1024px) {
+  .app-header .inner { flex-wrap: nowrap; }
+  .app-header .account { max-width: 40%; }
+  .main-nav { order: 0; flex: 0 0 auto; margin: 0 0 0 16px; display: flex; gap: 4px; border-top: 0; }
+  .main-nav a { min-height: 64px; padding: 0 16px; gap: 8px; font-size: 16px; }
+  .week { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+  .day { display: flex; flex-direction: column; align-items: stretch; min-height: 340px; padding: 8px; }
+  .day.today { padding: 7px; }
+  .day-head { display: block; }
+  .day-head .label { justify-content: space-between; align-items: flex-start; min-height: 44px; padding: 2px 4px 0; }
+  .day-head h3 .date { display: block; margin-top: 2px; font-size: 15px; white-space: nowrap; }
+  .day .meals { padding: 0; }
+  .day .add { margin: 0; width: 100%; }
+  .meal { flex-direction: column; align-items: stretch; }
+  .meal .open { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; padding: 10px 10px 40px; font-size: 15px; }
+  .meal .time { position: absolute; left: 10px; bottom: 14px; }
+  .meal.gone .open { padding-bottom: 50px; }
+  .meal.gone .time { width: calc(100% - 54px); bottom: 10px; line-height: 1.2; }
+  .meal .remove { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; }
+}
