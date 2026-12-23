@@ -33,9 +33,9 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 7. Login page
 
-- [ ] 7.1 `components/LoginForm.vue` (used by page and dialog) and `views/LoginView.vue`: scenarios "Successful login", "Empty fields", "Wrong credentials", "Server not reachable", "Login is running", "Show the password".
-- [ ] 7.2 Scenario "Too many attempts" with fake timers; the timer stops when the form is removed.
-- [ ] 7.3 Styles from `login.css` into `style.css`, using the existing tokens.
+- [x] 7.1 `components/LoginForm.vue` (used by page and dialog) and `views/LoginView.vue`: scenarios "Successful login", "Empty fields", "Wrong credentials", "Server not reachable", "Login is running", "Show the password".
+- [x] 7.2 Scenario "Too many attempts" with fake timers; the timer stops when the form is removed.
+- [x] 7.3 Styles from `login.css` into `style.css`, using the existing tokens.
 
 ## 8. Header and logout
 
