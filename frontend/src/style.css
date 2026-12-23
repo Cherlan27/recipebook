@@ -1308,3 +1308,6 @@ h2 {
   .login-page { padding-top: 72px; }
   .login-card { padding: 28px; }
 }
+
+/* Login dialog above the recipe form (task 9.2) */
+.login-dialog-text { margin: 0 0 4px; font-size: 16px; line-height: 1.5; color: var(--text); }

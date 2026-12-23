@@ -22,7 +22,8 @@ import {
   type TagUse,
 } from '../api/recipes'
 import FieldError from '../components/FieldError.vue'
-import { expiredLoginTarget } from '../auth'
+import LoginDialog from '../components/LoginDialog.vue'
+import { expiredLoginTarget, markLoggedIn } from '../auth'
 import {
   countLines,
   emptyForm,
@@ -64,6 +65,8 @@ const savedOk = ref(false)
 const fieldErrors = ref<Record<string, string>>({})
 const saveError = ref<{ title: string; message: string } | null>(null)
 const alertBox = ref<HTMLElement | null>(null)
+// The login dialog above the form when the session ends while saving (design D8).
+const loginDialogVisible = ref(false)
 
 const fieldLabels: Record<string, string> = {
   name: 'Name',
@@ -286,10 +289,23 @@ async function save() {
     toast.add({ severity: 'success', summary: 'Recipe saved.', life: 3000 })
     await router.push(`/recipes/${saved.id}`)
   } catch (error) {
-    await failSave(error)
+    if (error instanceof UnauthenticatedError) {
+      // The session ended while saving: the dialog opens above the form and
+      // the input stays (design D8, task 9.2).
+      loginDialogVisible.value = true
+    } else {
+      await failSave(error)
+    }
   } finally {
     saving.value = false
   }
+}
+
+/** "Log in and save": close the dialog and repeat the save with the same input. */
+async function onDialogLoggedIn(username: string) {
+  loginDialogVisible.value = false
+  markLoggedIn(username)
+  await save()
 }
 
 // --- Leaving with unsaved changes (design D7) ---
@@ -612,4 +628,8 @@ function focusField(field: string) {
       >
     </div>
   </form>
+  <LoginDialog
+    v-model:visible="loginDialogVisible"
+    @logged-in="onDialogLoggedIn"
+  />
 </template>
