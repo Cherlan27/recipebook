@@ -5,7 +5,7 @@
 
 ## 2. Date rule
 
-- [ ] 2.1 Pure function for the local date, with tests for the scenarios "Days with a greeting" and "Days without a greeting", for two different years.
+- [x] 2.1 Pure function for the local date, with tests for the scenarios "Days with a greeting" and "Days without a greeting", for two different years.
 
 ## 3. Greeting
 
