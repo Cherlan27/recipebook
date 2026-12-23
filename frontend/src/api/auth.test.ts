@@ -85,7 +85,7 @@ describe('logout', () => {
     await expect(logout()).rejects.toBeInstanceOf(BackendUnavailableError)
   })
 
-  // Corrections A5: only 204 and 401 mean "logged out". A server error keeps
+  // Only 204 and 401 mean "logged out". A server error keeps
   // the user logged in, so it must arrive as BackendUnavailableError.
   it.each([500, 502])('throws BackendUnavailableError on a %i status', async (status) => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(response(status))))

@@ -4,7 +4,7 @@
  * its input behind the dialog; "Log in and save" logs in and repeats the save.
  * The username of the expired session is filled in, the focus starts in the
  * password field, Escape works like "Not now", and the focus returns to the
- * save button (corrections A8).
+ * save button when the dialog closes without a login.
  */
 import { nextTick, onBeforeUnmount, watch } from 'vue'
 import Dialog from 'primevue/dialog'
@@ -29,12 +29,22 @@ const emit = defineEmits<{
 // Escape and the focus return are handled here, not only by the PrimeVue
 // dialog, so the behaviour does not depend on its transition hooks.
 let previouslyFocused: HTMLElement | null = null
+// Set when a login happened. After a login the form decides where the focus
+// goes next (for example to its error alert when the repeated save fails), so
+// the dialog must not move the focus when it hides then.
+let loginSucceeded = false
 
 function onKeydown(event: KeyboardEvent) {
   if (event.code === 'Escape' && props.visible) emit('update:visible', false)
 }
 
+function onLoggedIn(username: string) {
+  loginSucceeded = true
+  emit('logged-in', username)
+}
+
 function restoreFocus() {
+  if (loginSucceeded) return
   const target = props.returnFocusTo ?? previouslyFocused
   target?.focus()
 }
@@ -43,6 +53,7 @@ watch(
   () => props.visible,
   (visible) => {
     if (visible) {
+      loginSucceeded = false
       previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
       document.addEventListener('keydown', onKeydown)
     } else {
@@ -74,7 +85,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
       :initial-username="currentUser ?? ''"
       focus-target="password"
       submit-label="Log in and save"
-      @logged-in="emit('logged-in', $event)"
+      @logged-in="onLoggedIn"
     >
       <template #secondary>
         <button type="button" class="btn btn-secondary" @click="emit('update:visible', false)">

@@ -73,7 +73,7 @@ Accounts and sessions are owned by the application, without an external identity
 * **Sessions.** The cookie `recipebook_session` holds a random token, the database only its hash. A session lasts 30 days, use extends it at most once a day. Logout, a new password and blocking delete sessions, which works at once.
 * **Passwords.** Argon2id, at most two hashes at the same time, because each needs 64 MiB on the Pi. All failed logins give the same answer and cost one hash check.
 * **Slowed-down logins.** After 5 failures in a row for a username each further attempt waits 30 seconds. The counters are in memory and are cleared by a restart.
-* **Login log.** Successful logins, failed logins and the start of a wait go to the container log. An unknown username is not written there, because it may be a mistyped password.
+* **Login log.** Successful logins, failed logins and the start of a wait go to the container log. A failed login with an unknown username is logged too, but without the entered value, because it may be a mistyped password.
 * **Expired session in the interface.** Reading leads to the login page and back. Saving a recipe opens a login dialog above the form, so no input is lost.
 
 === Automated Testing

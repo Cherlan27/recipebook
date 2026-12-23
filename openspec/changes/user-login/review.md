@@ -23,7 +23,7 @@ The bullet says "Unknown username is not written there, because it may be a mist
 
 - Recommendation: fix
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R2 · MINOR · `frontend/src/components/LoginDialog.vue` (`restoreFocus`, `@after-hide`)
 
@@ -31,7 +31,7 @@ Added by the coordinator after a browser check. After "Log in and save", when th
 
 - Recommendation: fix
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R3 · MINOR · code comments "corrections A1" to "corrections A9"
 
@@ -39,7 +39,7 @@ Added by the coordinator. Seven comments in `backend/` and `frontend/` point to 
 
 - Recommendation: fix
 - Decision: fix
-- Status: open
+- Status: fixed
 
 ### Nits
 

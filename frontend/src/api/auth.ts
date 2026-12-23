@@ -52,7 +52,7 @@ export async function logout(): Promise<void> {
   }
   // Only 204 and 401 mean "logged out": 401 because the session is already
   // gone (task 8.2). Every other answer, a server error included, keeps the
-  // user logged in, so it becomes a BackendUnavailableError (corrections A5).
+  // user logged in, so it becomes a BackendUnavailableError.
   if (response.status !== 204 && response.status !== 401) {
     throw new BackendUnavailableError(`The backend answered ${response.status} for /api/auth/logout`)
   }

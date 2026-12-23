@@ -42,7 +42,10 @@ const detailRecipe = {
   updated_at: '2026-10-01T10:00:00',
 }
 
-async function mountForm(path: string) {
+async function mountForm(
+  path: string,
+  options: { stubs?: Record<string, boolean> } = {},
+) {
   vi.stubGlobal(
     'matchMedia',
     vi.fn(() => ({
@@ -58,7 +61,7 @@ async function mountForm(path: string) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const wrapper = mountWithPrimeVue(RouterView, {
-    global: { plugins: [router] },
+    global: { plugins: [router], stubs: options.stubs },
     attachTo: host,
   })
   await flushPromises()
@@ -246,7 +249,7 @@ describe('the login dialog after an expired session while saving', () => {
     expect(document.activeElement).toBe(saveButton)
   })
 
-  // Corrections A8: in a real browser the save button is disabled while the
+  // In a real browser the save button is disabled while the
   // save runs, so the focus sits on <body> when the dialog opens. The dialog
   // must not rely on the remembered element: the focus returns to the save
   // button even when the focus was elsewhere while the dialog opened.
@@ -300,5 +303,70 @@ describe('the login dialog after an expired session while saving', () => {
 
     expect(dialog()).toBeNull()
     expect(wrapper.text()).toContain('The recipe was not saved')
+  })
+
+  // In a real browser the dialog hide transition runs after the repeated save
+  // has already failed, so `after-hide` fires after the form focused its error
+  // alert. The dialog closed by a login must not move the focus then (spec
+  // login-ui, "Save fails after the login"). jsdom has no CSS transitions and
+  // Vue Test Utils stubs <transition> away, so the test enables the transition
+  // and drives it with timers: a faked requestAnimationFrame and a faked 0.3 s
+  // transition duration make `after-hide` fire only when the timers advance,
+  // that is after the repeated save failed and the alert has the focus.
+  it('keeps the focus on the error alert when the dialog hides after the login', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      'requestAnimationFrame',
+      (callback: FrameRequestCallback) => setTimeout(() => callback(0), 0) as unknown as number,
+    )
+    const realGetComputedStyle = window.getComputedStyle.bind(window)
+    vi.stubGlobal('getComputedStyle', (element: Element) => {
+      const styles = realGetComputedStyle(element)
+      return new Proxy(styles, {
+        get(target, property) {
+          if (property === 'transitionDuration') return '0.3s'
+          if (property === 'transitionDelay') return '0s'
+          return Reflect.get(target, property)
+        },
+      })
+    })
+    currentUser.value = 'Anna'
+    let putCount = 0
+    stubApi({
+      'GET /api/tags': () => Promise.resolve(response(200, [])),
+      'GET /api/recipes/4': () => Promise.resolve(response(200, detailRecipe)),
+      'PUT /api/recipes/4': () => {
+        putCount += 1
+        return Promise.resolve(
+          putCount === 1
+            ? response(401)
+            : response(422, { detail: [{ loc: ['body', 'name'], msg: 'Name is required' }] }),
+        )
+      },
+      'POST /api/auth/login': () => Promise.resolve(response(200, { username: 'Anna' })),
+    })
+    const { wrapper } = await mountForm('/recipes/4/edit', { stubs: { transition: false } })
+
+    await wrapper.get('#name').setValue('Pasta with bread')
+    await wrapper.get('button[type="submit"]').trigger('click')
+    await flushPromises()
+    passwordInput().value = 'new-test-password'
+    passwordInput().dispatchEvent(new Event('input'))
+    await flushPromises()
+    dialogButton('Log in and save').click()
+    await flushPromises()
+
+    // The repeated save has already failed and the form focused its error
+    // alert; the dialog is closing but its hide transition still runs.
+    const alert = document.querySelector('[role="alert"]')
+    expect(alert).not.toBeNull()
+    expect(document.activeElement).toBe(alert)
+
+    // Let the hide transition finish, so the dialog emits after-hide.
+    await vi.advanceTimersByTimeAsync(500)
+    await flushPromises()
+
+    expect(dialog()).toBeNull()
+    expect(document.activeElement).toBe(alert)
   })
 })

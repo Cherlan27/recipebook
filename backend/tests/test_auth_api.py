@@ -151,7 +151,7 @@ async def test_lone_surrogate_in_the_password_gives_a_normal_401(client, db_sess
     await create_user(db_session, "Cleo")
 
     # A lone surrogate (JSON "\ud800") is no valid password value and must not
-    # break the hash check with a 500 (corrections A3).
+    # break the hash check with a 500.
     response = post_raw_json(client, rb'{"username": "cleo", "password": "\ud800"}')
 
     assert response.status_code == 401

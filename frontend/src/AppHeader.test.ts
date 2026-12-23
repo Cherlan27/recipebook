@@ -150,7 +150,7 @@ describe('logout (task 8.2, design D10)', () => {
     expect(wrapper.get('header.app-header').text()).toContain('Anna')
   })
 
-  // Corrections A5: a server error must not claim "logged out" although the
+  // A server error must not claim "logged out" although the
   // session still works. The user goes back, sees the failure and stays logged in.
   it.each([500, 502])(
     'goes back and stays logged in when the server answers %i on logout',

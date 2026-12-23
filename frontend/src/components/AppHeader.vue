@@ -19,7 +19,7 @@ async function onLogout() {
   // The form's guard can stop the navigation: then nothing is sent (design D10).
   if (router.currentRoute.value.name !== 'login') return
   try {
-    // Only 204 and 401 resolve; every failure throws (corrections A5).
+    // Only 204 and 401 resolve; every failure throws.
     await sendLogout()
     markLoggedOut()
   } catch {

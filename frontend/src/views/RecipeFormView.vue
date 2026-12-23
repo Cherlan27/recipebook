@@ -67,7 +67,7 @@ const saveError = ref<{ title: string; message: string } | null>(null)
 const alertBox = ref<HTMLElement | null>(null)
 // The login dialog above the form when the session ends while saving (design D8).
 const loginDialogVisible = ref(false)
-// The save button is the focus return target of the dialog (corrections A8):
+// The save button is the focus return target of the dialog:
 // while the save runs the button is disabled, so the dialog must not rely on
 // the remembered document.activeElement, which would be <body> in a browser.
 const saveButtonRef = ref<HTMLButtonElement | null>(null)
