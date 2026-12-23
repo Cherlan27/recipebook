@@ -6,6 +6,8 @@ Date: 2026-12-22
 
 Accepted
 
+ADR-14 (2026-12-23) replaces the color choice below with the sage green palette; PrimeVue 4 and the Aura preset stay.
+
 ## Context
 
 Issue #18 styles the overview and detail view after approved mockups. The scaffold has no UI library: no theme, no components, and a `style.css` with a dark-mode block. Follow-up issues need the same building blocks: #9 (recipe CRUD forms) needs inputs, selects and a confirm dialog, #10 (search) needs a filter bar. The mockups use Inter and an orange primary (`#c2410c`, orange-700).

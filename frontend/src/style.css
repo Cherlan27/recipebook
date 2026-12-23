@@ -1,16 +1,19 @@
 /* Design tokens and base styles shared by all views (design D4, ADR-11).
    Colors and radii come from the approved mockups
-   (docs/design/issue-18-recipe-styling/mockup.css); #9 and #10 reuse them. */
+   (docs/design/issue-18-recipe-styling/mockup.css); #9 and #10 reuse them.
+   Issue #32 replaces the former palette with sage green (ADR-14); the values
+   come from docs/design/issue-32-sage-colors/sage.css. */
 
 :root {
-  --primary: #c2410c;        /* orange-700: white text on it has 5.2:1 */
-  --primary-hover: #9a3412;  /* orange-800 */
-  --primary-soft: #ffedd5;   /* orange-100: number badges */
-  --primary-tint: #fff7ed;   /* orange-50: tag background */
-  --primary-border: #fed7aa; /* orange-200: tag border */
-  --ground: #faf7f2;         /* page background, stat tiles */
+  --primary: #4f6b4a;              /* sage-600: white text on it has 5.9:1 */
+  --primary-hover: #3d5439;        /* sage-700: white text on it has 8.3:1 */
+  --primary-soft: #e6ede2;         /* sage-100: number badges */
+  --primary-tint: #f8faf7;         /* sage-50: tag background */
+  --primary-border: #cbd9c4;       /* sage-200: tag border */
+  --primary-border-hover: #a9bfa0; /* sage-300: card border on hover */
+  --ground: #f7f8f4;               /* page background, stat tiles */
   --surface: #ffffff;
-  --line: #ede5da;
+  --line: #e1e7dc;
   --text: #334155;           /* slate-700 */
   --heading: #0f172a;        /* slate-900 */
   --muted: #64748b;          /* slate-500: only on --surface (white) */
@@ -19,7 +22,7 @@
   --danger-hover: #991b1b;    /* red-800 */
   --danger-tint: #fef2f2;     /* red-50: error summary background */
   --danger-border: #fecaca;   /* red-200 */
-  --field-border: #94a3b8;    /* slate-400: 3:1 against white (WCAG 1.4.11) */
+  --field-border: #7d8b78;    /* 3.6:1 against white (WCAG 1.4.11) */
   --radius-card: 14px;
   --radius-tile: 8px;
   --radius-badge: 10px;
@@ -160,7 +163,7 @@ h2 {
 }
 .card:hover {
   color: inherit;
-  border-color: #fdba74;
+  border-color: var(--primary-border-hover);
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
 }
 .card:focus-visible {
@@ -431,8 +434,9 @@ h2 {
   background: transparent;
   color: var(--primary-hover);
 }
+/* Hover uses --primary-soft so it is clearly visible (UX review U2). */
 .btn-text:hover {
-  background: var(--primary-tint);
+  background: var(--primary-soft);
   color: var(--primary-hover);
 }
 .btn-secondary {
@@ -441,7 +445,7 @@ h2 {
   border: 1px solid var(--primary-border);
 }
 .btn-secondary:hover {
-  background: var(--primary-tint);
+  background: var(--primary-soft);
   color: var(--primary-hover);
 }
 .btn-danger-outline {
@@ -673,6 +677,8 @@ h2 {
 .stepper button[disabled] {
   color: var(--muted);
   background: var(--primary-tint);
+  /* The light border makes the disabled button look inactive (UX review U3). */
+  border-color: var(--line);
   cursor: default;
 }
 .stepper .of {
@@ -790,9 +796,19 @@ h2 {
   font-size: 13px;
   color: var(--muted);
 }
-.p-autocomplete-overlay li.p-autocomplete-option[data-p-selected='true'],
-.p-autocomplete-overlay li.p-autocomplete-option[aria-selected='true'] {
-  background: var(--primary-tint);
+/* The row under the arrow keys (PrimeVue: .p-focus) and the selected rows
+   (UX review U1): a highlight strong enough to see, and a readable count.
+   The extra .p-autocomplete-list beats the theme's rule of higher
+   specificity (.p-autocomplete-option:not(...):not(...).p-focus). */
+.p-autocomplete-overlay .p-autocomplete-list li.p-autocomplete-option.p-focus,
+.p-autocomplete-overlay .p-autocomplete-list li.p-autocomplete-option[data-p-selected='true'],
+.p-autocomplete-overlay .p-autocomplete-list li.p-autocomplete-option[aria-selected='true'] {
+  background: var(--primary-soft);
+}
+.p-autocomplete-overlay .p-autocomplete-list li.p-autocomplete-option.p-focus .uses,
+.p-autocomplete-overlay .p-autocomplete-list li.p-autocomplete-option[data-p-selected='true'] .uses,
+.p-autocomplete-overlay .p-autocomplete-list li.p-autocomplete-option[aria-selected='true'] .uses {
+  color: var(--muted-on-ground);
 }
 
 /* Errors */
@@ -809,6 +825,10 @@ h2 {
   font-size: 14px;
   line-height: 1.4;
   color: var(--danger);
+}
+.field-error svg {
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 .alert {
   display: flex;
@@ -864,6 +884,30 @@ h2 {
 }
 .confirm-danger.p-button:hover {
   background: var(--danger-hover);
+}
+
+/* Toast (mockup issue-25-recipe-form/form.css .toast, review R4): dark
+   background with white text, the severity icon carries the color. Position,
+   size, duration and texts stay the PrimeVue defaults. The .p-toast prefix
+   out-specifies the theme's single-class severity rules. */
+.p-toast .p-toast-message {
+  background: var(--heading);
+  border-color: transparent; /* no colored border */
+  color: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2);
+}
+.p-toast .p-toast-message-success .p-toast-message-icon {
+  color: #86efac;
+}
+.p-toast .p-toast-message-error .p-toast-message-icon {
+  color: var(--danger-border);
+}
+/* The close button stays visible on the dark background. */
+.p-toast .p-toast-message .p-toast-close-button:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+.p-toast .p-toast-message .p-toast-close-button:focus-visible {
+  outline-color: #ffffff;
 }
 
 @media (min-width: 640px) {
@@ -980,7 +1024,7 @@ h2 {
   padding: 0 6px;
   border-radius: 999px;
   background: var(--primary);
-  color: #fff; /* 5.2:1 on --primary */
+  color: #fff; /* 5.9:1 on --primary */
   font-size: 13px;
   font-weight: 700;
   display: inline-flex;
@@ -1005,7 +1049,7 @@ h2 {
   border: 0;
   background: transparent;
   font: 600 14px var(--font);
-  color: var(--primary-hover); /* 8.3:1 on --ground */
+  color: var(--primary-hover); /* 7.8:1 on --ground */
   cursor: pointer;
   text-decoration: underline;
 }
@@ -1157,7 +1201,7 @@ h2 {
 .opt[aria-pressed='true'] {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff; /* 5.2:1 on --primary */
+  color: #fff; /* 5.9:1 on --primary */
 }
 .opt .uses {
   font-weight: 400;
@@ -1179,7 +1223,7 @@ h2 {
 .slider-value {
   font-size: 15px;
   font-weight: 700;
-  color: var(--primary-hover); /* 8.3:1 on --surface */
+  color: var(--primary-hover); /* 8.3:1 on --surface (white) */
 }
 /* The wrap gives the 28 px thumbs their 44 px hit area, as in the mockup
    (.dual), so the thumb never touches the tick labels (R12). Grid keeps the

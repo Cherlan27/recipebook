@@ -1,0 +1,39 @@
+/* Mockup colors for issue #32 (sage green). Load this file last: it only
+   overrides the color tokens of #18, #25 and #5, plus the one hard-coded
+   orange. Layout, font and sizes stay as they are. */
+:root {
+  --sage-50: #f8faf7;
+  --sage-100: #e6ede2;
+  --sage-200: #cbd9c4;
+  --sage-300: #a9bfa0;
+  --sage-400: #839e79;
+  --sage-500: #64825b;
+  --sage-600: #4f6b4a;
+  --sage-700: #3d5439;
+  --sage-800: #33452f;
+  --sage-900: #2b3928;
+  --sage-950: #151f13;
+
+  --primary: var(--sage-600);
+  --primary-hover: var(--sage-700);
+  --primary-soft: var(--sage-100);
+  --primary-tint: var(--sage-50);
+  --primary-border: var(--sage-200);
+  --primary-border-hover: var(--sage-300); /* new: replaces the hard-coded #fdba74 */
+  --ground: #f7f8f4;
+  --line: #e1e7dc;
+  --field-border: #7d8b78; /* was #94a3b8, only 2.6:1 on white */
+}
+
+.card:hover { border-color: var(--primary-border-hover); }
+
+/* U1: the highlighted suggestion row and its count text */
+.suggestions li[aria-selected="true"] { background: var(--primary-soft); }
+.suggestions li[aria-selected="true"] .uses { color: var(--muted-dark); }
+
+/* U2: visible hover on secondary and text buttons */
+.btn-secondary:hover { background: var(--primary-soft); }
+.btn-text:hover { background: var(--primary-soft); }
+
+/* U3: disabled stepper button gets the light border */
+.stepper button[disabled] { border-color: var(--line); }
