@@ -542,6 +542,34 @@ export default function register(check, { shots }) {
     { width: 390, touch: true },
   )
 
+  // The calendar opens at the right place (spec calendar-ui): after loading
+  // the current week, today is fully visible, also when the user pages to it
+  // (review R17: only the remembered position belongs to the first placement).
+  check(
+    'Paging to the current week scrolls to today',
+    { todayVisible: true },
+    async (page, context) => {
+      await pinClock(page)
+      // Monday and Tuesday carry every recipe, so today (Wednesday) starts
+      // below the first screen of the phone.
+      await seedPlan(context, [1, 2, 3, 4, 5, 6, 7].flatMap((id) => [['2026-12-21', id], ['2026-12-22', id]]))
+      await openCalendar(page, '?week=2026-12-14')
+      await page.locator('button[aria-label="Next week"]').click()
+      await page.locator('.week-bar h2').filter({ hasText: '21 – 27 Dec 2026' }).waitFor()
+      await page.waitForFunction(
+        () => [...document.querySelectorAll('.add')].length > 0 && [...document.querySelectorAll('.add')].every((button) => !button.disabled),
+      )
+      const todayVisible = await page.evaluate(() => {
+        const today = document.querySelector('.day.today')
+        if (today === null) return false
+        const box = today.getBoundingClientRect()
+        return box.top >= -2 && box.bottom <= innerHeight + 2
+      })
+      return { todayVisible }
+    },
+    { width: 390, touch: true },
+  )
+
   // The way back ends when the recipe page is left for another page
   // (review R8): the remembered position must not return from "Recipes".
   check(

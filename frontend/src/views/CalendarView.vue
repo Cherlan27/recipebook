@@ -240,6 +240,7 @@ async function afterLoad() {
   const week = monday.value
   if (forceScrollToday) {
     forceScrollToday = false
+    placedOnce = true // the "Today" path counts as a placement (review R17)
     positionedWeeks.add(week)
     scrollToToday()
     return
@@ -248,15 +249,18 @@ async function afterLoad() {
   positionedWeeks.add(week)
   // The remembered position belongs to the first placement of a view or is
   // dropped; paging must never use it (review R17).
-  if (placedOnce) return
-  placedOnce = true
-  const restored = takeRememberedCalendarVisit(week)
-  if (restored !== null) {
-    window.scrollTo(0, restored)
-    return
+  if (!placedOnce) {
+    placedOnce = true
+    const restored = takeRememberedCalendarVisit(week)
+    if (restored !== null) {
+      window.scrollTo(0, restored)
+      return
+    }
+    // A week that is not the remembered one is no way back (review R17).
+    resetRememberedCalendarVisit()
   }
-  // A week that is not the remembered one is no way back (review R17).
-  resetRememberedCalendarVisit()
+  // The current week always reaches today on its first load, also when the
+  // user pages to it later (review R17).
   if (week === mondayOf(todayValue.value)) scrollToToday()
 }
 
