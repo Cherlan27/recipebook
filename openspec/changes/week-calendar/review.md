@@ -25,7 +25,7 @@ Proof (390 px, full Monday and Tuesday): add on Monday moves `scrollY` 0 → 606
 Fix: position the page only after the first load of a week and on "Today"; reloads keep the position. Add a browser check.
 
 - Recommendation: fix — hits normal planning on the phone
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R2 · MAJOR · `frontend/src/components/RecipePickerDialog.vue:56`
@@ -34,7 +34,7 @@ Proof: probe with `401` on `/api/recipes`: address stays `/calendar`, this text 
 Fix: emit `unauthenticated` like `RecipePlanDialog`, show the load error for all other failures, test both.
 
 - Recommendation: fix — contradicts a scenario and tells the user their recipes are gone
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R3 · MAJOR · `frontend/src/views/CalendarView.vue:376`
@@ -43,7 +43,7 @@ Proof: slow answer after "Next week": 0 skeletons, 0 `aria-busy`, 0 entries.
 Fix: skeletons and `aria-busy` while the shown week has no data yet; a reload of the same week keeps its entries.
 
 - Recommendation: fix — missing requirement, false tick
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R4 · MAJOR · `backend/app/models/planned_recipe.py:25`
@@ -52,7 +52,7 @@ Proof: plan Curry (40 min), set it to 99 min by `PUT`: the calendar still shows 
 Fix: drop the column from model, migration, ADR 15 and arc42; read the time with an outer join on `recipes`. Test both cases.
 
 - Recommendation: fix — wrong data, and cheap only before the first deploy
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R5 · MAJOR · `frontend/src/components/RecipePlanDialog.vue:171`
@@ -61,7 +61,7 @@ Proof: Curry on the 23rd, `POST` answers 500: the dialog shows only "Today: Curr
 Fix: show the error in its own element, clear it when another day is chosen, test with a day that has a recipe.
 
 - Recommendation: fix — contradicts the scenario "Planning fails"
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R6 · MAJOR · `frontend/src/components/RecipePickerDialog.vue:96`
@@ -70,7 +70,7 @@ Proof: probe screenshots at 390 and 1280 px; 2 close buttons counted. The commit
 Fix: `:show-header="false"`, remove the content padding, full screen below 640 px for both dialogs. Check both in `ui-checks`, with the picker open.
 
 - Recommendation: fix — task 7.7 is ticked, the layout is visibly wrong
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R7 · MAJOR · `frontend/src/views/CalendarView.vue:264`
@@ -79,7 +79,7 @@ Proof: `DELETE` delayed by 700 ms: the entry is still there after 300 ms; a doub
 Fix: take the entry out before the request; on failure load the week again, as now. Abort a week request that is still running, so that its older answer cannot bring the entry back.
 
 - Recommendation: fix — contradicts the requirement
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R8 · MINOR · `frontend/src/views/CalendarView.vue:149`
@@ -87,7 +87,7 @@ Requests and the scroll memory outlive the view. When the user removes an entry,
 Fix: on unmount abort the request and block later loads and scrolling; "Undo" itself must still work. Use the memory only when the calendar is entered from a recipe.
 
 - Recommendation: fix — small, and it breaks "Back from a recipe"
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R9 · MINOR · `frontend/src/components/ToastActionMessage.vue:87`
@@ -96,7 +96,7 @@ Proof: probe with a real clock: after 12 s the focused toast is still there with
 Fix: two flags, paused while one of them is set; add the test.
 
 - Recommendation: fix — few lines, accessibility rule U2
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R10 · MINOR · `frontend/src/components/RecipePlanDialog.vue:159`
@@ -105,7 +105,7 @@ Proof: `plan-dialog-390.png`, first column "Su". No `firstDayOfWeek` is set.
 Fix: set the PrimeVue locale `firstDayOfWeek: 1` and check the first column.
 
 - Recommendation: fix — one setting, differs from the approved mockup
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R11 · MINOR · `frontend/src/views/RecipeDetailView.vue:120`
@@ -113,7 +113,7 @@ When a recipe is planned for exactly three days from today on, the delete dialog
 Fix: "1 more day", with a test.
 
 - Recommendation: fix — one word
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R12 · MINOR · `backend/app/models/planned_recipe.py:21`
@@ -122,7 +122,7 @@ Proof: stale "Curry" had id 1; after B's change id 1 was "Lasagne" on the 25th. 
 Fix: `sqlite_autoincrement=True` in the model and the same migration, with a test that ids are not used again.
 
 - Recommendation: fix — silent loss in a shared plan, cheap before the first deploy
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R13 · MINOR · `frontend/src/views/CalendarView.vue:131`
@@ -131,7 +131,7 @@ Proof: read; `afterLoad()` is awaited inside the same `try`.
 Fix: move `afterLoad()` out of the `try` and log failures that are not `BackendUnavailableError` with `console.error`.
 
 - Recommendation: fix — small, best done together with R1
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R14 · MINOR · `frontend/src/views/CalendarView.test.ts:316`
@@ -140,10 +140,12 @@ Some tests pass without proving their scenario, so a regression would stay green
 Fix: extend these three checks.
 
 - Recommendation: fix — the scenarios name these cases
-- Decision: pending
+- Decision: fix
 - Status: open
 
 ### Nits
+
+Decision for N1, N2 and N3: fix.
 - N1 · `frontend/src/views/CalendarView.vue:286` — for today the toast reads "removed from Today."; lowercase "today" as in the delete dialog reads better.
 - N2 · `frontend/src/week.ts:95` — the comment promises "29 Dec 2025 – 4 Jan 2026"; code and test give "29 Dec – 4 Jan 2026".
 - N3 · `frontend/src/components/ToastActionMessage.vue:17` — `@primevue/icons` is imported but is only an indirect dependency; list it in `package.json`.
