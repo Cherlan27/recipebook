@@ -10,9 +10,9 @@
 
 ## 3. Security headers
 
-- [ ] 3.1 Test, then code: middleware for all answers (D7). Scenarios "Headers on all kinds of answers", "HSTS only with HTTPS", "API documentation in development". Also check a `500` answer and a CORS preflight answer.
-- [ ] 3.2 Test that an empty `RECIPEBOOK_CORS_ALLOWED_ORIGINS` list gives no `Access-Control-Allow-Origin`, and the default still allows the development origin.
-- [ ] 3.3 Browser check in `frontend/ui-checks/security.check.mjs`. Scenario "User interface under the policy": an injected inline script and a script from another origin do not run. All existing checks pass unchanged.
+- [x] 3.1 Test, then code: middleware for all answers (D7). Scenarios "Headers on all kinds of answers", "HSTS only with HTTPS", "API documentation in development". Also check a `500` answer and a CORS preflight answer.
+- [x] 3.2 Test that an empty `RECIPEBOOK_CORS_ALLOWED_ORIGINS` list gives no `Access-Control-Allow-Origin`, and the default still allows the development origin.
+- [x] 3.3 Browser check in `frontend/ui-checks/security.check.mjs`. Scenario "User interface under the policy": an injected inline script and a script from another origin do not run. All existing checks pass unchanged.
 
 ## 4. Proxy and containers (needs Docker)
 
