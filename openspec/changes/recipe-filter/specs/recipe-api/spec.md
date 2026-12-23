@@ -40,12 +40,17 @@
 ## ADDED Requirements
 
 ### Requirement: The recipe list can be searched by name
-`GET /api/recipes?q=<text>` SHALL return only recipes whose name contains the text. The match SHALL ignore case, also for non-ASCII letters, and SHALL compare both sides after Unicode NFC normalization and case folding (so `ß` matches `ss`). Leading and trailing spaces of the text SHALL be ignored; an empty text SHALL not filter. `%` and `_` in the text SHALL match only themselves.
+`GET /api/recipes?q=<text>` SHALL split the text at whitespace into words and return only recipes whose name contains every word, in any order and also inside a longer word. The match SHALL ignore case, also for non-ASCII letters, and SHALL compare both sides after Unicode NFC normalization and case folding (so `ß` matches `ss`). A text without any word (empty or only whitespace) SHALL not filter. `%` and `_` in the text SHALL match only themselves.
 
 #### Scenario: Search ignores case for umlauts
 - **GIVEN** recipes named `"Käsespätzle"` and `"Lentil soup"`
 - **WHEN** a client requests `GET /api/recipes?q=KÄSE`
 - **THEN** `items` contains only `"Käsespätzle"`
+
+#### Scenario: Words match in any order
+- **GIVEN** recipes named `"Linsen Suppe"`, `"Linsensalat"` and `"Tomatensuppe"`
+- **WHEN** a client requests `GET /api/recipes?q=suppe%20%20linsen`
+- **THEN** `items` contains only `"Linsen Suppe"`
 
 #### Scenario: Decomposed input matches
 - **GIVEN** a recipe named `"Käsespätzle"` stored in composed form

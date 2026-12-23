@@ -5,7 +5,7 @@ The overview shows every recipe in one long list. With a growing book the user n
 ## What Changes
 
 - **BREAKING (API):** `GET /api/recipes` answers `{"items": [...], "total": n}` instead of a bare array; `total` counts all recipes. All callers move to the new shape (ADR 12).
-- `GET /api/recipes` takes optional parameters: `q` (name search, case-insensitive also for umlauts), repeated `tags` (a recipe must carry all of them), and ranges `time`, `effort`, `kids` as `lower-upper` (empty upper = no upper bound). A narrowed range leaves out recipes without a value for that field. Invalid parameters answer `422`.
+- `GET /api/recipes` takes optional parameters: `q` (name search: every word must occur, in any order; case-insensitive also for umlauts), repeated `tags` (a recipe must carry all of them), and ranges `time`, `effort`, `kids` as `lower-upper` (empty upper = no upper bound). A narrowed range leaves out recipes without a value for that field. Invalid parameters answer `422`.
 - New `GET /api/tags`: every tag with the number of recipes that carry it.
 - Recipes get a stored search key of their name (NFC, trimmed, casefolded); a migration fills it for existing recipes.
 - Overview: search field, "Filters" button with the number of active filters, active filters as removable chips with "Clear all", result count "3 of 7 recipes", no-match hint, loading state.
