@@ -165,7 +165,7 @@ Fix: after the removal, load the shown week again if a request was aborted or th
 
 - Recommendation: fix — new with the fix for R7
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R16 · MAJOR · `frontend/src/views/CalendarView.vue:351`
 "Undo" and "Try again" belong to the view that made the toast. After calendar → recipe → "Calendar" a new view is shown; "Undo" adds the recipe on the server, but the calendar does not show it. Spec: after "Undo" the day shows the recipe again.
@@ -174,7 +174,7 @@ Fix: after such a change the calendar that is open now loads its week again, for
 
 - Recommendation: fix — new with the fix for R8, contradicts "Removed and undone"
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R17 · MINOR · `frontend/src/views/CalendarView.vue:241`
 The remembered position is used whenever its week is shown for the first time, also by paging. Design D6 wants it only when the calendar is entered from a recipe.
@@ -183,7 +183,7 @@ Fix: the first placement of a view uses the memory or drops it; later placements
 
 - Recommendation: fix — rest of R8
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R18 · MINOR · `frontend/src/style.css` (`.p-dialog.picker-back`)
 From 640 px on, the picker is as wide as its content (333 px in the check, 480 px in `add.html`), so its width changes while searching. The square corners of `.picker` cover the rounded corners of the dialog.
@@ -192,4 +192,4 @@ Fix: width 480 px from 640 px on, at most the screen width; clip the content at 
 
 - Recommendation: fix — rest of R6
 - Decision: fix
-- Status: open
+- Status: fixed
