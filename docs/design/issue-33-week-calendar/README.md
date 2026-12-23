@@ -65,7 +65,8 @@ come from `sage.css` of #32.
   instead of "All recipes". It returns to the same week and scroll position.
   "Recipes" stays the active area.
 - **Deleted recipe:** dashed border, the words "Recipe deleted", no link. It can still
-  be removed from the day.
+  be removed from the day, after a question: "Undo" cannot bring it back, because the
+  recipe no longer exists.
 - **"Plan" on the recipe page** opens a month view. The text below it says what
   is already planned on the chosen day. Past dates can be chosen. A dot marks days
   that already have this recipe. It opens on the first day from today on without
