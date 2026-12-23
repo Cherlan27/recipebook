@@ -25,9 +25,15 @@ const recipe = {
   updated_at: '2026-10-01T10:00:00',
 }
 
+interface StubResponse {
+  ok: boolean
+  status: number
+  json: () => Promise<unknown>
+}
+
 /** Stubs the recipe API; returns the fetch mock so tests can watch the logout call. */
-function stubApi(logout?: () => Promise<Response>) {
-  const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+function stubApi(logout?: () => Promise<StubResponse>) {
+  const fetchMock = vi.fn((url: string) => {
     if (url === '/api/auth/logout') {
       return logout ? logout() : Promise.resolve(response(204))
     }

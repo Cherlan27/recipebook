@@ -12,10 +12,12 @@ import Tag from 'primevue/tag'
 import {
   BackendUnavailableError,
   NotFoundError,
+  UnauthenticatedError,
   deleteRecipe,
   fetchRecipe,
   type RecipeDetail,
 } from '../api/recipes'
+import { expiredLoginTarget } from '../auth'
 import { effortWord, tileValue } from '../display'
 import { toLines } from '../toLines'
 import { useMinWidth } from '../useMinWidth'
@@ -23,6 +25,7 @@ import { useMinWidth } from '../useMinWidth'
 const confirm = useConfirm()
 const toast = useToast()
 const router = useRouter()
+const route = useRoute()
 
 const recipe = ref<RecipeDetail | null>(null)
 const ingredients = computed(() => toLines(recipe.value?.ingredients ?? null))
@@ -37,7 +40,7 @@ const useTabs = computed(
 )
 const activePart = ref(0)
 
-const id = Number(useRoute().params.id)
+const id = Number(route.params.id)
 
 /** Delete asks first; the safe choice "Keep recipe" has the focus (design D6). */
 function askDelete() {
@@ -54,7 +57,12 @@ function askDelete() {
     accept: async () => {
       try {
         await deleteRecipe(id)
-      } catch {
+      } catch (error) {
+        if (error instanceof UnauthenticatedError) {
+          // The session ended on the delete: go to the login page, do not repeat it (task 9.1).
+          await router.replace(expiredLoginTarget(route))
+          return
+        }
         // A failed delete keeps the user here and says so (review R2).
         toast.add({ severity: 'error', summary: 'Could not delete the recipe.', life: 5000 })
         return
@@ -73,6 +81,7 @@ if (Number.isInteger(id) && id > 0) {
     .catch((error) => {
       if (error instanceof NotFoundError) notFound.value = true
       else if (error instanceof BackendUnavailableError) backendUnavailable.value = true
+      else if (error instanceof UnauthenticatedError) router.replace(expiredLoginTarget(route))
       else throw error
     })
 } else {

@@ -39,6 +39,14 @@ export function markLoggedOut(): void {
   authState.value = 'unknown'
 }
 
+/** Where a view sends the user when the session ended while reading (task 9.1). */
+export function expiredLoginTarget(route: { fullPath: string }): {
+  path: string
+  query: Record<string, string>
+} {
+  return { path: '/login', query: { next: route.fullPath, expired: '1' } }
+}
+
 /** The wanted page of a login: only in-app addresses are accepted (design D9). */
 export function safeNext(value: unknown): string {
   if (typeof value !== 'string') return '/'

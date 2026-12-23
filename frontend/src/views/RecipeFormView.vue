@@ -10,6 +10,7 @@ import {
   BackendUnavailableError,
   ConflictError,
   NotFoundError,
+  UnauthenticatedError,
   ValidationError,
   createRecipe,
   fetchRecipe,
@@ -21,6 +22,7 @@ import {
   type TagUse,
 } from '../api/recipes'
 import FieldError from '../components/FieldError.vue'
+import { expiredLoginTarget } from '../auth'
 import {
   countLines,
   emptyForm,
@@ -199,6 +201,7 @@ async function load() {
     } catch (error) {
       if (error instanceof NotFoundError) notFound.value = true
       else if (error instanceof BackendUnavailableError) backendUnavailable.value = true
+      else if (error instanceof UnauthenticatedError) router.replace(expiredLoginTarget(route))
       else throw error
     }
   } else {
@@ -216,6 +219,7 @@ async function load() {
       ready.value = true
     } catch (error) {
       if (error instanceof BackendUnavailableError) backendUnavailable.value = true
+      else if (error instanceof UnauthenticatedError) router.replace(expiredLoginTarget(route))
       else throw error
     }
   }
