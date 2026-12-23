@@ -6,8 +6,8 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 2. Passwords and accounts
 
-- [ ] 2.1 Add `argon2-cffi` with `uv add`. Password module: hash, verify, dummy hash, worker thread and semaphore of 2 (design D6); a test shows that at most two hashes run at the same time.
-- [ ] 2.2 `app/cli.py` (design D7): scenarios "Add an account" (account stored, exit code 0), "Username already used", "Invalid password input", "Unknown account"; a missing table gives the message from D7.
+- [x] 2.1 Add `argon2-cffi` with `uv add`. Password module: hash, verify, dummy hash, worker thread and semaphore of 2 (design D6); a test shows that at most two hashes run at the same time.
+- [x] 2.2 `app/cli.py` (design D7): scenarios "Add an account" (account stored, exit code 0), "Username already used", "Invalid password input", "Unknown account"; a missing table gives the message from D7.
 
 ## 3. Login and sessions
 
