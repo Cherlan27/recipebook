@@ -105,7 +105,8 @@ Home network
         │   └── GET  /api/*  → FastAPI routers (e.g. /health)
         └── bind mount ./data → /app/data
                                   ├── app.db (SQLite, local storage only)
-                                  └── app.db.bak-<revision> (copy before each migration, ADR-8)
+                                  ├── app.db.bak-<revision> (copy before each migration, ADR-8)
+                                  └── photos/ (recipe photo files, <token>-large.jpg and <token>-small.jpg, ADR-16)
 ----
 
 Motivation::
@@ -115,7 +116,7 @@ Issue #2 (PBI-02): the application must run on hardware the owner controls, reac
 Quality and/or Performance Features::
 
 * Frontend and API share one origin and one published port — no CORS configuration is needed in this environment (CORS remains a development-only concern, see Infrastructure Level 1).
-* Application data (the SQLite file) is bind-mounted from the host, so it survives container restarts and image rebuilds. The bind mount must be on local storage — SQLite's file locking is unreliable on NFS/SMB shares.
+* Application data (the SQLite file and the `photos/` folder of the recipe images) is bind-mounted from the host, so it survives container restarts and image rebuilds. The bind mount must be on local storage — SQLite's file locking is unreliable on NFS/SMB shares.
 * The container runs as a non-root user (UID/GID configurable, defaulting to `1000:1000`, the default account on Raspberry Pi OS).
 * Pending schema migrations run on every container start, before the instance answers requests (ADR-8). Beforehand the existing `app.db` is copied to `app.db.bak-<revision>` in the same bind-mounted directory; a failing migration keeps the container from becoming healthy.
 * Restart-safe is not the same as backed up: the data survives `docker restart`/`docker compose up -d --build`, but not volume removal or storage failure.
@@ -124,4 +125,4 @@ Quality and/or Performance Features::
 
 Mapping of Building Blocks to Infrastructure::
 
-The image is built directly on the target device from source (`git pull` + `docker compose up -d --build`); no image is pushed to a registry. A multi-stage `Dockerfile` builds the frontend (`frontend/dist/`) in a Node stage and copies it into the Python runtime image, where FastAPI (`app/main.py`) serves it as static files alongside the API, mounted after the routers so `/health` and other API routes keep precedence. `docker-compose.yml` declares the published port, the bind mount, the `RECIPEBOOK_DATABASE_PATH` environment variable pointing into the mounted volume, and a `HEALTHCHECK`/Compose healthcheck against `GET /health`.
+The image is built directly on the target device from source (`git pull` + `docker compose up -d --build`); no image is pushed to a registry. A multi-stage `Dockerfile` builds the frontend (`frontend/dist/`) in a Node stage and copies it into the Python runtime image, where FastAPI (`app/main.py`) serves it as static files alongside the API, mounted after the routers so `/health` and other API routes keep precedence. `docker-compose.yml` declares the published port, the bind mount, the `RECIPEBOOK_DATABASE_PATH` and `RECIPEBOOK_UPLOAD_PATH` environment variables pointing into the mounted volume, and a `HEALTHCHECK`/Compose healthcheck against `GET /health`.

@@ -65,6 +65,17 @@ The SQLite schema is owned by versioned Alembic migrations in `backend/app/db/mi
 * **Shared search normalization.** The same helper (`search_key` in `app/models/normalize.py`) builds the case-folded keys of both `tags.name_key` and `recipes.name_key`, and the recipe name search normalizes the `q` text with it before matching (ADR-12). One normalization rule therefore serves tag uniqueness, tag filtering and name search, so "KÄSE" finds "Käsespätzle" and `ß` matches `ss` everywhere.
 * **New revisions.** `cd backend && uv run alembic revision --autogenerate -m "..."`, review the generated file, commit it. A test compares the migrated schema with the models and fails when a model change has no revision.
 
+=== Recipe Photos
+
+A recipe can have one photo (issue #4, ADR-16). The image is a file, never a database value.
+
+* **Files on disk, a token in the database.** `recipes.photo` holds a random token (32 hex characters) or `null`; the files are `<token>-large.jpg` and `<token>-small.jpg` under `RECIPEBOOK_UPLOAD_PATH` (container `/app/data/photos`, on the same volume as the database). Every upload gets a new token, so no part of a file name comes from the client and an old cache entry never shows a new file under old rules.
+* **The upload is the raw body.** `PUT /api/recipes/{id}/photo` reads `request.stream()` and stops as soon as 15 MB are exceeded; the declared content type is ignored, the content decides (JPEG, PNG or WebP only).
+* **Only smaller versions are kept.** Pillow (in a worker thread behind a lock, so one photo is decoded at a time) makes two JPEG versions: the format and the pixel limit (64 million, checked from the header before decoding), the EXIF rotation, an embedded color profile to sRGB, transparency on white, and shrink to 1600 px / 800 px on the longest side, never enlarge, quality 82, no metadata. The original is not kept.
+* **Order of file and database.** Upload: write the new files, commit the new token, then delete the old files; a failed commit removes the new files and keeps the old photo. Remove and recipe delete: commit first, then delete the files. A file that cannot be deleted is logged and does not fail the request: an orphaned file is harmless, a recipe that points to a missing file is not.
+* **The address carries the token.** The client requests `/api/recipes/{id}/photo?v=<token>&size=small`; when `v` equals the current token the answer is cacheable for a year (`private, immutable`), otherwise `no-store`. `v` never selects a file, so lists do not reload photos and a new photo shows at once.
+* **A failed photo does not cost the recipe.** The form saves the recipe first, then the photo; a failed upload keeps the form open with "Try again" (connection) or asks for another file (server refusal), and never creates a second recipe.
+
 === Authentication and Sessions
 
 Accounts and sessions are owned by the application, without an external identity provider (ADR-13).

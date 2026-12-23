@@ -72,7 +72,15 @@ endif::arc42help[]
 
 *Impact*: All recipe data on the deployed instance.
 
-*Mitigation*: Stated explicitly in the deployment instructions so the persistence guarantee is not overread. Since ADR-8 a copy of the database is written before schema migrations, but it lives on the same storage and only exists for releases that migrate — it is a restore point for failed migrations, not a backup. Regular backups remain an unaddressed concern, to be picked up as their own effort if needed.
+*Mitigation*: Stated explicitly in the deployment instructions so the persistence guarantee is not overread. Since ADR-8 a copy of the database is written before schema migrations, but it lives on the same storage and only exists for releases that migrate — it is a restore point for failed migrations, not a backup. A backup needs the database **and** the `data/photos/` folder (ADR-16): restoring only the database makes the photos answer "not found", and the pages show their placeholder while the recipes themselves stay. Regular backups remain an unaddressed concern, to be picked up as their own effort if needed.
+
+=== Orphaned recipe photo files
+
+*Risk*: The photo files and the database commit cannot be one transaction (ADR-16). A crash between writing the files and committing the token, or two uploads for one recipe at the same moment, can leave files that no recipe points to; restoring an older database copy can point to files that were deleted since.
+
+*Impact*: A few hundred kilobytes of disk per orphaned file, and recipes whose photo file is missing show the placeholder (`GET` answers `404`). No recipe is lost.
+
+*Mitigation*: The upload order (write, commit, then delete the old files) and the delete order (commit, then delete) keep the common cases clean, and a file that cannot be deleted is logged without failing the request. Orphaned files are accepted as harmless; a cleanup job is deliberately not part of issue #4.
 
 === No TLS on the home-network deployment
 

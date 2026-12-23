@@ -35,6 +35,7 @@ RUN useradd --create-home --uid 1000 --user-group appuser \
 USER appuser
 
 ENV RECIPEBOOK_DATABASE_PATH=/app/data/app.db \
+    RECIPEBOOK_UPLOAD_PATH=/app/data/photos \
     PATH="/app/backend/.venv/bin:${PATH}"
 
 EXPOSE 8000

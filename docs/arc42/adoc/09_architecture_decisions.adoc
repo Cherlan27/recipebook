@@ -177,3 +177,13 @@ endif::arc42help[]
 *Rationale*: Cascade delete leaves gaps in the history; forbidding the delete makes a cooked recipe undeletable; a soft-delete flag would touch list, search, tags and recipe numbers. A `today` parameter or the server clock would mark the wrong day for users east or west of UTC.
 
 *Consequence*: Deleting a recipe changes its calendar entries only into name-only entries, which can still be removed from their day; removing such an entry asks first and offers no undo. The stored name can drift only outside the API, and one place plus a test keep it in sync. Full decision record at `docs/adr/0015-calendar-entries-outlive-recipes.md`.
+
+=== ADR-16: Recipe photos are files, not database rows
+
+*Context*: Every recipe can have one photo (issue #4). The app runs in one Uvicorn process on a Raspberry Pi with SQLite and a bind-mounted data volume. The server accepts JPEG, PNG and WebP up to 15 MB and keeps only two smaller JPEG versions (at most 1600 px and 800 px on the longest side, no metadata, the original not kept).
+
+*Decision*: Photos are files under `RECIPEBOOK_UPLOAD_PATH` (default `backend/data/photos`, container `/app/data/photos` on the database volume), created and checked for writing at startup. `recipes.photo` holds a random token (32 hex characters) or `null`; the files are `<token>-large.jpg` and `<token>-small.jpg`, and every upload gets a new token, so no part of a file name comes from the client. Pillow makes the two versions in a worker thread behind a lock: format and 64-million-pixel limit from the header before decoding, EXIF rotation, embedded profile to sRGB, transparency on white, shrink to 1600/800 px, never enlarge, quality 82, no metadata. The upload is the raw request body, stopped at 15 MB, content decides the format. Order of file and database: write, commit the token, then delete the old files; a failed commit removes the new files. The photo address carries the token as `v` for caching. Rejected: BLOBs (large database and backup copies), the recipe id as the file name (stale browser cache), multipart and Base64 (no use, a third larger).
+
+*Rationale*: Files keep the database and its pre-migration backup copies small, survive on the volume, and let the browser cache a new photo by its token; a recipe that points to a missing file is worse than an orphaned file, which the order of file and database avoids.
+
+*Consequence*: Backups need the database and the photos folder (chapter 11); restoring only the database makes photos answer `404` and the UI shows its placeholder. Large photos need memory during the resize, bounded by the pixel limit and the lock, at the price that photos upload one after another. Full decision record at `docs/adr/0016-photos-as-files.md`.

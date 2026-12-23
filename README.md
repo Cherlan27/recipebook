@@ -160,6 +160,12 @@ docker compose logs recipebook | grep -i login
   home network uses HTTP, so it stays off.
 - `RECIPEBOOK_API_DOCS` (default `false`): serves `/docs`, `/redoc` and
   `/openapi.json`. `make backend` switches them on for development.
+- `RECIPEBOOK_UPLOAD_PATH` (default `backend/data/photos`, container:
+  `/app/data/photos`): the folder the recipe photo files live in (ADR-16).
+  It is created and checked for writing at startup; when it is not usable,
+  the container does not start and the error names the path. The default in
+  the container lies inside the bind-mounted `data/` directory, so photos
+  survive restarts and rebuilds like the database.
 
 ### Database migrations on container start
 
@@ -224,7 +230,10 @@ image and recreating the container). It does **not** survive
 (e.g. an SD card dying on the Raspberry Pi). Surviving restarts is not a
 backup: the only copies the application makes are the migration copies
 described above, and they live on the same storage as the database. Back up
-`data/` yourself to protect against storage failure.
+`data/` yourself to protect against storage failure. A backup needs the
+database **and** the `data/photos/` folder: restoring only the database makes
+the photos of the recipes answer "not found", and the pages show their
+placeholder (the recipes themselves stay).
 
 ### Troubleshooting
 
