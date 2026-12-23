@@ -7,12 +7,19 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.auth.sessions import SESSION_COOKIE_NAME, hash_session_token
+from app.core.config import settings
 from app.db.migrate import run_migrations
 from app.db.session import create_engine_with_foreign_keys, get_db
 from app.main import app
 
 # The session of the `client` fixture; tests never log in with a password.
 FIXTURE_TOKEN = "fixture-session-token"
+
+
+@pytest.fixture(autouse=True)
+def photo_upload_path(tmp_path, monkeypatch) -> None:
+    """Tests never write to the real photo folder: it points into `tmp_path` (design D8)."""
+    monkeypatch.setattr(settings, "upload_path", tmp_path / "photos")
 
 
 @pytest.fixture

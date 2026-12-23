@@ -39,6 +39,8 @@ class Recipe(Base):
     kids_favorite: Mapped[int | None]
     ingredients: Mapped[str | None] = mapped_column(Text)
     steps: Mapped[str | None] = mapped_column(Text)
+    # Random token (32 hex characters) of the photo files, or NULL without a photo (ADR-16).
+    photo: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utcnow, server_default=func.current_timestamp()
     )

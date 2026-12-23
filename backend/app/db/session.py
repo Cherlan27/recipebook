@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.core.config import settings
 from app.db.migrate import run_migrations
+from app.photos.storage import ensure_upload_path
 
 
 def create_engine_with_foreign_keys(url: str) -> AsyncEngine:
@@ -42,6 +43,9 @@ async def init_db() -> None:
         raise RuntimeError(
             f"Cannot create database directory at {settings.database_path.parent}: {exc}"
         ) from exc
+
+    # The photo folder must be usable before the app serves requests (ADR-16).
+    ensure_upload_path()
 
     # Alembic is synchronous and must not run on the event loop's thread.
     await asyncio.to_thread(run_migrations, settings.database_path)

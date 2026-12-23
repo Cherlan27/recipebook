@@ -5,6 +5,7 @@ backend/**/__pycache__/
 backend/.pytest_cache/
 backend/data/*.db
 backend/data/*.db.bak-*
+backend/data/photos/
 
 # Frontend (Node / Vite)
 frontend/node_modules/
