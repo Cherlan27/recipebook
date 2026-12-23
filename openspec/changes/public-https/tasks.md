@@ -16,9 +16,9 @@
 
 ## 4. Proxy and containers (needs Docker)
 
-- [ ] 4.1 `Caddyfile`, `docker-compose.yml`, `.env.example`, `.gitignore`, `.dockerignore` (D1-D5, D8). The deployment sets `RECIPEBOOK_SESSION_COOKIE_SECURE: "true"`, `RECIPEBOOK_CORS_ALLOWED_ORIGINS: "[]"` and `FORWARDED_ALLOW_IPS`. Caddy starts when the app is healthy.
-- [ ] 4.2 `docker-compose.check.yml`, a check script and `make check-proxy` (D9). Scenarios "HTTP is redirected", "Application over HTTPS", "Certificate survives a new container", "Name is missing", "Body too large", "Development origin in the deployment", "Forged address header through the proxy", "Unencrypted port in the home network". Also check: login over HTTPS sets a `Secure` cookie, and the four security headers and HSTS arrive once each. The script removes its containers, networks and volumes also after a failure.
-- [ ] 4.3 CI job `check-proxy` in `.github/workflows/check.yml`.
+- [x] 4.1 `Caddyfile`, `docker-compose.yml`, `.env.example`, `.gitignore`, `.dockerignore` (D1-D5, D8). The deployment sets `RECIPEBOOK_SESSION_COOKIE_SECURE: "true"`, `RECIPEBOOK_CORS_ALLOWED_ORIGINS: "[]"` and `FORWARDED_ALLOW_IPS`. Caddy starts when the app is healthy.
+- [x] 4.2 `docker-compose.check.yml`, a check script and `make check-proxy` (D9). Scenarios "HTTP is redirected", "Application over HTTPS", "Certificate survives a new container", "Name is missing", "Body too large", "Development origin in the deployment", "Forged address header through the proxy", "Unencrypted port in the home network". Also check: login over HTTPS sets a `Secure` cookie, and the four security headers and HSTS arrive once each. The script removes its containers, networks and volumes also after a failure.
+- [x] 4.3 CI job `check-proxy` in `.github/workflows/check.yml`.
 
 ## 5. Documentation
 

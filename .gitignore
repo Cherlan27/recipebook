@@ -13,6 +13,14 @@ frontend/dist/
 # Deployment (docker-compose bind mount)
 /data/
 
+# Deployment values copied from .env.example; the real public name stays on
+# the device
+.env
+
+# `make check-proxy` (own compose project)
+data-check/
+.check-proxy.env
+
 # Editors / OS
 .DS_Store
 
