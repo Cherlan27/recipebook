@@ -201,9 +201,9 @@ async def two_accounts(client, db_session):
     await db_session.commit()
 
 
-def fail(client, username="anna"):
+def fail(client, username="anna", password="wrong-password-1"):
     response = client.post(
-        "/api/auth/login", json={"username": username, "password": "wrong-password-1"}
+        "/api/auth/login", json={"username": username, "password": password}
     )
     assert response.status_code == 401
     return response
@@ -388,6 +388,23 @@ async def test_a_rejected_login_does_not_count_for_the_address(client, db_sessio
     # five real failures, so thirteen more stay below its limit of 20.
     for index in range(13):
         fail(client, f"user{index}")
+
+
+async def test_overlong_logins_count_for_the_address_not_for_the_username(
+    client, db_session, clock, fresh_throttle
+):
+    db_session.add(User(username="Anna", password_hash=hash_password(PASSWORD)))
+    await db_session.commit()
+
+    for _ in range(ADDRESS_MAX_FAILURES):
+        # The username limit would reject the 6th of these with 429 if they
+        # counted for the username; they count only for the address.
+        fail(client, "anna", "x" * 129)
+
+    # The address limit now stops this address, for any username and password.
+    response = client.post("/api/auth/login", json={"username": "anna", "password": PASSWORD})
+    assert response.status_code == 429
+    assert response.headers["Retry-After"] == str(ADDRESS_WINDOW_SECONDS)
 
 
 async def test_a_rejected_login_does_not_count_for_the_username(

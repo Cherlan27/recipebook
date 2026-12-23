@@ -149,6 +149,23 @@ async def test_start_of_the_address_limit_is_logged_once(client, db_session, log
         assert entered not in log_records.text
 
 
+async def test_the_20th_overlong_login_starts_the_address_limit_and_is_logged(client, log_records, clock, fresh_throttle):
+    long_username = "x" * 51
+    long_password = "y" * 129
+    for _ in range(ADDRESS_MAX_FAILURES):
+        response = client.post(
+            "/api/auth/login", json={"username": long_username, "password": long_password}
+        )
+        assert response.status_code == 401
+
+    warnings = [record.getMessage() for record in log_records.records if record.levelno == logging.WARNING]
+    address_waits = [message for message in warnings if "address" in message.lower()]
+    assert len(address_waits) == 1
+    # The entered values never reach the log (design D11).
+    assert long_username not in log_records.text
+    assert long_password not in log_records.text
+
+
 async def test_overlong_login_is_logged_without_the_entered_value(client, log_records, clock, fresh_throttle):
     long_username = "x" * 51
     long_password = "y" * 129

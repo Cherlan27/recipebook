@@ -26,6 +26,16 @@ export default function register(check) {
       // The application itself must load without a single CSP error.
       const errorsDuringLoad = cspErrors.length
 
+      // The remote script is served by this check when the browser asks for
+      // it, so the check would fail without the policy: the script would run
+      // and set the flag. With the policy the browser never asks.
+      await page.route('https://example.org/csp-probe.js', (route) =>
+        route.fulfill({
+          contentType: 'application/javascript',
+          body: 'window.__cspRemote = true',
+        }),
+      )
+
       // An inline script and a script from another origin must not run.
       await page.evaluate(() => {
         const inline = document.createElement('script')

@@ -62,6 +62,14 @@ def _too_many_attempts(retry_after: int) -> JSONResponse:
     )
 
 
+def _log_address_wait_started(address: str) -> None:
+    # The start of the limit per address gets one entry, with the address but
+    # never the entered username or password (design D11, D6).
+    logger.warning(
+        "Login wait started from address %s: %d seconds", address, ADDRESS_WINDOW_SECONDS
+    )
+
+
 class LoginResult(BaseModel):
     username: str
 
@@ -79,14 +87,30 @@ async def login(
     The client address comes from `request.client.host`; Uvicorn sets it from
     `X-Forwarded-For` only when the request comes from the own proxy (design D5).
     """
+    # The address limit is checked first, so no login of a blocked address runs
+    # further, whatever it carries (design D6).
+    address = request.client.host if request.client else None
+    if address is not None:
+        address_retry = address_throttle.check(address, now)
+        if address_retry is not None:
+            # A rejected attempt gets no entry of its own and counts for neither
+            # limit (design D11, D6).
+            return _too_many_attempts(address_retry)
     if (
         len(body.username) > MAX_USERNAME_LENGTH
         or len(body.password) > MAX_PASSWORD_LENGTH
         or not _is_utf8(body.username)
         or not _is_utf8(body.password)
     ):
-        # A failed login gets a log entry, never the entered value (design D11).
+        # The failure counts for the address, never for the username, so one
+        # address cannot write any number of log lines (design D6). A failed
+        # login gets a log entry, never the entered value (design D11).
+        address_wait_started = False
+        if address is not None:
+            address_wait_started = address_throttle.record_failure(address, now)
         logger.warning("Failed login: overlong or invalid username or password")
+        if address_wait_started:
+            _log_address_wait_started(address)
         raise UNAUTHENTICATED
     key = search_key(body.username)
     retry_after = throttle.check(key, now)
@@ -94,11 +118,6 @@ async def login(
         # A rejected attempt gets no entry of its own and counts for neither
         # limit (design D11, D6).
         return _too_many_attempts(retry_after)
-    address = request.client.host if request.client else None
-    if address is not None:
-        address_retry = address_throttle.check(address, now)
-        if address_retry is not None:
-            return _too_many_attempts(address_retry)
     # The failure counts before the hash check, so parallel guesses cannot pass
     # the limit while the first hashes run (design D5, D6).
     wait_started = throttle.record_failure(key, now)
@@ -128,13 +147,7 @@ async def login(
                     'Login wait started for "%s": %d seconds', user.username, WAIT_SECONDS
                 )
         if address_wait_started:
-            # The start of the limit per address gets one entry, with the address
-            # but never the entered username or password (design D11, D6).
-            logger.warning(
-                "Login wait started from address %s: %d seconds",
-                address,
-                ADDRESS_WINDOW_SECONDS,
-            )
+            _log_address_wait_started(address)
         raise UNAUTHENTICATED
 
     if address is not None:

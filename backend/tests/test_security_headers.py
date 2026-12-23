@@ -1,5 +1,7 @@
 """Security headers on every answer of the app (design D7, ADR-16)."""
 
+import logging
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -61,6 +63,38 @@ def test_a_500_answer_carries_the_headers(monkeypatch, tmp_path):
 
     assert response.status_code == 500
     assert_security_headers(response)
+
+
+def test_the_docs_paths_keep_the_csp_when_the_documentation_is_off(plain_client):
+    # With the documentation off, /docs and /redoc are normal 404 answers and
+    # must carry the CSP; only the switched-on documentation loses it.
+    response = plain_client.get("/docs")
+
+    assert response.status_code == 404
+    assert_security_headers(response)
+
+
+def test_the_500_is_not_logged_by_the_app_itself(monkeypatch, tmp_path, caplog):
+    # Starlette raises the exception again after the handler and Uvicorn logs
+    # it, so the handler must not log it a second time.
+    monkeypatch.setattr(settings, "frontend_dist", tmp_path / "missing")
+    app = create_app()
+
+    @app.get("/boom")
+    async def boom() -> None:
+        raise RuntimeError("test error")
+
+    logger = logging.getLogger("uvicorn.error")
+    old_propagate = logger.propagate
+    logger.propagate = True
+    try:
+        with caplog.at_level(logging.ERROR, logger="uvicorn.error"):
+            response = TestClient(app, raise_server_exceptions=False).get("/boom")
+    finally:
+        logger.propagate = old_propagate
+
+    assert response.status_code == 500
+    assert "Unhandled error" not in caplog.text
 
 
 def test_a_cors_preflight_answer_carries_the_headers(plain_client):

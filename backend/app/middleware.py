@@ -5,8 +5,6 @@ checks test them. The headers deliberately live in the app and not in the
 proxy: only answers of the app are covered by the checks.
 """
 
-import logging
-
 from fastapi import Request
 from fastapi.responses import PlainTextResponse, Response
 from starlette.datastructures import MutableHeaders
@@ -27,18 +25,15 @@ HSTS_MAX_AGE = 31_536_000
 # they are switched on for development (design D7).
 NO_CSP_PATHS = frozenset({"/docs", "/redoc"})
 
-# The container log only carries this logger (design D11).
-logger = logging.getLogger("uvicorn.error")
 
-
-def security_headers(path: str, *, secure_cookie: bool) -> dict[str, str]:
+def security_headers(path: str, *, secure_cookie: bool, docs_enabled: bool = False) -> dict[str, str]:
     """The security headers for one answer of the app."""
     headers = {
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "same-origin",
     }
-    if path not in NO_CSP_PATHS:
+    if not docs_enabled or path not in NO_CSP_PATHS:
         headers["Content-Security-Policy"] = CSP
     if secure_cookie:
         headers["Strict-Transport-Security"] = f"max-age={HSTS_MAX_AGE}"
@@ -48,8 +43,9 @@ def security_headers(path: str, *, secure_cookie: bool) -> dict[str, str]:
 class SecurityHeadersMiddleware:
     """Adds the security headers to every HTTP answer of the app."""
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, docs_enabled: bool = False) -> None:
         self.app = app
+        self.docs_enabled = docs_enabled
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -62,7 +58,9 @@ class SecurityHeadersMiddleware:
             if message["type"] == "http.response.start":
                 headers = MutableHeaders(scope=message)
                 for name, value in security_headers(
-                    path, secure_cookie=settings.session_cookie_secure
+                    path,
+                    secure_cookie=settings.session_cookie_secure,
+                    docs_enabled=self.docs_enabled,
                 ).items():
                     headers[name] = value
             await send(message)
@@ -73,8 +71,9 @@ class SecurityHeadersMiddleware:
 async def unhandled_error(request: Request, exc: Exception) -> Response:
     """The 500 for an unhandled error. FastAPI gives the `Exception` handler to
     the outer server middleware, whose answer never passes the middleware
-    stack, so this answer carries the security headers itself (design D7)."""
-    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+    stack, so this answer carries the security headers itself (design D7).
+    The exception is not logged here: Starlette raises it again after the
+    handler and Uvicorn writes it to the container log."""
     response = PlainTextResponse("Internal Server Error", status_code=500)
     for name, value in security_headers(
         request.url.path, secure_cookie=settings.session_cookie_secure

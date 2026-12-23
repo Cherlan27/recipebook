@@ -41,7 +41,7 @@ def create_app(docs: bool | None = None) -> FastAPI:
     )
     # Added after CORS, so it is the outer middleware of the app and also sees
     # the answers CORS builds (design D7).
-    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware, docs_enabled=use_docs)
     # The 500 of the outer server middleware never passes the middleware above,
     # so an unhandled error is answered from here instead (design D7).
     app.add_exception_handler(Exception, unhandled_error)
