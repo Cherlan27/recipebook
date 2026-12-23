@@ -28,7 +28,7 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 6. Filter logic
 
-- [ ] 6.1 `recipeFilter.ts`: `parseQuery`, `toQuery`, `toApiParams`, `activeCount`, `normalizeRange`, range texts and chip labels (design D6, D8). Cover the texts "15–60 min", "Up to 60 min", "From 90 min", "Any time", "Easy – Medium", "Medium only", "Any effort", "5 or more", "Kids 5–10", "Any rating"; scenario "Invalid address values"; scenario "Equal thumbs split by direction".
+- [x] 6.1 `recipeFilter.ts`: `parseQuery`, `toQuery`, `toApiParams`, `activeCount`, `normalizeRange`, range texts and chip labels (design D6, D8). Cover the texts "15–60 min", "Up to 60 min", "From 90 min", "Any time", "Easy – Medium", "Medium only", "Any effort", "5 or more", "Kids 5–10", "Any rating"; scenario "Invalid address values"; scenario "Equal thumbs split by direction".
 
 ## 7. Overview
 
