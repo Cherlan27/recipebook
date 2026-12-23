@@ -26,7 +26,7 @@ Fix: position the page only after the first load of a week and on "Today"; reloa
 
 - Recommendation: fix — hits normal planning on the phone
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R2 · MAJOR · `frontend/src/components/RecipePickerDialog.vue:56`
 A `401` in the picker is thrown as an unhandled rejection. The picker then says "There are no recipes yet. Create one first". The scenario "Session has ended" requires the login page for any calendar request; its test covers only the week request.
@@ -44,7 +44,7 @@ Fix: skeletons and `aria-busy` while the shown week has no data yet; a reload of
 
 - Recommendation: fix — missing requirement, false tick
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R4 · MAJOR · `backend/app/models/planned_recipe.py:25`
 The entry stores a copy of `time_minutes`. Design D1 has no such column, and `PUT /api/recipes/{id}` updates only the name. When the time of a recipe is edited, its entries show the old time for good. A direct delete in the database also leaves the time, but the spec wants `null` there too.
@@ -80,7 +80,7 @@ Fix: take the entry out before the request; on failure load the week again, as n
 
 - Recommendation: fix — contradicts the requirement
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R8 · MINOR · `frontend/src/views/CalendarView.vue:149`
 Requests and the scroll memory outlive the view. When the user removes an entry, opens a recipe and then presses "Undo" there, the unmounted view loads and uses up the memory: "Calendar" then opens at 0 instead of 300 (probe). By reading: a late `401` can likewise redirect from another page. The memory also survives calendar → recipe → "Recipes" → "Calendar": the old position 1040 returns instead of today (probe), against D6.
@@ -88,7 +88,7 @@ Fix: on unmount abort the request and block later loads and scrolling; "Undo" it
 
 - Recommendation: fix — small, and it breaks "Back from a recipe"
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R9 · MINOR · `frontend/src/components/ToastActionMessage.vue:87`
 Pointer and focus share one `paused` flag. When "Undo" has the focus and the pointer passes over the toast, `mouseleave` starts the time again and the toast closes under the focus. Spec: the time stops while the toast has the pointer or the focus.
@@ -132,7 +132,7 @@ Fix: move `afterLoad()` out of the `try` and log failures that are not `BackendU
 
 - Recommendation: fix — small, best done together with R1
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R14 · MINOR · `frontend/src/views/CalendarView.test.ts:316`
 Some tests pass without proving their scenario, so a regression would stay green. The behavior itself is correct today (read or probed).

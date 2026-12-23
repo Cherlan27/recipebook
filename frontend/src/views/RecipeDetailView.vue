@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import Tab from 'primevue/tab'
@@ -20,6 +20,7 @@ import {
 import { fetchPlannedDates } from '../api/plan'
 import { expiredLoginTarget } from '../auth'
 import RecipePlanDialog from '../components/RecipePlanDialog.vue'
+import { resetRememberedCalendarVisit } from './CalendarView.vue'
 import { effortWord, tileValue } from '../display'
 import { toLines } from '../toLines'
 import { useMinWidth } from '../useMinWidth'
@@ -74,6 +75,15 @@ if (Number.isInteger(id) && id > 0) {
 }
 
 // --- The way back (design D6) ---
+
+// The remembered position of the calendar is only "coming back from a
+// recipe" while this page is the step before the calendar: leaving for any
+// other page ends the way back (review R8).
+onBeforeRouteLeave((to) => {
+  if (to.path !== '/calendar' && !to.path.startsWith('/recipes/')) {
+    resetRememberedCalendarVisit()
+  }
+})
 
 /** "Calendar" to the same week when the address holds a valid one. */
 const backTarget = computed(() => {

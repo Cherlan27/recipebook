@@ -325,6 +325,68 @@ describe('loading, errors and changes by others (task 7.3)', () => {
     expect(calls.filter((call) => call.startsWith('GET /api/plan?')).length).toBe(before + 1)
   })
 
+  it('shows a skeleton per day while the week has no data yet', async () => {
+    // Review R3: a week without data shows the loading state, not an empty week.
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)))
+
+    await mountCalendar()
+
+    expect(viewRoot?.querySelector('.week')?.getAttribute('aria-busy')).toBe('true')
+    expect(viewRoot?.querySelectorAll('.day .skeleton')).toHaveLength(7)
+  })
+
+  it('keeps the entries of the week while the same week loads again', async () => {
+    // Review R3: a reload of the same week keeps its entries, no skeleton.
+    const curry = entry('2026-12-23', 1, 'Curry')
+    let answer: ((items: PlannedRecipeEntry[]) => void) | undefined
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: { method?: string }) => {
+        if ((init?.method ?? 'GET') === 'GET' && url.startsWith('/api/plan?')) {
+          return new Promise((resolve) => {
+            answer = (items) =>
+              resolve({ ok: true, status: 200, json: () => Promise.resolve(items) } as never)
+          })
+        }
+        return Promise.resolve({ ok: false, status: 404 })
+      }),
+    )
+
+    await mountCalendar()
+    answer!([curry])
+    await flushPromises()
+    expect(viewText()).toContain('Curry')
+
+    // The page becomes visible again: the same week loads again.
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+
+    expect(viewText()).toContain('Curry')
+    expect(viewRoot?.querySelectorAll('.day .skeleton')).toHaveLength(0)
+    // The week has data, so it is not busy (review R3).
+    expect(viewRoot?.querySelector('.week')?.getAttribute('aria-busy')).toBe('false')
+  })
+
+  it('logs a failing placement and keeps the week, never blaming the backend', async () => {
+    // Review R13: an error in afterLoad() is logged, not shown as an
+    // unreachable backend.
+    const scrollIntoView = vi.fn(() => {
+      throw new Error('placement broke')
+    })
+    Element.prototype.scrollIntoView = scrollIntoView
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ bottom: 2000 } as DOMRect)
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    stubPlan([entry('2026-12-23', 1, 'Curry')])
+
+    await mountCalendar()
+
+    expect(viewText()).toContain('Curry')
+    expect(viewText()).not.toContain('Calendar could not be loaded')
+    expect(consoleError).toHaveBeenCalled()
+    Element.prototype.scrollIntoView = () => undefined
+  })
+
   it('sends the user to the login page when the session has ended', async () => {
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: false, status: 401 })))
 
@@ -480,6 +542,123 @@ describe('recipes are removed with undo (task 7.5)', () => {
     expect(toasts.filter((toast) => toast.severity === 'error')).toHaveLength(0)
   })
 
+  it('takes the entry out before the server answers', async () => {
+    // Review R7 / design D8: the entry disappears at once, not after the answer.
+    const curry = entry('2026-12-26', 7, 'Curry')
+    const { fetchMock } = stubPlan([curry])
+    let releaseDelete: ((value: unknown) => void) | undefined
+    fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET'
+      if (method === 'DELETE') {
+        return new Promise((resolve) => {
+          releaseDelete = () => resolve({ ok: true, status: 204 })
+        })
+      }
+      return Promise.resolve(ok(method === 'GET' && url.startsWith('/api/plan?') ? [curry] : []))
+    })
+    watchToasts()
+    await mountCalendar()
+
+    ;(dayElements()[5]!.querySelector('button.remove') as HTMLButtonElement).click()
+    await flushPromises()
+
+    // The DELETE has not answered, but the entry is already gone.
+    expect(dayElements()[5]!.textContent).not.toContain('Curry')
+    releaseDelete?.(undefined)
+    await flushPromises()
+  })
+
+  it('voids a week request that is still running when an entry is removed', async () => {
+    // Review R7: an older week answer must not bring the removed entry back.
+    const curry = entry('2026-12-26', 7, 'Curry')
+    let aborted = false
+    const pending: Array<(items: PlannedRecipeEntry[]) => void> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init?: RequestInit) => {
+        const method = init?.method ?? 'GET'
+        if (method === 'DELETE') return Promise.resolve({ ok: true, status: 204 })
+        return new Promise((resolve, reject) => {
+          pending.push((items) =>
+            resolve({ ok: true, status: 200, json: () => Promise.resolve(items) } as never),
+          )
+          init?.signal?.addEventListener('abort', () => {
+            aborted = true
+            reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))
+          })
+        })
+      }),
+    )
+    watchToasts()
+    await mountCalendar()
+    pending[0]!([curry])
+    await flushPromises()
+    expect(viewText()).toContain('Curry')
+
+    // A week request is running when the entry is removed.
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+    expect(pending).toHaveLength(2)
+    aborted = false // the new load aborted the older request already
+
+    ;(dayElements()[5]!.querySelector('button.remove') as HTMLButtonElement).click()
+    await flushPromises()
+
+    // The removal aborts the running week request itself.
+    expect(aborted).toBe(true)
+    expect(dayElements()[5]!.textContent).not.toContain('Curry')
+  })
+
+  it('stops loading when the view is gone, but "Undo" still adds the recipe', async () => {
+    // Review R8: the unmounted view loads nothing and scrolls nowhere.
+    const curry = entry('2026-12-26', 7, 'Curry')
+    const { calls } = stubPlan([curry], [recipeItem(7, 'Curry')])
+    watchToasts()
+    const { wrapper } = await mountCalendar()
+
+    ;(dayElements()[5]!.querySelector('button.remove') as HTMLButtonElement).click()
+    await flushPromises()
+    const undo = toasts.find(
+      (toast) => toast.summary === '“Curry” removed from Sat 26 Dec.',
+    )!.action as { callback: () => void }
+
+    // The user opened a recipe: the calendar view is gone.
+    wrapper.unmount()
+    const loadsBefore = calls.filter((call) => call.startsWith('GET /api/plan?')).length
+
+    undo.callback() // "Undo" in the toast of another page
+    await flushPromises()
+
+    expect(calls).toContain('POST /api/plan') // the undo itself works
+    expect(calls.filter((call) => call.startsWith('GET /api/plan?')).length).toBe(loadsBefore)
+  })
+
+  it('does not lead to the login page after the view is gone', async () => {
+    // Review R8: a late 401 must not redirect from another page.
+    const curry = entry('2026-12-26', 7, 'Curry')
+    const { fetchMock } = stubPlan([curry])
+    watchToasts()
+    const { wrapper, router } = await mountCalendar()
+
+    ;(dayElements()[5]!.querySelector('button.remove') as HTMLButtonElement).click()
+    await flushPromises()
+    const undo = toasts.find(
+      (toast) => toast.summary === '“Curry” removed from Sat 26 Dec.',
+    )!.action as { callback: () => void }
+
+    // Outside a RouterView the memory router resets to "/" on unmount, so
+    // the check is that no redirect leaves for the login page.
+    const replace = vi.spyOn(router, 'replace')
+    wrapper.unmount()
+    fetchMock.mockImplementation(() => Promise.resolve({ ok: false, status: 401 }))
+
+    undo.callback()
+    await flushPromises()
+
+    expect(replace).not.toHaveBeenCalled()
+  })
+
   it('asks before removing an entry of a deleted recipe and offers no undo', async () => {
     const gone = entry('2026-12-26', null, 'Pumpkin risotto', null)
     stubPlan([gone])
@@ -554,6 +733,43 @@ describe('the calendar opens at the right place (task 7.6)', () => {
 
     expect(scrollTo).toHaveBeenCalledWith(0, 320)
     expect(scrollIntoView).not.toHaveBeenCalled()
+  })
+
+  it('keeps the position when the week loads again after an add and a visible page', async () => {
+    // Review R1: the page is positioned once when the week opens and on
+    // "Today"; reloads keep the position.
+    const curry = entry('2026-12-21', 5, 'Lasagne', 45)
+    stubPlan([curry], [recipeItem(2, 'Linsen Suppe')])
+    const scrollIntoView = vi.fn(() => undefined)
+    Element.prototype.scrollIntoView = scrollIntoView
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ bottom: 2000 } as DOMRect)
+
+    const { wrapper } = await mountCalendar()
+    expect(scrollIntoView).toHaveBeenCalled() // the first load positions the page
+    scrollIntoView.mockClear()
+
+    // Add on Monday: the reload must not jump to today.
+    clickAddOfDay(0)
+    await flushPromises()
+    const dialog = document.querySelector('.p-dialog') as HTMLElement
+    const pick = [...dialog.querySelectorAll<HTMLButtonElement>('.pick')].find((button) =>
+      button.textContent?.includes('Linsen Suppe'),
+    )
+    pick!.click()
+    await flushPromises()
+    expect(viewText()).toContain('Linsen Suppe')
+    expect(scrollIntoView).not.toHaveBeenCalled()
+
+    // The page becomes visible again: still no jump.
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await flushPromises()
+    expect(scrollIntoView).not.toHaveBeenCalled()
+
+    // "Today" positions the page again.
+    findButton(wrapper.element as ParentNode, 'Today').click()
+    await flushPromises()
+    expect(scrollIntoView).toHaveBeenCalled()
   })
 
   it('scrolls to today, not to an old position, when the remembered week is another one', async () => {

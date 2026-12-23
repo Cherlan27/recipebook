@@ -283,6 +283,122 @@ export default function register(check, { shots }) {
     { width: 390, touch: true },
   )
 
+  // Reloading keeps the position (review R1): the page is positioned once
+  // when the calendar opens, and an add or a visible page does not jump.
+  check(
+    'Reloading keeps the scroll position',
+    { positioned: true, afterAdd: 'same', afterVisible: 'same' },
+    async (page, context) => {
+      await pinClock(page)
+      // A recipe only this check plans: the picker of Monday always has a
+      // choice, no matter which recipes the other checks seeded onto Monday.
+      const created = await context.request.post('/api/recipes', {
+        data: {
+          nr: 9, name: 'Kuerbispfanne', effort: 2, time_minutes: 30, kids_favorite: 5,
+          tags: ['main'], servings: 4, ingredients: 'water\nsalt', steps: 'Mix\nCook',
+        },
+      })
+      if (!created.ok()) throw new Error(`recipe seeding failed: ${created.status()} ${await created.text()}`)
+      // Monday and Tuesday carry every recipe, so today (Wednesday) starts
+      // below the first screen and the calendar opens at today.
+      await seedPlan(context, [1, 2, 3, 4, 5, 6, 7].flatMap((id) => [['2026-12-21', id], ['2026-12-22', id]]))
+      await openCalendar(page)
+      const opened = await page.evaluate(() => window.scrollY)
+
+      // Add on Monday, a day above today. The click brings Monday into view;
+      // the position behind the open picker is the place the user works at.
+      await page.locator('.day').first().locator('.add').click()
+      await page.locator('.picker .pick:not([disabled])').first().waitFor()
+      const behindPicker = await page.evaluate(() => window.scrollY)
+      await page.locator('.picker .pick:not([disabled])').first().click()
+      await page.waitForFunction(() => document.querySelector('.p-dialog') === null)
+      await page.waitForTimeout(300)
+      const afterAdd = await page.evaluate(() => window.scrollY)
+
+      // The page becomes visible again: still no jump.
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+      await page.waitForTimeout(300)
+      const afterVisible = await page.evaluate(() => window.scrollY)
+
+      const same = (value) => (Math.abs(value - behindPicker) <= 5 ? 'same' : 'JUMP')
+      return { positioned: opened > 0, afterAdd: same(afterAdd), afterVisible: same(afterVisible) }
+    },
+    { width: 390, touch: true },
+  )
+
+  // The entry disappears at once (review R7, design D8): the tap is answered
+  // before the server does, and one tap sends one request.
+  check(
+    'Removing happens at once',
+    { goneAtOnce: true, requests: 1, toast: true },
+    async (page, context) => {
+      await pinClock(page)
+      await seedPlan(context, weekEntries)
+      await openCalendar(page)
+
+      let deletes = 0
+      await page.route('**/api/plan/*', async (route) => {
+        if (route.request().method() === 'DELETE') {
+          deletes += 1
+          await new Promise((resolve) => setTimeout(resolve, 700)) // a slow connection
+        }
+        await route.continue()
+      })
+      // Pfannkuchen, not Curry: the "Removed and undone" check removes Curry
+      // from the same day, and the checks share one database.
+      await page.locator('[aria-label="Remove Pfannkuchen from Saturday 26 Dec"]').click()
+      await page.waitForTimeout(200) // the DELETE is still on its way
+      const goneAtOnce = await page.evaluate(
+        () => ![...document.querySelectorAll('.day')][5].textContent.includes('Pfannkuchen'),
+      )
+      await page.waitForFunction(() =>
+        document.querySelector('.p-toast')?.textContent?.includes('removed from Sat 26 Dec.'),
+      )
+      const toast = await page.locator('.p-toast').innerText()
+      return {
+        goneAtOnce,
+        requests: deletes,
+        toast: toast.includes('“Pfannkuchen” removed from Sat 26 Dec.'),
+      }
+    },
+    { width: 390, touch: true },
+  )
+
+  // The way back ends when the recipe page is left for another page
+  // (review R8): the remembered position must not return from "Recipes".
+  check(
+    'The way back ends at another page',
+    { atToday: true },
+    async (page, context) => {
+      await pinClock(page)
+      await seedPlan(context, [1, 2, 3, 4, 5, 6, 7].flatMap((id) => [['2026-12-21', id], ['2026-12-22', id]]))
+      await openCalendar(page) // opens at today, below the first screen
+
+      // Scroll to the top and open a recipe: the calendar remembers 0.
+      await page.evaluate(() => window.scrollTo(0, 0))
+      await page.waitForTimeout(100)
+      await page.locator('.meal a.open').first().click()
+      await page.waitForURL(/#\/recipes\/\d+\?week=2026-12-21/)
+
+      // Leave the recipe page for "Recipes", then open the calendar again.
+      await page.locator('.main-nav a').filter({ hasText: 'Recipes' }).click()
+      await page.getByRole('heading', { name: 'Recipes' }).waitFor()
+      await page.locator('.main-nav a').filter({ hasText: 'Calendar' }).click()
+      await page.locator('.day').first().waitFor()
+      await page.waitForFunction(
+        () => [...document.querySelectorAll('.add')].length > 0 && [...document.querySelectorAll('.add')].every((button) => !button.disabled),
+      )
+      await page.waitForTimeout(300)
+      const state = await page.evaluate(() => {
+        const today = document.querySelector('.day.today')
+        return { scrollY: window.scrollY, top: today?.getBoundingClientRect().top ?? 9999 }
+      })
+      // The calendar opens at today, not at the remembered 0.
+      return { atToday: state.scrollY > 0 && state.top >= -2 && state.top < 250 }
+    },
+    { width: 390, touch: true },
+  )
+
   // Removed and undone (spec: "Removed and undone").
   check(
     'Removed and undone',

@@ -91,11 +91,17 @@ const days = computed(() => daysOfWeek(monday.value))
 const rangeLabel = computed(() => rangeText(days.value))
 
 const entries = ref<PlannedRecipeEntry[] | null>(null)
+/** The week the entries belong to; another week shows the loading state. */
+const shownWeek = ref<string | null>(null)
 const loading = ref(false)
 const loadError = ref(false)
 const announcement = ref('')
 
+/** The loaded entries of the shown week; false while a week has no data yet. */
+const weekReady = computed(() => entries.value !== null && shownWeek.value === monday.value)
+
 function entriesFor(day: string): PlannedRecipeEntry[] {
+  if (!weekReady.value) return []
   return (entries.value ?? []).filter((entry) => entry.date === day)
 }
 
@@ -104,8 +110,12 @@ function entriesFor(day: string): PlannedRecipeEntry[] {
 let controller: AbortController | null = null
 let sequence = 0
 let forceScrollToday = false
+// The weeks this view has positioned already: the page is positioned once
+// when a week opens and on "Today", and reloads keep the position (review R1).
+const positionedWeeks = new Set<string>()
 // Set when the session ended: the redirect changes the route, and no later
-// request may follow it (the view is on its way out).
+// request may follow it (the view is on its way out). Also set when the view
+// is gone, so an unmounted view neither loads, scrolls nor redirects (R8).
 let leaving = false
 
 async function load() {
@@ -115,14 +125,17 @@ async function load() {
   controller = new AbortController()
   loading.value = true
   loadError.value = false
+  let loaded = false
   try {
     const list = await fetchPlan(days.value[0]!, days.value[6]!, controller.signal)
     if (seq !== sequence) return // a newer week is shown; a late answer never replaces it
     entries.value = list
-    await afterLoad()
+    shownWeek.value = days.value[0]!
+    loaded = true
   } catch (error) {
     if (isAbortError(error)) return
     if (error instanceof UnauthenticatedError) {
+      if (leaving) return
       // The session ended: the login page, and back to the same week (D5).
       leaving = true
       await router.replace(expiredLoginTarget(route))
@@ -133,6 +146,14 @@ async function load() {
     if (seq === sequence) loadError.value = true
   } finally {
     if (seq === sequence) loading.value = false
+  }
+  if (!loaded) return
+  // Positioning the page is not part of the load (review R13): its errors
+  // are logged, never shown as an unreachable backend.
+  try {
+    await afterLoad()
+  } catch (error) {
+    console.error('The calendar could not place itself after loading:', error)
   }
 }
 
@@ -146,7 +167,13 @@ function onVisibilityChange() {
 }
 
 onMounted(() => document.addEventListener('visibilitychange', onVisibilityChange))
-onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisibilityChange))
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+  // Requests and the placement end with the view (review R8); "Undo" in a
+  // toast still works, it only adds the recipe again.
+  leaving = true
+  controller?.abort()
+})
 
 // --- Paging and the way back (design D5, D6) ---
 
@@ -182,20 +209,28 @@ function scrollToToday() {
   }
 }
 
-/** Where the page goes after a week is loaded (design D6). */
+/** Where the page goes after a week is loaded (design D6, review R1).
+ *  The page is positioned once when a week opens and on "Today"; a reload
+ *  of the same week keeps the position. */
 async function afterLoad() {
+  if (leaving) return
   await nextTick()
+  if (leaving) return
+  const week = monday.value
   if (forceScrollToday) {
     forceScrollToday = false
+    positionedWeeks.add(week)
     scrollToToday()
     return
   }
-  const restored = takeRememberedCalendarVisit(monday.value)
+  if (positionedWeeks.has(week)) return // a reload keeps the position
+  positionedWeeks.add(week)
+  const restored = takeRememberedCalendarVisit(week)
   if (restored !== null) {
     window.scrollTo(0, restored)
     return
   }
-  if (monday.value === mondayOf(todayValue.value)) scrollToToday()
+  if (week === mondayOf(todayValue.value)) scrollToToday()
 }
 
 function onRecipeLinkClick() {
@@ -235,6 +270,7 @@ async function addPlanToDay(day: string, recipe: RecipeListItem) {
     await load()
   } catch (error) {
     if (error instanceof UnauthenticatedError) {
+      if (leaving) return
       leaving = true
       await router.replace(expiredLoginTarget(route))
       return
@@ -247,8 +283,9 @@ async function addPlanToDay(day: string, recipe: RecipeListItem) {
 }
 
 // The keyboard returns to "Add" of the day when the picker closes.
+// preventScroll keeps the page where the user works (review R1).
 watch(pickerVisible, (visible) => {
-  if (!visible) addButtons[pickerDate.value]?.focus()
+  if (!visible) addButtons[pickerDate.value]?.focus({ preventScroll: true })
 })
 
 // --- Removing (design D8) ---
@@ -263,15 +300,22 @@ function removeEntry(entry: PlannedRecipeEntry) {
 
 async function doRemove(entry: PlannedRecipeEntry) {
   const day = entry.date
+  // The entry disappears at once (design D8, review R7): take it out before
+  // the request and abort a week request in flight, so its older answer
+  // cannot bring the entry back.
+  controller?.abort()
+  entries.value = (entries.value ?? []).filter((item) => item.id !== entry.id)
   try {
     await removePlanEntry(entry.id)
   } catch (error) {
     if (error instanceof UnauthenticatedError) {
+      if (leaving) return
       leaving = true
       await router.replace(expiredLoginTarget(route))
       return
     }
-    // The week shows the stored state again, and the toast offers the retry.
+    // The week shows the stored state of the server again, and the toast
+    // offers the retry.
     addActionToast('error', `Could not remove “${entry.name}” from ${dayText(day, todayValue.value)}.`, {
       label: 'Try again',
       callback: () => doRemove(entry),
@@ -280,8 +324,7 @@ async function doRemove(entry: PlannedRecipeEntry) {
     return
   }
   // A 404 already counts as removed (design D8): the entry is gone.
-  entries.value = (entries.value ?? []).filter((item) => item.id !== entry.id)
-  addButtons[day]?.focus()
+  addButtons[day]?.focus({ preventScroll: true })
   if (entry.recipe_id === null) return // a deleted recipe cannot come back: no undo
   addActionToast('success', `“${entry.name}” removed from ${dayText(day, todayValue.value)}.`, {
     label: 'Undo',
@@ -295,6 +338,7 @@ async function undoRemove(entry: PlannedRecipeEntry) {
     await addPlanEntry(day, entry.recipe_id as number)
   } catch (error) {
     if (error instanceof UnauthenticatedError) {
+      if (leaving) return
       leaving = true
       await router.replace(expiredLoginTarget(route))
       return
@@ -306,7 +350,7 @@ async function undoRemove(entry: PlannedRecipeEntry) {
     return
   }
   await load()
-  addButtons[day]?.focus()
+  addButtons[day]?.focus({ preventScroll: true })
 }
 
 /** An entry of a deleted recipe cannot come back; removing asks first. */
@@ -373,7 +417,9 @@ function askRemoveGone(entry: PlannedRecipeEntry) {
       </div>
     </div>
 
-    <ol v-else class="week">
+    <!-- While the shown week has no data yet, every day carries a skeleton
+         and the week is busy (mockup states.html, review R3). -->
+    <ol v-else class="week" :aria-busy="!weekReady">
       <li
         v-for="day in days"
         :key="day"
@@ -409,7 +455,8 @@ function askRemoveGone(entry: PlannedRecipeEntry) {
             Add
           </button>
         </div>
-        <ul class="meals">
+        <div v-if="!weekReady" class="skeleton"></div>
+        <ul v-else class="meals">
           <li
             v-for="entry in entriesFor(day)"
             :key="entry.id"
