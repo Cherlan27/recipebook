@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   activeCount,
+  barClickMove,
   chipLabel,
   effortText,
   kidsText,
@@ -254,6 +255,35 @@ describe('moveThumb', () => {
       gesture = result.gesture
     }
     expect(stops).toEqual([1, 4])
+  })
+})
+
+describe('barClickMove', () => {
+  it('moves the nearest thumb to the nearest stop', () => {
+    // Thumbs on stops 1 and 4, a click at value 5: the upper thumb is
+    // nearer and stop 5 is the click's nearest stop.
+    expect(barClickMove([1, 4], 5, 0, 7)).toEqual({ bound: 'hi', stop: 5 })
+    // A click at value 0.2: the lower thumb is nearer, stop 0 is nearest.
+    expect(barClickMove([1, 4], 0.2, 0, 7)).toEqual({ bound: 'lo', stop: 0 })
+  })
+
+  it('moves the lower thumb at equal distance', () => {
+    // Thumbs on stops 0 and 4, a click exactly between them: the lower thumb
+    // moves, to its nearest stop 2.
+    expect(barClickMove([0, 4], 2, 0, 7)).toEqual({ bound: 'lo', stop: 2 })
+  })
+
+  it('splits equal thumbs by the side of the click', () => {
+    // Both thumbs on stop 4: a click left of them moves the lower bound...
+    expect(barClickMove([4, 4], 1, 0, 7)).toEqual({ bound: 'lo', stop: 1 })
+    // ...a click right of them moves the upper bound.
+    expect(barClickMove([4, 4], 6, 0, 7)).toEqual({ bound: 'hi', stop: 6 })
+  })
+
+  it('returns a whole stop index within the bounds, whatever the click value', () => {
+    expect(barClickMove([1, 4], 4.6, 0, 7)).toEqual({ bound: 'hi', stop: 5 })
+    expect(barClickMove([1, 4], -3, 0, 7)).toEqual({ bound: 'lo', stop: 0 })
+    expect(barClickMove([1, 4], 99, 0, 7)).toEqual({ bound: 'hi', stop: 7 })
   })
 })
 

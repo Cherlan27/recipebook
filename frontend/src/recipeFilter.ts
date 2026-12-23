@@ -194,6 +194,29 @@ export function moveThumb(
   return { stops, gesture: { bound, handle } }
 }
 
+/**
+ * The bar-click move (R13): a click on the slider bar moves the nearest
+ * thumb to the nearest stop. `value` is the click position in stop units,
+ * possibly between the stops. At equal distance the lower thumb moves;
+ * from equal thumbs the side of the click chooses the bound. The returned
+ * stop is always a whole index within the bounds.
+ */
+export function barClickMove(
+  stops: [number, number],
+  value: number,
+  min: number,
+  max: number,
+): { bound: 'lo' | 'hi'; stop: number } {
+  const stop = Math.min(Math.max(Math.round(value), min), max)
+  let bound: 'lo' | 'hi'
+  if (stops[0] === stops[1]) {
+    bound = value < stops[0] ? 'lo' : 'hi' // equal thumbs: the side of the click decides
+  } else {
+    bound = Math.abs(stops[0] - value) <= Math.abs(stops[1] - value) ? 'lo' : 'hi'
+  }
+  return { bound, stop }
+}
+
 /** The range text above the time slider. */
 export function timeText(range: FieldRange | null): string {
   if (isFull('time', range)) return 'Any time'

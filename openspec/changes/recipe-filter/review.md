@@ -122,4 +122,4 @@ A click or tap on the slider bar gives a wrong filter. With 15–60, a click nea
 
 - Recommendation: fix
 - Decision: fix
-- Status: open
+- Status: fixed

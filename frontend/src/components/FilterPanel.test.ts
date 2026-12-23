@@ -51,6 +51,14 @@ function stubSliderGeometry(handle: Element, width = 70) {
   Object.defineProperty(root, 'offsetWidth', { value: width, configurable: true })
 }
 
+/** A click on the slider bar at a position; jsdom has no layout (R13). */
+function barClick(handle: Element, clientX: number): void {
+  const root = handle.parentElement as HTMLElement
+  const event = new MouseEvent('click', { bubbles: true })
+  Object.defineProperty(event, 'clientX', { value: clientX })
+  root.dispatchEvent(event)
+}
+
 /** A document mousemove at a page position; jsdom has no pageX on MouseEvent. */
 function pointerMove(pageX: number): MouseEvent {
   const event = new MouseEvent('mousemove', { bubbles: true })
@@ -63,6 +71,10 @@ function showButton(): HTMLElement {
     button.textContent?.includes('Show'),
   )! as HTMLElement
 }
+
+// Mounted panels of the running test; afterEach unmounts them so their
+// document-level listeners do not react to the next test's events.
+const mounted: { unmount: () => void }[] = []
 
 async function mountPanel(props: Partial<{ filters: Filters; tags: { name: string; recipes: number }[]; resultCount: number }> = {}) {
   vi.stubGlobal(
@@ -83,11 +95,13 @@ async function mountPanel(props: Partial<{ filters: Filters; tags: { name: strin
     },
     attachTo: document.body,
   })
+  mounted.push(wrapper)
   await flushPromises()
   return wrapper
 }
 
 afterEach(() => {
+  for (const wrapper of mounted.splice(0)) wrapper.unmount()
   vi.useRealTimers()
   vi.unstubAllGlobals()
   document.body.innerHTML = ''
@@ -500,6 +514,113 @@ describe('FilterPanel', () => {
     await vi.advanceTimersByTimeAsync(400)
 
     expect(wrapper.emitted('change')).toHaveLength(1)
+  })
+
+  // R13: a click or tap on the bar moves the nearest thumb to the nearest stop.
+  it('moves the nearest thumb to the nearest stop on a bar click (R13)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel({ filters: { ...empty, time: { lo: 15, hi: 60 } } })
+    const from = sliders()[0]!
+    stubSliderGeometry(from)
+
+    // A click at value 5 (90 min): the "to" thumb on 4 is the nearest one.
+    barClick(from, 50)
+    await flushPromises()
+    expect(timeValue()).toBe('15–90 min')
+
+    await vi.advanceTimersByTimeAsync(300)
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 15, hi: 90 } })
+  })
+
+  it('moves the lower thumb when the bar click is left of both thumbs (R13)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel({ filters: { ...empty, time: { lo: 15, hi: 60 } } })
+    const from = sliders()[0]!
+    stubSliderGeometry(from)
+
+    // A click at value 0: the lower thumb moves to stop 0.
+    barClick(from, 0)
+    await flushPromises()
+    expect(timeValue()).toBe('Up to 60 min')
+
+    await vi.advanceTimersByTimeAsync(300)
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 0, hi: 60 } })
+  })
+
+  it('moves the lower thumb on a bar click at equal distance (R13)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel({ filters: { ...empty, time: { lo: 0, hi: 60 } } })
+    const from = sliders()[0]!
+    stubSliderGeometry(from)
+
+    // Thumbs on 0 and 4; a click at value 2 is equally distant: the lower
+    // thumb moves to stop 2.
+    barClick(from, 20)
+    await flushPromises()
+    expect(timeValue()).toBe('30–60 min')
+
+    await vi.advanceTimersByTimeAsync(300)
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 30, hi: 60 } })
+  })
+
+  it('moves the lower bound on a bar click left of equal thumbs (R13)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel({ filters: { ...empty, time: { lo: 60, hi: 60 } } })
+    const from = sliders()[0]!
+    stubSliderGeometry(from)
+
+    // Both thumbs on stop 4; a click left of them (value 1) moves the lower bound.
+    barClick(from, 10)
+    await flushPromises()
+    expect(timeValue()).toBe('15–60 min')
+
+    await vi.advanceTimersByTimeAsync(300)
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 15, hi: 60 } })
+  })
+
+  it('moves the upper bound on a bar click right of equal thumbs (R13)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel({ filters: { ...empty, time: { lo: 60, hi: 60 } } })
+    const to = sliders()[1]!
+    stubSliderGeometry(to)
+
+    // Both thumbs on stop 4; a click right of them (value 5) moves the upper bound.
+    barClick(to, 50)
+    await flushPromises()
+    expect(timeValue()).toBe('60–90 min')
+
+    await vi.advanceTimersByTimeAsync(300)
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 60, hi: 90 } })
+  })
+
+  it('takes a bar click right after a drag of the other thumb (R13)', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountPanel({ filters: { ...empty, time: { lo: 30, hi: 60 } } })
+    const from = sliders()[0]!
+    stubSliderGeometry(from)
+
+    // Drag the "from" thumb from stop 2 to just before stop 1 and release.
+    from.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    await flushPromises()
+    document.dispatchEvent(pointerMove(9)) // value 0.9: stops at stop 1
+    await flushPromises()
+    document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+    await flushPromises()
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 15, hi: 60 } })
+
+    // The click the browser sends at the end of the drag must not move anything (R6).
+    barClick(from, 10)
+    await vi.advanceTimersByTimeAsync(400)
+    expect(wrapper.emitted('change')).toHaveLength(1)
+
+    // A later bar click works: at value 5 the "to" thumb on 4 is the nearest one.
+    barClick(from, 50)
+    await flushPromises()
+    expect(timeValue()).toBe('15–90 min')
+
+    await vi.advanceTimersByTimeAsync(300)
+    expect(wrapper.emitted('change')).toHaveLength(2)
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, time: { lo: 15, hi: 90 } })
   })
 
   // R8: an address range between the stops shows the nearest stops, and one

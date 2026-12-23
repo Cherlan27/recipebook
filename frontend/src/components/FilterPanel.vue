@@ -5,6 +5,7 @@ import Drawer from 'primevue/drawer'
 import Slider from 'primevue/slider'
 import { type TagUse } from '../api/recipes'
 import {
+  barClickMove,
   effortText,
   kidsText,
   moveThumb,
@@ -222,11 +223,17 @@ function onStopsInput(field: RangeField) {
   return (value: number[]) => {
     const stops = STOP_REFS[field]
     const [min, max] = FIELD_BOUNDS[field]
+    // The state holds whole stop indexes, whatever the component passes
+    // (a bar click used to deliver a value between the stops, R13).
+    const proposed: [number, number] = [
+      Math.round(value[0] as number),
+      Math.round(value[1] as number),
+    ]
     // The moved bound stops at the other one; from equal thumbs the direction
     // chooses it (R6). A drag follows the dragged position, a key steps by one.
     const result = moveThumb(
       stops.value,
-      [value[0] as number, value[1] as number],
+      proposed,
       gestures[field],
       min,
       max,
@@ -289,7 +296,7 @@ function onPointerRelease() {
   document.removeEventListener('touchend', onPointerRelease)
   if (!pointerActive) return
   pointerActive = false
-  if (touchedField === null) return // a press without a move, e.g. a bar click: let it through
+  if (touchedField === null) return // a press without a move; the click does the work (R13)
   pendingFields.add(touchedField)
   touchedField = null
   swallowNextClick()
@@ -308,6 +315,40 @@ function onSlideEnd(field: RangeField) {
   touchedField = null
   swallowNextClick()
   flushCommit()
+}
+
+// --- Bar clicks: the nearest thumb moves to the nearest stop (R13) ---
+
+// PrimeVue reads a click on its root as a bar click and moves the handle it
+// touched last, or writes a value between the stops when no handle is active
+// (R13). The panel takes every click on a slider itself: it stops the event
+// before it reaches the component and moves the nearest thumb to the nearest
+// stop. The click a drag leaves on the slider belongs to the drag (R6).
+function onDocumentClick(event: Event) {
+  const target = event.target as Element | null
+  if (target === null) return
+  const slider = target.closest('[data-slider]')
+  if (slider === null) return
+  if (pendingSwallow !== null) return // the drag's own click (R6)
+  if (target.closest('[role="slider"]') !== null) return // a click on a thumb is no bar click
+  event.stopPropagation()
+  const field = (slider as HTMLElement).getAttribute('data-slider')
+  if (field !== 'time' && field !== 'effort' && field !== 'kids') return
+  applyBarClick(field, slider as HTMLElement, event as MouseEvent)
+}
+
+function applyBarClick(field: RangeField, slider: HTMLElement, event: MouseEvent) {
+  const [min, max] = FIELD_BOUNDS[field]
+  const rect = slider.getBoundingClientRect()
+  const width = rect.width > 0 ? rect.width : slider.offsetWidth
+  if (!(width > 0)) return
+  const raw = min + ((max - min) * (event.clientX - rect.left)) / width
+  const stops = STOP_REFS[field].value
+  const { bound, stop } = barClickMove(stops, raw, min, max)
+  const next: [number, number] = bound === 'lo' ? [stop, stops[1]] : [stops[0], stop]
+  if (next[0] === stops[0] && next[1] === stops[1]) return // the click changed nothing
+  STOP_REFS[field].value = next
+  scheduleCommit(field)
 }
 
 const timeModel = computed({
@@ -424,6 +465,7 @@ function onDrawerVisible(value: boolean) {
 onMounted(() => {
   document.addEventListener('mousedown', onDocumentPointerDown)
   document.addEventListener('touchstart', onDocumentPointerDown)
+  document.addEventListener('click', onDocumentClick, true)
 })
 
 onUnmounted(() => {
@@ -431,6 +473,7 @@ onUnmounted(() => {
   cancelPendingSwallow()
   document.removeEventListener('mousedown', onDocumentPointerDown)
   document.removeEventListener('touchstart', onDocumentPointerDown)
+  document.removeEventListener('click', onDocumentClick, true)
   document.removeEventListener('mouseup', onPointerRelease)
   document.removeEventListener('touchend', onPointerRelease)
 })
@@ -536,6 +579,7 @@ onUnmounted(() => {
           range
           :pt="timePt"
           class="range-slider"
+          data-slider="time"
           @slideend="onSlideEnd('time')"
         />
       </div>
@@ -558,6 +602,7 @@ onUnmounted(() => {
           range
           :pt="effortPt"
           class="range-slider"
+          data-slider="effort"
           @slideend="onSlideEnd('effort')"
         />
       </div>
@@ -580,6 +625,7 @@ onUnmounted(() => {
           range
           :pt="kidsPt"
           class="range-slider"
+          data-slider="kids"
           @slideend="onSlideEnd('kids')"
         />
       </div>
