@@ -1481,3 +1481,72 @@ h2 {
   .meal.gone .time { width: calc(100% - 54px); bottom: 10px; line-height: 1.2; }
   .meal .remove { position: absolute; right: 0; bottom: 0; width: 44px; height: 44px; }
 }
+
+/* --- Recipe page: plan row and date dialog (issue #33, task 9.5).
+   Styles from the approved mockups docs/design/issue-33-week-calendar/calendar.css,
+   built on the tokens above; --muted-dark of the mockup is --muted-on-ground here.
+   The date dialog is the inline PrimeVue DatePicker of design D9. --- */
+
+/* Plan row below the tags: the planned days and the "Plan" button */
+.plan-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: -12px; padding-top: 6px; border-top: 1px solid var(--line); }
+.plan-row dl { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 14px; }
+.plan-row dl div { display: flex; flex-wrap: wrap; gap: 0 6px; }
+.plan-row dt { color: var(--muted-on-ground); }
+.plan-row dd { margin: 0; font-weight: 600; color: var(--heading); }
+/* Phone: one line and a quiet button, so that the ingredients start earlier (U5) */
+@media (max-width: 639px) {
+  .plan-row dt span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .plan-row .plan-btn { flex-shrink: 0; padding: 0 12px; background: transparent; color: var(--primary-hover); }
+  .plan-row .plan-btn:hover { background: var(--primary-soft); }
+}
+@media (min-width: 640px) {
+  .plan-row { gap: 12px; margin-bottom: 0; padding-top: 14px; }
+  .plan-row dl { flex-direction: column; gap: 4px; font-size: 15px; }
+}
+/* Narrow phones: "Calendar" does not wrap, so the buttons beside it give way */
+@media (max-width: 359px) { .detail-actions .btn { padding: 0 8px; } }
+
+/* Date dialog: full screen on the phone, a dialog from 640 px */
+.p-dialog.plan-dialog { padding: 0; }
+.p-dialog.plan-dialog .p-dialog-header { padding: 8px 8px 8px 16px; align-items: center; }
+.p-dialog.plan-dialog .p-dialog-header h2 { margin: 0; font-size: 20px; color: var(--heading); }
+.p-dialog.plan-dialog .p-dialog-content { padding: 0 16px 8px; }
+@media (max-width: 639px) {
+  .p-dialog.plan-dialog { width: 100vw; max-width: 100vw; height: 100dvh; margin: 0; border-radius: 0; }
+}
+@media (min-width: 640px) {
+  .p-dialog.plan-dialog { max-width: 420px; border-radius: var(--radius-card); box-shadow: 0 20px 48px rgba(15, 23, 42, 0.3); }
+}
+
+/* The inline DatePicker as a month grid of the mockups: 44 px days, a dot on
+   the planned days, a ring on today and a filled chosen day. */
+.p-dialog.plan-dialog .p-datepicker { width: 100%; }
+.p-dialog.plan-dialog .p-datepicker-header { margin-bottom: 4px; }
+.p-dialog.plan-dialog .p-datepicker-title { font-size: 16px; color: var(--heading); }
+.p-dialog.plan-dialog .p-datepicker-weekday { color: var(--muted-on-ground); font-size: 13px; font-weight: 600; }
+.p-dialog.plan-dialog .p-datepicker-day-view { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.p-dialog.plan-dialog .p-datepicker-day-cell { padding: 2px 0; text-align: center; }
+.p-dialog.plan-dialog .p-datepicker-day {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 44px;
+  min-height: 44px;
+  margin: 0 auto;
+  border-radius: var(--radius-tile);
+  background: transparent;
+  font: 400 16px var(--font);
+  color: var(--heading);
+  cursor: pointer;
+}
+.p-dialog.plan-dialog .p-datepicker-day:hover { background: var(--primary-soft); }
+.p-dialog.plan-dialog .p-datepicker-day:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.p-dialog.plan-dialog .p-datepicker-today .p-datepicker-day { box-shadow: inset 0 0 0 2px var(--primary); font-weight: 700; }
+.p-dialog.plan-dialog .p-datepicker-day-selected { background: var(--primary); color: #fff; font-weight: 700; }
+.p-dialog.plan-dialog .p-datepicker-day-selected:hover { background: var(--primary-hover); }
+.p-dialog.plan-dialog .dot { position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: currentColor; }
+.p-dialog.plan-dialog .day-info { margin: 8px 0 0; font-size: 15px; color: var(--muted-on-ground); }
+.p-dialog.plan-dialog .plan-error { color: var(--danger); }
+.p-dialog.plan-dialog .buttons { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 0 0; }

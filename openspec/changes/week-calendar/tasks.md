@@ -48,11 +48,11 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 9. Recipe page
 
-- [ ] 9.1 Scenarios "Last and next day", "Day in another year", "Planned days cannot be loaded".
-- [ ] 9.2 Scenarios "Opened from the calendar" and "Opened from the overview".
-- [ ] 9.3 Date dialog component: scenarios "Recipe is planned", "Day already has the recipe", "Suggested day", "Planning fails" (design D9).
-- [ ] 9.4 Scenarios "Recipe is still planned" and "Recipe is not planned any more"; "Delete confirmed" and "Delete cancelled" stay green.
-- [ ] 9.5 Styles of the plan row and the date dialog; on the phone one line with a quiet "Plan" button.
+- [x] 9.1 Scenarios "Last and next day", "Day in another year", "Planned days cannot be loaded".
+- [x] 9.2 Scenarios "Opened from the calendar" and "Opened from the overview".
+- [x] 9.3 Date dialog component: scenarios "Recipe is planned", "Day already has the recipe", "Suggested day", "Planning fails" (design D9).
+- [x] 9.4 Scenarios "Recipe is still planned" and "Recipe is not planned any more"; "Delete confirmed" and "Delete cancelled" stay green.
+- [x] 9.5 Styles of the plan row and the date dialog; on the phone one line with a quiet "Plan" button.
 
 ## 10. Browser checks of the recipe page
 

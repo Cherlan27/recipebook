@@ -96,8 +96,7 @@ watch(searchInput, (input) => {
   <Dialog
     :visible="props.visible"
     modal
-    styleClass="picker-back"
-    :pt="{ root: { 'aria-label': `Add recipe on ${weekdayLong(date)} ${dayMonthLong(date)}` } }"
+    :pt="{ root: { class: 'picker-back', 'aria-label': `Add recipe on ${weekdayLong(date)} ${dayMonthLong(date)}` } }"
     @update:visible="emit('update:visible', $event)"
   >
     <div class="picker">

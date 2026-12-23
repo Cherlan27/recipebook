@@ -17,10 +17,19 @@ import {
   fetchRecipe,
   type RecipeDetail,
 } from '../api/recipes'
+import { fetchPlannedDates } from '../api/plan'
 import { expiredLoginTarget } from '../auth'
+import RecipePlanDialog from '../components/RecipePlanDialog.vue'
 import { effortWord, tileValue } from '../display'
 import { toLines } from '../toLines'
 import { useMinWidth } from '../useMinWidth'
+import {
+  dayText,
+  lastPlannedOnOrBefore,
+  nextPlannedAfter,
+  parseWeekQuery,
+  today,
+} from '../week'
 
 const confirm = useConfirm()
 const toast = useToast()
@@ -42,13 +51,78 @@ const activePart = ref(0)
 
 const id = Number(route.params.id)
 
+// --- The planned days of this recipe (recipe-ui spec, design D3) ---
+
+/** All days the recipe is planned, ascending; null while loading or on failure. */
+const plannedDates = ref<string[] | null>(null)
+const lastPlanned = computed(() =>
+  plannedDates.value === null ? null : lastPlannedOnOrBefore(plannedDates.value, today()),
+)
+const nextPlanned = computed(() =>
+  plannedDates.value === null ? null : nextPlannedAfter(plannedDates.value, today()),
+)
+
+if (Number.isInteger(id) && id > 0) {
+  fetchPlannedDates(id)
+    .then((dates) => {
+      // Days that cannot be loaded hide the values; the recipe stays (spec).
+      plannedDates.value = Array.isArray(dates) ? dates : null
+    })
+    .catch(() => {
+      plannedDates.value = null
+    })
+}
+
+// --- The way back (design D6) ---
+
+/** "Calendar" to the same week when the address holds a valid one. */
+const backTarget = computed(() => {
+  const week = parseWeekQuery(route.query.week)
+  return week === null
+    ? { to: '/', label: 'All recipes' }
+    : { to: { path: '/calendar', query: { week } }, label: 'Calendar' }
+})
+
+// --- Planning from the page (recipe-ui spec) ---
+
+const planDialogVisible = ref(false)
+
+async function onPlanned(date: string) {
+  toast.add({ severity: 'success', summary: `Planned for ${dayText(date, today())}.`, life: 3000 })
+  try {
+    const dates = await fetchPlannedDates(id)
+    if (Array.isArray(dates)) plannedDates.value = dates
+  } catch {
+    // The row keeps the days it had; the toast already names the planned day.
+  }
+}
+
 /** Delete asks first; the safe choice "Keep recipe" has the focus (design D6). */
 function askDelete() {
   const target = recipe.value
   if (target === null) return
+  // Days of today and later, in the order of the answers (recipe-ui spec).
+  // "today" reads lowercase inside the sentence, unlike the value "Today".
+  const dayLabel = (day: string) => {
+    const text = dayText(day, today())
+    return text === 'Today' ? 'today' : text
+  }
+  const upcoming = (plannedDates.value ?? []).filter((day) => day >= today())
+  let message = `“${target.name}” (no. ${target.nr}) will be deleted for good. This cannot be undone.`
+  if (plannedDates.value !== null && upcoming.length > 0) {
+    const first = dayLabel(upcoming[0]!)
+    const days =
+      upcoming.length === 1
+        ? first
+        : upcoming.length === 2
+          ? `${first} and ${dayLabel(upcoming[1]!)}`
+          : `${first}, ${dayLabel(upcoming[1]!)}`
+    const more = upcoming.length > 2 ? ` and ${upcoming.length - 2} more days` : ''
+    message += ` It is still planned for ${days}${more}. The calendar keeps its name there, but the recipe can no longer be opened.`
+  }
   confirm.require({
     header: 'Delete this recipe?',
-    message: `“${target.name}” (no. ${target.nr}) will be deleted for good. This cannot be undone.`,
+    message,
     rejectLabel: 'Keep recipe',
     acceptLabel: 'Delete recipe',
     acceptClass: 'confirm-danger',
@@ -109,7 +183,7 @@ if (Number.isInteger(id) && id > 0) {
     <section class="hero">
       <div class="inner">
         <div class="hero-bar">
-          <RouterLink class="back" to="/">
+          <RouterLink class="back" :to="backTarget.to">
             <svg
               width="18"
               height="18"
@@ -121,7 +195,7 @@ if (Number.isInteger(id) && id > 0) {
             >
               <path d="M15 6l-6 6 6 6" />
             </svg>
-            All recipes
+            {{ backTarget.label }}
           </RouterLink>
           <div class="detail-actions">
             <RouterLink class="btn btn-secondary" :to="`/recipes/${recipe.id}/edit`">
@@ -186,6 +260,34 @@ if (Number.isInteger(id) && id > 0) {
         <div v-if="recipe.tags.length > 0" class="tags">
           <Tag v-for="tag in recipe.tags" :key="tag" :value="tag" class="tag" />
         </div>
+        <div class="plan-row">
+          <dl>
+            <div v-if="lastPlanned !== null">
+              <dt>Last <span>planned</span></dt>
+              <dd>{{ dayText(lastPlanned, today()) }}</dd>
+            </div>
+            <div v-if="nextPlanned !== null">
+              <dt>Next <span>planned</span></dt>
+              <dd>{{ dayText(nextPlanned, today()) }}</dd>
+            </div>
+          </dl>
+          <button type="button" class="btn plan-btn" @click="planDialogVisible = true">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" />
+            </svg>
+            Plan
+          </button>
+        </div>
       </div>
     </section>
     <Tabs v-if="useTabs" v-model:value="activePart" class="recipe-tabs">
@@ -224,5 +326,14 @@ if (Number.isInteger(id) && id > 0) {
         </ol>
       </section>
     </main>
+    <RecipePlanDialog
+      :visible="planDialogVisible"
+      :recipe-id="recipe.id"
+      :recipe-name="recipe.name"
+      :planned-dates="plannedDates ?? []"
+      @update:visible="planDialogVisible = $event"
+      @planned="onPlanned"
+      @unauthenticated="router.replace(expiredLoginTarget(route))"
+    />
   </template>
 </template>
