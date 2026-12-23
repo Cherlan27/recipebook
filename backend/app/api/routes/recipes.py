@@ -10,6 +10,7 @@ from app.api.recipe_filters import RecipeQuery, apply_filters, recipe_query
 from app.db.session import get_db
 from app.models import PlannedRecipe, Recipe, Tag
 from app.models.tag import normalize_tag_name
+from app.photos.storage import delete_versions
 from app.schemas import RecipeDetail, RecipeList, RecipeWrite
 
 router = APIRouter(prefix="/api/recipes")
@@ -192,6 +193,11 @@ async def delete_recipe(recipe_id: int, db: AsyncSession = Depends(get_db)) -> N
         raise HTTPException(status_code=404, detail="Recipe not found")
     # The entries survive the recipe (ADR-15): the foreign key clears `recipe_id`,
     # and the plan answers their time as null from then on (the join, review R4).
+    photo_token = recipe.photo
     await db.delete(recipe)
     await _delete_unused_tags(db)
     await db.commit()
+    # The photo files go after the commit (design D4); a file that cannot be
+    # deleted is logged inside delete_versions and does not fail the request.
+    if photo_token:
+        delete_versions(photo_token)

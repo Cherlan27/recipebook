@@ -26,6 +26,9 @@ KNOWN_ROUTES = {
     ("POST", "/api/plan"),
     ("DELETE", "/api/plan/{id}"),
     ("GET", "/api/recipes/{recipe_id}/planned-dates"),
+    ("PUT", "/api/recipes/{recipe_id}/photo"),
+    ("GET", "/api/recipes/{recipe_id}/photo"),
+    ("DELETE", "/api/recipes/{recipe_id}/photo"),
     ("GET", "/api/auth/me"),
     ("POST", "/api/auth/logout"),
 }
