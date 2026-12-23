@@ -13,6 +13,7 @@ from app.api.routes.recipes import router as recipes_router
 from app.api.routes.tags import router as tags_router
 from app.core.config import settings
 from app.db.session import init_db
+from app.middleware import SecurityHeadersMiddleware, unhandled_error
 
 
 @asynccontextmanager
@@ -38,6 +39,12 @@ def create_app(docs: bool | None = None) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    # Added after CORS, so it is the outer middleware of the app and also sees
+    # the answers CORS builds (design D7).
+    app.add_middleware(SecurityHeadersMiddleware, docs_enabled=use_docs)
+    # The 500 of the outer server middleware never passes the middleware above,
+    # so an unhandled error is answered from here instead (design D7).
+    app.add_exception_handler(Exception, unhandled_error)
 
     # Everything except health and login sits behind one session dependency, so a
     # new route is protected without extra work (design D1).

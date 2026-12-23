@@ -16,6 +16,7 @@ make frontend  # cd frontend && npm run dev                           (http://lo
 make dev       # both, in parallel
 make check     # backend tests, frontend tests, type-checked build, openspec validate --strict (also run in CI); `make -j4 check` runs the parts in parallel
 make check-ui  # browser checks of the built app (frontend/ui-checks/, own port and database, also run in CI)
+make check-proxy  # checks of the real deployment containers through the proxy (needs Docker, also run in CI)
 ```
 
 Backend tests:
@@ -70,6 +71,7 @@ Full workflow: `CONTRIBUTING.md`. Project contract: `.claude/workflow.yaml`. Rul
 - Mockups for UI issues live under `docs/design/<issue-folder>/`; run `/ux-review` on them during refinement, before propose.
 - A coordinator (`/agent-workflow:orchestrate-issue <issue> [--profile cloud|local|mixed]`) runs in herdr in the main checkout, writes the proposal, and starts one worker per phase (apply, review, fix) with the profile's agent and model. It stops for a human after propose, after a review with a CRITICAL/MAJOR finding or a judgment call, and before merge/deploy. As a worker, do only your phase and end with one `DONE:`, `BLOCKED:` or `QUESTION:` line.
 - Every change to the UI adds its checks to `frontend/ui-checks/` and passes `make check-ui` before the review starts. Unit tests do not see layout, colors, focus or view reuse.
+- Changes to the deployment (compose, Caddyfile, proxy behavior) pass `make check-proxy` before the review; it starts the real containers under their own project name and removes them after the run.
 - Issues with UI use `--profile mixed` (or `cloud`), so that a stronger model reviews them; backend-only issues can use `local`.
 - When the cloud models are at their token limit, use `--profile local` (pi with `qwen4` on llama.cpp) or `--profile mixed` (local apply and fix, cloud review).
 - A phase is done when `make check` passes (twice in a row after apply and fixes). Tick a task only after its test or command passed in your session. Tests must be deterministic (no equality of two clock reads).

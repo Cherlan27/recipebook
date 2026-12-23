@@ -1,0 +1,37 @@
+# Override for `make check-proxy` (scripts/check-proxy.sh); never a deployment.
+#
+# It replaces the published ports, the data directory and the fixed subnet with
+# its own, so the check runs on a machine where the real deployment or another
+# check runs. The project gets its own name (recipebook-check) and the script
+# removes only what this file starts.
+services:
+  recipebook:
+    ports: !override
+      - "127.0.0.1:18090:8000"
+    volumes: !override
+      - ./data-check:/app/data
+    environment:
+      # The fixed address of Caddy in the check network.
+      FORWARDED_ALLOW_IPS: "172.29.0.12"
+      # The check runs with the current user's UID (Git Bash reports a Windows
+      # id, CI a Linux one); uv then has no home directory, and /tmp takes the
+      # cache for any user.
+      HOME: /tmp
+    networks:
+      default:
+        ipv4_address: 172.29.0.11
+  caddy:
+    ports: !override
+      - "127.0.0.1:18080:80"
+      - "127.0.0.1:18443:443"
+    networks:
+      default:
+        ipv4_address: 172.29.0.12
+
+networks:
+  default:
+    ipam:
+      config: !override
+        # The check network must not clash with the deployment network or with
+        # another check.
+        - subnet: 172.29.0.0/24

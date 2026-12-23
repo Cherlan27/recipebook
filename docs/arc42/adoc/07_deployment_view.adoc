@@ -97,20 +97,26 @@ endif::arc42help[]
 
 [source]
 ----
-Home network
-└── Raspberry Pi (linux/arm64)
-    └── Docker container (published port :8090)
-        ├── Uvicorn (0.0.0.0:8000, internal)
-        │   ├── GET  /*      → static files (built frontend, dist/)
-        │   └── GET  /api/*  → FastAPI routers (e.g. /health)
-        └── bind mount ./data → /app/data
-                                  ├── app.db (SQLite, local storage only)
-                                  └── app.db.bak-<revision> (copy before each migration, ADR-8)
+Internet
+└── Router (DuckDNS name → home IPv4; forwards TCP 80 and 443)
+    └── Home network
+        └── Raspberry Pi (linux/arm64)
+            ├── Docker container caddy (published :80, :443)
+            │   ├── TLS certificate in a named volume, renewed automatically
+            │   ├── HTTP → HTTPS redirect
+            │   └── reverse_proxy → recipebook:8000 (fixed network address)
+            └── Docker container recipebook (published 127.0.0.1:8090 only)
+                ├── Uvicorn (0.0.0.0:8000, internal, --proxy-headers)
+                │   ├── GET  /*      → static files (built frontend, dist/)
+                │   └── GET  /api/*  → FastAPI routers (e.g. /health)
+                └── bind mount ./data → /app/data
+                                          ├── app.db (SQLite, local storage only)
+                                          └── app.db.bak-<revision> (copy before each migration, ADR-8)
 ----
 
 Motivation::
 
-Issue #2 (PBI-02): the application must run on hardware the owner controls, reachable from other devices in the home network, without depending on an external cloud. See ADR-7 for the single-container decision and the alternatives considered.
+Issue #2 (PBI-02): the application must run on hardware the owner controls, reachable from other devices in the home network, without depending on an external cloud. See ADR-7 for the single-container decision and the alternatives considered. Issue #28 (ADR-16) opened the deployment to the internet under a public name with HTTPS.
 
 Quality and/or Performance Features::
 
@@ -120,8 +126,11 @@ Quality and/or Performance Features::
 * Pending schema migrations run on every container start, before the instance answers requests (ADR-8). Beforehand the existing `app.db` is copied to `app.db.bak-<revision>` in the same bind-mounted directory; a failing migration keeps the container from becoming healthy.
 * Restart-safe is not the same as backed up: the data survives `docker restart`/`docker compose up -d --build`, but not volume removal or storage failure.
 * The API needs a login (ADR-13). Accounts are created on the device with `docker compose exec recipebook python -m app.cli add-user <name>`; without an account nobody can use the app.
-* Scope is the home network only; there is no TLS yet (see #28 for public access).
+* The deployment is reachable from the internet under its public name with HTTPS (ADR-16): the Caddy container terminates TLS, renews the certificate and redirects HTTP. The application port 8090 is published on the loopback address only — for the health check and the SSH tunnel that is the way in when the name or the certificate fails.
+* Caddy rejects request bodies larger than 1 MB and ends a request whose body is not complete after 30 seconds, and the application container may use at most 512 MB of memory.
+* The app sends security headers (CSP, `nosniff`, no framing, same-origin referrer; HSTS with the secure cookie) and limits failed logins per client address; forwarding headers are trusted only from the Caddy container (`FORWARDED_ALLOW_IPS`).
+* The log of both containers is rotated (json-file, 10 MB per file, 5 files): it lives on the SD card and strangers can write lines into it.
 
 Mapping of Building Blocks to Infrastructure::
 
-The image is built directly on the target device from source (`git pull` + `docker compose up -d --build`); no image is pushed to a registry. A multi-stage `Dockerfile` builds the frontend (`frontend/dist/`) in a Node stage and copies it into the Python runtime image, where FastAPI (`app/main.py`) serves it as static files alongside the API, mounted after the routers so `/health` and other API routes keep precedence. `docker-compose.yml` declares the published port, the bind mount, the `RECIPEBOOK_DATABASE_PATH` environment variable pointing into the mounted volume, and a `HEALTHCHECK`/Compose healthcheck against `GET /health`.
+The application image is built directly on the target device from source (`git pull` + `docker compose up -d --build`); no application image is pushed to a registry (the Caddy image is pulled from Docker Hub). A multi-stage `Dockerfile` builds the frontend (`frontend/dist/`) in a Node stage and copies it into the Python runtime image, where FastAPI (`app/main.py`) serves it as static files alongside the API, mounted after the routers so `/health` and other API routes keep precedence. `docker-compose.yml` declares the fixed compose network with the addresses of both containers, the published ports (80 and 443 on Caddy, 8090 on the loopback address only), the `Caddyfile`, the bind mount, the `RECIPEBOOK_DATABASE_PATH` environment variable pointing into the mounted volume, the deployment values from `.env` (`RECIPEBOOK_DOMAIN`, the secure cookie, the empty CORS origin list, `FORWARDED_ALLOW_IPS`), the log rotation, and a `HEALTHCHECK`/Compose healthcheck against `GET /health`; Caddy starts when the application is healthy.
