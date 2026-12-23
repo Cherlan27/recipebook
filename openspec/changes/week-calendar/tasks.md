@@ -65,5 +65,5 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 12. Verification
 
-- [ ] 12.1 Run `make check`; it passes twice in a row.
-- [ ] 12.2 Run `make check-ui`; it passes.
+- [x] 12.1 Run `make check`; it passes twice in a row.
+- [x] 12.2 Run `make check-ui`; it passes.
