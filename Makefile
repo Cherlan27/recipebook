@@ -1,4 +1,4 @@
-.PHONY: backend frontend dev check
+.PHONY: backend frontend dev check check-backend check-frontend check-build check-specs check-ui
 
 backend:
 	cd backend && uv run uvicorn app.main:app --reload
@@ -10,8 +10,22 @@ dev:
 	$(MAKE) -j2 backend frontend
 
 # Everything a change must pass before review and merge (see CONTRIBUTING.md).
-check:
+# The parts do not depend on each other: `make -j4 check` runs them in parallel.
+check: check-backend check-frontend check-build check-specs
+
+check-backend:
 	cd backend && uv run pytest
+
+check-frontend:
 	cd frontend && npm test
+
+check-build:
 	cd frontend && npm run build
+
+check-specs:
 	openspec validate --all --strict --no-interactive
+
+# Browser checks of the built app, for every change to the UI (frontend/ui-checks/).
+# Needs `npx --prefix frontend playwright install chromium` once per machine.
+check-ui: check-build
+	cd frontend && npm run check-ui

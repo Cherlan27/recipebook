@@ -52,6 +52,9 @@ rules:
       the coordinator can check it before apply starts.
     - The last group is "Verification" and contains a task that runs
       `make check`, plus any manual checks the specs name.
+    - "If the change touches the UI, one task adds browser checks for its scenarios
+      to frontend/ui-checks/ (layout, colors, focus, pointer and touch input), and
+      the Verification group runs `make check-ui`."
 
 # Per-operation guidance (optional)
 # Add advisory guidance for how apply and archive work should be conducted.
@@ -75,7 +78,8 @@ operations:
       - If you are blocked (a tool is missing, the environment is down, a task
         is unclear or impossible), stop and report the blocker. Do not work
         around it.
-      - Apply is finished only when `make check` passes twice in a row.
+      - Apply is finished only when `make check` passes twice in a row and, if the
+        change touches the UI, `make check-ui` passes.
       - Do the Docker or container checks named in the tasks yourself; do not
         leave them for a later phase.
   archive:
