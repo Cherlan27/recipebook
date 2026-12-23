@@ -33,7 +33,7 @@ Fix: global option `servers { timeouts { read_body 10s } }` (or 30 s for slow mo
 
 - Recommendation: fix — small change, and the app is about to be public
 - Decision: fix — body timeout of 30 s in Caddy and a memory limit of 512 MB for the app
-- Status: open
+- Status: fixed
 
 #### R2 · MINOR · `scripts/check-proxy.sh:185`
 
@@ -43,7 +43,7 @@ Fix: in `check_port_bindings`, or a check next to it, compare Caddy's `ipv4_addr
 
 - Recommendation: fix — a few lines, and it guards the main security assumption (D5)
 - Decision: fix
-- Status: open
+- Status: fixed
 
 ### Nits
 
@@ -52,3 +52,5 @@ Fix: in `check_port_bindings`, or a check next to it, compare Caddy's `ipv4_addr
 - N3 · `README.md`, deployment step 2 — `export RECIPEBOOK_UID=...` is lost in the next shell; point to `.env`, which already has these two values.
 
 Decision for N1 to N3: fix.
+
+Status of N1 to N3: fixed.

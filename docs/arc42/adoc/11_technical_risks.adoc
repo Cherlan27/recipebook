@@ -94,7 +94,7 @@ endif::arc42help[]
 
 *Impact*: Login guesses and scan traffic reach the instance; a failure of the app exposes the login page to anyone.
 
-*Mitigation*: Failed logins are limited per username and per client address, every failure gives the same answer and reveals no accounts, the API documentation is off unless switched on, and the security headers and the `Secure` cookie protect the sessions.
+*Mitigation*: Failed logins are limited per username and per client address, every failure gives the same answer and reveals no accounts, the API documentation is off unless switched on, and the security headers and the `Secure` cookie protect the sessions. The proxy rejects bodies larger than 1 MB and ends uploads after 30 seconds, and the 512 MB limit of the app container keeps the memory of the other services free.
 
 === Dependence on DuckDNS and the internet connection
 

@@ -80,7 +80,7 @@ Accounts and sessions are owned by the application, without an external identity
 
 The deployment is reachable from the internet (ADR-16), so every answer carries protection and the login is limited per client address.
 
-* **TLS.** A Caddy container terminates HTTPS with an automatically renewed certificate, redirects HTTP to HTTPS and rejects request bodies larger than 1 MB. The application port stays on the loopback address of the device; the SSH tunnel is the way in when the name or the certificate fails.
+* **TLS.** A Caddy container terminates HTTPS with an automatically renewed certificate, redirects HTTP to HTTPS and rejects request bodies larger than 1 MB. A request body that is not complete after 30 seconds is ended, and the application container may use at most 512 MB of memory. The application port stays on the loopback address of the device; the SSH tunnel is the way in when the name or the certificate fails.
 * **Security headers.** One middleware puts a Content-Security-Policy (scripts only from the own origin), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: same-origin` on every answer, and `Strict-Transport-Security` (one year) when the secure cookie is on. The browser checks fail on any CSP error.
 * **Client addresses.** Uvicorn takes `X-Forwarded-For` only from the Caddy container (`FORWARDED_ALLOW_IPS`), so a client cannot forge the address the login limit counts.
 * **Login limit per address.** 20 failed logins from one address in 15 minutes stop further logins from it, next to the limit per username; a success takes back only its own attempt.

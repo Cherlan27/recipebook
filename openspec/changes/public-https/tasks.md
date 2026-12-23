@@ -20,7 +20,7 @@
 - [x] 4.2 `docker-compose.check.yml`, a check script and `make check-proxy` (D9). Scenarios "HTTP is redirected", "Application over HTTPS", "Certificate survives a new container", "Name is missing", "Body too large", "Development origin in the deployment", "Forged address header through the proxy", "Unencrypted port in the home network". Also check: login over HTTPS sets a `Secure` cookie, and the four security headers and HSTS arrive once each. The script removes its containers, networks and volumes also after a failure.
 - [x] 4.3 CI job `check-proxy` in `.github/workflows/check.yml`.
 
-- [ ] 4.4 Limits against slow uploads (D10, review R1). Scenarios "Body arrives too slowly" and "Memory limit of the application".
+- [x] 4.4 Limits against slow uploads (D10, review R1). Scenarios "Body arrives too slowly" and "Memory limit of the application".
 
 ## 5. Documentation
 
@@ -30,5 +30,5 @@
 
 ## 6. Verification
 
-- [ ] 6.1 `make check` passes twice in a row, `make check-ui` and `make check-proxy` pass.
+- [x] 6.1 `make check` passes twice in a row, `make check-ui` and `make check-proxy` pass.
 - [ ] 6.2 Manual, after the merge, by the owner and the coordinator on the Raspberry Pi: scenarios "Access from outside", "Another device in the home network opens the application", "Unencrypted port in the home network", "Address of the home connection changes".

@@ -3,6 +3,13 @@
 {
 	# The configuration is read at start; nothing changes it at runtime.
 	admin off
+	# A request body that is not complete after 30 seconds is ended, so
+	# strangers cannot hold uploads open (ADR-16; design D10).
+	servers {
+		timeouts {
+			read_body 30s
+		}
+	}
 }
 
 {$RECIPEBOOK_DOMAIN} {

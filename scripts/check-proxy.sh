@@ -12,6 +12,9 @@ PROJECT=recipebook-check
 ENV_FILE=.check-proxy.env
 BODY_FILE=.check-proxy-body.tmp
 EMPTY_ENV_FILE=.check-proxy-empty.env
+SLOW_FILE=.check-proxy-slow.tmp
+SLOW_RESULT=.check-proxy-slow-result.tmp
+SLOW_PID=
 HTTPS=https://localhost:18443
 HTTP=http://localhost:18080
 CADDY_IP=172.29.0.12
@@ -30,9 +33,11 @@ report() { # $1: 0 when the check passed; $2: the name of the check
 }
 
 cleanup() {
+  [ -z "$SLOW_PID" ] || kill "$SLOW_PID" 2>/dev/null || true
   docker compose -p "$PROJECT" -f docker-compose.yml -f docker-compose.check.yml \
     --env-file "$ENV_FILE" down --volumes --remove-orphans >/dev/null 2>&1 || true
-  rm -rf data-check "$ENV_FILE" "$BODY_FILE" "$EMPTY_ENV_FILE"
+  rm -rf data-check "$ENV_FILE" "$BODY_FILE" "$EMPTY_ENV_FILE" \
+    "$SLOW_FILE" "$SLOW_RESULT"
 }
 trap cleanup EXIT
 
@@ -119,6 +124,61 @@ check_body_too_large() {
   code=$(curl -sk -o /dev/null -w "%{http_code}" -X POST "$HTTPS/api/auth/login" \
     -H "content-type: application/json" --data-binary "@$BODY_FILE") || return 1
   [ "$code" = 413 ]
+}
+
+# An upload without a session that sends one byte every 2 seconds and never
+# finishes. openssl s_client passes each byte on at once (curl would buffer its
+# input). The proxy has to close the connection after about 30 seconds, and
+# /health has to answer meanwhile.
+check_slow_upload() {
+  local start=$SECONDS elapsed health upload
+  rm -f "$SLOW_FILE"
+  {
+    printf 'POST /api/recipes HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 1000\r\n\r\n'
+    # 50 seconds of bytes: longer than the upper bound, so only the proxy can
+    # end the connection in time.
+    for _ in $(seq 1 25); do
+      sleep 2
+      printf 'a' || break
+    done
+  } 2>/dev/null | {
+    timeout 50 openssl s_client -quiet -connect 127.0.0.1:18443 -servername localhost >/dev/null 2>&1
+    echo "$SECONDS" > "$SLOW_FILE"
+  } &
+  upload=$!
+  sleep 10
+  [ ! -s "$SLOW_FILE" ] || return 1
+  health=$(curl -sk -m 5 -o /dev/null -w "%{http_code}" "$HTTPS/health") || return 1
+  wait "$upload"
+  elapsed=$(($(cat "$SLOW_FILE") - start))
+  echo "slow upload: the connection ended after ${elapsed}s, /health answered $health meanwhile"
+  [ "$health" = 200 ] && [ "$elapsed" -ge 25 ] && [ "$elapsed" -le 40 ]
+}
+
+check_memory_limit() {
+  local json container actual
+  # The real docker-compose.yml ...
+  json=$(docker compose -f docker-compose.yml --env-file "$ENV_FILE" config --format json 2>/dev/null) || return 1
+  printf '%s' "$json" | node -e '
+    const app = JSON.parse(require("fs").readFileSync(0, "utf8")).services.recipebook;
+    process.exit(Number(app.mem_limit) === 512 * 1024 * 1024 && app.restart === "unless-stopped" ? 0 : 1);
+  ' || return 1
+  # ... and the running container.
+  container=$(compose ps -q recipebook) || return 1
+  actual=$(docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.RestartPolicy.Name}}' "$container") || return 1
+  [ "$actual" = "536870912 unless-stopped" ]
+}
+
+# The override of the check replaces the subnet and FORWARDED_ALLOW_IPS, so the
+# forged-header check says nothing about the real values (design D5).
+check_trusted_address() {
+  local json
+  json=$(docker compose -f docker-compose.yml --env-file "$ENV_FILE" config --format json 2>/dev/null) || return 1
+  printf '%s' "$json" | node -e '
+    const { caddy, recipebook } = JSON.parse(require("fs").readFileSync(0, "utf8")).services;
+    const address = caddy.networks.default.ipv4_address;
+    process.exit(address && recipebook.environment.FORWARDED_ALLOW_IPS === address ? 0 : 1);
+  '
 }
 
 check_secure_cookie() {
@@ -222,13 +282,19 @@ else
   exit 1
 fi
 
+# The slow upload takes 30 seconds, so it runs next to the other checks.
+check_slow_upload > "$SLOW_RESULT" &
+SLOW_PID=$!
+
 for check in \
   "check_http_redirect|HTTP is redirected" \
   "check_https_app|Application over HTTPS" \
   "check_security_headers|Security headers arrive once each" \
   "check_development_origin|Development origin in the deployment" \
   "check_body_too_large|Body too large is rejected" \
-  "check_port_bindings|Published port bindings of the deployment"
+  "check_port_bindings|Published port bindings of the deployment" \
+  "check_trusted_address|The app trusts the address of Caddy" \
+  "check_memory_limit|Memory limit of the application"
 do
   name="${check#*|}"
   if "${check%%|*}"; then report 0 "$name"; else report 1 "$name"; fi
@@ -238,6 +304,14 @@ done
 # password twice without showing it, and reads it from the pipe without a tty.
 printf '%s\n%s\n' "$CHECK_PASSWORD" "$CHECK_PASSWORD" \
   | compose exec -T recipebook python -m app.cli add-user "$CHECK_USER" >/dev/null 2>&1
+
+# The slow upload has to be finished before the certificate check restarts the
+# containers.
+wait "$SLOW_PID"
+status=$?
+SLOW_PID=
+cat "$SLOW_RESULT"
+report "$status" "Body that arrives too slowly is ended"
 
 for check in \
   "check_secure_cookie|Login over HTTPS sets a Secure cookie" \

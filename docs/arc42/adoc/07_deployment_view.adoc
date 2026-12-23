@@ -127,6 +127,7 @@ Quality and/or Performance Features::
 * Restart-safe is not the same as backed up: the data survives `docker restart`/`docker compose up -d --build`, but not volume removal or storage failure.
 * The API needs a login (ADR-13). Accounts are created on the device with `docker compose exec recipebook python -m app.cli add-user <name>`; without an account nobody can use the app.
 * The deployment is reachable from the internet under its public name with HTTPS (ADR-16): the Caddy container terminates TLS, renews the certificate and redirects HTTP. The application port 8090 is published on the loopback address only — for the health check and the SSH tunnel that is the way in when the name or the certificate fails.
+* Caddy rejects request bodies larger than 1 MB and ends a request whose body is not complete after 30 seconds, and the application container may use at most 512 MB of memory.
 * The app sends security headers (CSP, `nosniff`, no framing, same-origin referrer; HSTS with the secure cookie) and limits failed logins per client address; forwarding headers are trusted only from the Caddy container (`FORWARDED_ALLOW_IPS`).
 * The log of both containers is rotated (json-file, 10 MB per file, 5 files): it lives on the SD card and strangers can write lines into it.
 

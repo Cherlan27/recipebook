@@ -26,6 +26,10 @@ services:
       FORWARDED_ALLOW_IPS: "172.28.0.12"
     user: "${RECIPEBOOK_UID:-1000}:${RECIPEBOOK_GID:-1000}"
     restart: unless-stopped
+    # The app needs about 80 MB, plus 64 MB for each of two password hashes.
+    # At the limit only the app restarts; the other services on the device keep
+    # their memory (design D10).
+    mem_limit: 512m
     healthcheck:
       test: ["CMD", "python", "-c", "import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=2).status == 200 else 1)"]
       interval: 30s

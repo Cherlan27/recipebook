@@ -100,8 +100,9 @@ builds on `linux/amd64` for local verification.
    ```
 
    If the device's primary account uses a different UID/GID, set
-   `RECIPEBOOK_UID` and `RECIPEBOOK_GID` before the next step instead of
-   `1000:1000`, e.g. `export RECIPEBOOK_UID=$(id -u) RECIPEBOOK_GID=$(id -g)`.
+   `RECIPEBOOK_UID` and `RECIPEBOOK_GID` in `.env` (step 3) instead of
+   `1000:1000`; `id -u` and `id -g` print them. A value set with `export`
+   would be lost in the next shell.
    If the container cannot write to `data/`, it fails at startup with an
    error naming the configured database path — that error is the symptom of
    this mismatch.
@@ -135,6 +136,10 @@ Create the name on the DuckDNS website; the site shows the token the router
 needs (next section).
 
 ### Opening the application to the internet
+
+Caddy rejects request bodies larger than 1 MB and ends a request whose body is
+not complete after 30 seconds, and the application container may use at most
+512 MB of memory.
 
 Do the steps in this order.
 

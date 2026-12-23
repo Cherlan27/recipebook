@@ -12,6 +12,8 @@ frontend/dist/
 
 # Deployment (docker-compose bind mount)
 /data/
+# Temporary database copy of a backup (README); it holds password hashes
+/backups/
 
 # Deployment values copied from .env.example; the real public name stays on
 # the device
