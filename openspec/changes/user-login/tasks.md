@@ -2,7 +2,7 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 1. Data model
 
-- [ ] 1.1 Models `User` and `Session` with an Alembic revision (design D2); the username key uses the shared `search_key`; the drift test stays green. Scenario "Upgrade of a database with recipes".
+- [x] 1.1 Models `User` and `Session` with an Alembic revision (design D2); the username key uses the shared `search_key`; the drift test stays green. Scenario "Upgrade of a database with recipes".
 
 ## 2. Passwords and accounts
 
