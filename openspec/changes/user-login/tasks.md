@@ -23,8 +23,8 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 5. Protect the API
 
-- [ ] 5.1 Protected parent router (design D1). The `client` fixture gets a session through the database, a new `anonymous_client` has none; existing API tests change only their fixture, not their expectations. Scenarios "Request without a session" (walk over all registered routes), "Write without a session changes nothing", "Health stays public", "Shared recipe book".
-- [ ] 5.2 Scenarios "Default configuration" and "Switched on for development": setting `RECIPEBOOK_API_DOCS` (default off), switched on in `make backend`.
+- [x] 5.1 Protected parent router (design D1). The `client` fixture gets a session through the database, a new `anonymous_client` has none; existing API tests change only their fixture, not their expectations. Scenarios "Request without a session" (walk over all registered routes), "Write without a session changes nothing", "Health stays public", "Shared recipe book".
+- [x] 5.2 Scenarios "Default configuration" and "Switched on for development": setting `RECIPEBOOK_API_DOCS` (default off), switched on in `make backend`.
 
 ## 6. Frontend API and state
 
