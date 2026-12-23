@@ -5,7 +5,13 @@
        the filters are part of the address and must not re-create it (R9). -->
   <AppHeader v-if="showHeader" />
   <RouterView :key="route.path" />
-  <Toast />
+  <Toast>
+    <!-- Every message goes through the component: toasts with an action own
+         their timer, toasts without one keep the default content (design D7). -->
+    <template #message="slotProps">
+      <ToastActionMessage :message="slotProps.message" />
+    </template>
+  </Toast>
   <ConfirmDialog />
 </template>
 
@@ -15,6 +21,7 @@ import { useRoute } from 'vue-router'
 import ConfirmDialog from 'primevue/confirmdialog'
 import Toast from 'primevue/toast'
 import AppHeader from './components/AppHeader.vue'
+import ToastActionMessage from './components/ToastActionMessage.vue'
 import { currentUser } from './auth'
 
 const route = useRoute()

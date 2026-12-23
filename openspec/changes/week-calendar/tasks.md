@@ -30,7 +30,7 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 6. Toasts with an action
 
-- [ ] 6.1 Scenario "Focus stops the time": component in the `message` slot of `<Toast>` in `App.vue` with its own timer (design D7). Toasts without an action keep their look and duration.
+- [x] 6.1 Scenario "Focus stops the time": component in the `message` slot of `<Toast>` in `App.vue` with its own timer (design D7). Toasts without an action keep their look and duration.
 
 ## 7. Calendar
 

@@ -910,6 +910,28 @@ h2 {
   outline-color: #ffffff;
 }
 
+/* Toast with an action (issue #33, design D7): the wrapper keeps the PrimeVue
+   layout, the action sits at the right end as an underlined button. */
+.toast-content {
+  display: contents;
+}
+.toast .toast-action, .p-toast .toast-action {
+  margin-left: auto;
+  white-space: nowrap;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: #ffffff;
+  font: 700 15px var(--font);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.p-toast .toast-action:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -2px;
+}
+
 @media (min-width: 640px) {
   .detail-actions {
     flex: 0 0 auto;
