@@ -116,3 +116,10 @@ The 28 px thumbs sit off the track centre and touch the tick labels: PrimeVue's 
 - Recommendation: fix
 - Decision: fix
 - Status: fixed
+
+#### R13 · MAJOR · `frontend/src/components/FilterPanel.vue`
+A click or tap on the slider bar gives a wrong filter. With 15–60, a click near 90 shows "From 15 min" and sends `time=15-`. PrimeVue has no active handle then and passes a value between two stops, which has no entry in the stop list; after a drag it moves the thumb that was dragged last. Fix: a bar click moves the nearest thumb to the nearest stop.
+
+- Recommendation: fix
+- Decision: fix
+- Status: open
