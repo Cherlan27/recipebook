@@ -22,56 +22,62 @@ components are exempt from 1.4.3. Target sizes: brand, logout, show-button and
 - Evidence: `session-expired-390.png`, `login-states.html` (states 1 and 5 cover the login page only)
 - Problem: The dialog has no mocked state for a failed login inside it. The editor does not know how a wrong password looks there (inline alert? does "Log in and save" stay armed?), and the implementer has no reference for this acceptance-critical flow.
 - Suggestion: Add a state to `session-expired.html` (or `login-states.html`) showing the dialog with the red `.alert` "Login failed" inside it and the username kept, password cleared.
-- Decision: pending
+- Decision: adopt
+- Outcome: done – added `session-expired-error.html` with the alert inside the dialog.
 
 #### U2 · MINOR · Lockout state has no countdown and the disabled button gives no feedback
 - Source: Cook at the stove on the phone; Nielsen 1 (visibility of system status); WCAG 4.1.3 (status messages)
 - Evidence: `login-states-390.png`, state 3 "Too many failed attempts"
 - Problem: "Try again in 30 seconds" is static. A user with busy hands taps "Log in", nothing happens and nothing says why; screen-reader users get no update when the button becomes usable again.
 - Suggestion: Mock a ticking countdown (or "You can try again at 14:32") in an `aria-live="polite"` element, and consider re-enabling the button so a tap returns the server message instead of doing nothing.
-- Decision: pending
+- Decision: adopt
+- Outcome: done – adapted: visible countdown, screen readers hear only start and end; the button stays disabled until the time is over.
 
 #### U3 · MINOR · "Not now" leaves the form in an unsavable state without saying what happens next
 - Source: Editor persona — closes the dialog with "Not now", keeps editing, presses "Save changes"
 - Evidence: `session-expired.html` (`Not now` is `href="#"`), README decision "Not now closes the dialog and returns to the form"
 - Problem: After closing, the session is still expired but the page looks normal; pressing "Save changes" will fail again. The mockup and README do not say whether the dialog reopens on the next save or the input is otherwise protected.
 - Suggestion: State in the README that the next save attempt reopens the dialog (or shows the failed-save alert), so the implementer builds a loop instead of a dead end.
-- Decision: pending
+- Decision: adopt
+- Outcome: done – README: the input stays and the next save opens the dialog again.
 
 #### U4 · MINOR · Dialog keyboard behavior is unspecified
 - Source: Accessibility (WCAG 2.4.3 focus order, 2.1.2 no keyboard trap); named rule
 - Evidence: `session-expired.html` (`.dialog` has `role="dialog" aria-modal="true"`, background uses `inert`)
 - Problem: The background is correctly inert, but the mockup and README say nothing about where focus goes when the dialog opens, whether Tab cycles inside it, whether Esc closes it (same as "Not now"?), and where focus returns afterwards. This is the flow that protects unsaved recipe input.
 - Suggestion: Note in the README: focus moves to the username field on open, Tab cycles inside the dialog, Esc behaves like "Not now", focus returns to "Save changes" after close.
-- Decision: pending
+- Decision: adopt
+- Outcome: done – adapted: README describes focus, Tab and Esc; focus starts in the password field because the username is filled in.
 
 #### U5 · MINOR · "Logging in" state is silent for assistive technology
 - Source: Accessibility (WCAG 4.1.3 status messages); Nielsen 1
 - Evidence: `login-states-390.png`, state 4 "Logging in …"
 - Problem: The button changes to a spinner and the fields are disabled, but nothing is marked as a live status; a screen-reader user who taps "Log in" hears nothing happen.
 - Suggestion: Mark the submit area with `aria-busy="true"` and put "Logging in …" in an `aria-live="polite"` region.
-- Decision: pending
+- Decision: adopt
+- Outcome: done – state 4 has `aria-busy` and a status region.
 
 #### U6 · MINOR · The login form on `login.html` uses a link instead of a submit button
 - Source: Consistency and browser behavior; `login.html` vs `login-states.html`
 - Evidence: `login.html` line with `<a class="btn" href="overview.html">Log in</a>`
 - Problem: `login-states.html` correctly uses `<button type="submit">`, but the main page uses an anchor. With two fields and no submit button, pressing Enter does nothing in browsers, so a keyboard user types the password and the form silently refuses.
 - Suggestion: Use `<button class="btn" type="submit">` in `login.html` as in the states page.
-- Decision: pending
+- Decision: skip
 
 #### U7 · IDEA · "Show" button label should reflect the toggled state
 - Source: Accessibility (WCAG 4.1.2 name, role, value)
 - Evidence: `login-states-390.png`, password field, "Show" button with `aria-pressed`
 - Problem: `aria-pressed` is set, but the visible label stays "Show password" after toggling; the sighted user sees "Show" while the password is visible.
 - Suggestion: Note in the README that the button becomes "Hide" with label "Hide password" when active.
-- Decision: pending
+- Decision: adopt
+- Outcome: done – adapted: state 5 shows "Hide"; `aria-pressed` is removed because the label carries the state.
 
 #### U8 · IDEA · No Caps Lock hint on the password field
 - Source: Cook at the stove on the phone/tablet keyboard; login usability
 - Evidence: `login.html`, password field
 - Problem: A silent Caps Lock leads to "wrong password" and, after repeats, to the lockout in state 3.
 - Suggestion: Add an optional hint state ("Caps Lock is on") under the password field to `login-states.html`.
-- Decision: pending
+- Decision: skip
 
 ## Notes (no finding)
 

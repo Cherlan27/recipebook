@@ -25,6 +25,7 @@
 .login-help { margin: 18px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
 .login-form { margin-top: 8px; }
 .login-form .buttons { margin-top: 0; }
+.login-form .alert { margin-bottom: 0; }
 
 /* Password with a show/hide button (PrimeVue Password with toggleMask) */
 .password { position: relative; }
@@ -37,6 +38,11 @@
 .notice svg { flex-shrink: 0; color: var(--info); margin-top: 2px; }
 .notice strong { display: block; }
 .notice p { margin: 2px 0 0; }
+
+/* The main action is first in the DOM: on top on the phone, on the right from 640 px. */
+@media (min-width: 640px) {
+  .login-form .buttons { flex-direction: row-reverse; justify-content: flex-start; }
+}
 
 @media (min-width: 1024px) {
   .login-page { padding-top: 72px; }
