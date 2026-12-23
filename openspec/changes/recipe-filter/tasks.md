@@ -11,15 +11,15 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 3. List API
 
-- [ ] 3.1 Envelope: all scenarios of "Recipe list endpoint returns all recipes sorted by number", including "Total counts all recipes while filtering" (design D1); update the existing list tests to the new shape.
-- [ ] 3.2 Scenarios "Search ignores case for umlauts", "Words match in any order", "Decomposed input matches", "Wildcards are literal", "Blank search does not filter" (design D4).
-- [ ] 3.3 Scenarios "All chosen tags are required", "Tag case does not matter", "Unknown tag" (design D3).
-- [ ] 3.4 Scenarios "Time range", "Open upper bound", "Effort and kids' favorite ranges", "Without a range, empty values stay", "Filters combine" (design D2).
-- [ ] 3.5 Scenarios "Reversed range", "Bound outside the field's range", "Not a number": `422` naming the parameter.
+- [x] 3.1 Envelope: all scenarios of "Recipe list endpoint returns all recipes sorted by number", including "Total counts all recipes while filtering" (design D1); update the existing list tests to the new shape.
+- [x] 3.2 Scenarios "Search ignores case for umlauts", "Words match in any order", "Decomposed input matches", "Wildcards are literal", "Blank search does not filter" (design D4).
+- [x] 3.3 Scenarios "All chosen tags are required", "Tag case does not matter", "Unknown tag" (design D3).
+- [x] 3.4 Scenarios "Time range", "Open upper bound", "Effort and kids' favorite ranges", "Without a range, empty values stay", "Filters combine" (design D2).
+- [x] 3.5 Scenarios "Reversed range", "Bound outside the field's range", "Not a number": `422` naming the parameter.
 
 ## 4. Tag list API
 
-- [ ] 4.1 Scenarios "Tags sorted by use" and "No tags": `api/routes/tags.py`, included in `main.py` (design D5).
+- [x] 4.1 Scenarios "Tags sorted by use" and "No tags": `api/routes/tags.py`, included in `main.py` (design D5).
 
 ## 5. API client
 
