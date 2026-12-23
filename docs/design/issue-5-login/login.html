@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup #5 – Login</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../issue-18-recipe-styling/mockup.css">
+<link rel="stylesheet" href="../issue-25-recipe-form/form.css">
+<link rel="stylesheet" href="login.css">
+</head>
+<body>
+<main class="login-page">
+  <div class="login-brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h8M8 11h6"/></svg>Recipebook</div>
+  <section class="login-card" aria-labelledby="login-title">
+    <h1 id="login-title">Log in</h1>
+    <form novalidate>
+      <div class="field">
+        <label for="username">Username</label>
+        <input class="input" id="username" name="username" value="" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="password"><input class="input" id="password" name="password" type="password" value="" autocomplete="current-password" required><button type="button" aria-label="Show password">Show</button></div>
+      </div>
+      <a class="btn" href="overview.html">Log in</a>
+    </form>
+    <p class="login-help">Forgot your password? The person who runs this Recipebook can set a new one.</p>
+  </section>
+</main>
+</body>
+</html>

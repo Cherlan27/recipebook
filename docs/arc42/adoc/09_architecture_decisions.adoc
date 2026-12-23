@@ -147,3 +147,13 @@ endif::arc42help[]
 *Rationale*: An `X-Total-Count` header was rejected (hidden, needs CORS exposure) and so was a second count request. `lower-upper` ranges keep one format for API and address. Repeated `tags` avoid a comma list because tag names may contain commas. Matching `q` as one connected text was rejected because word order would matter; Python-side filtering was rejected because it loads every row; FTS5 is left for later.
 
 *Consequence*: BREAKING (API): the list answer changes shape, and the overview and the #25 form move to `{items, total}` in the same change. The frontend keeps search and filters in the address as the source of truth; only the answer to the latest request updates the list (abort plus sequence guard). No new database index: below about 10,000 recipes a table scan wins. Full decision record at `docs/adr/0012-filtered-recipe-list-envelope.md`.
+
+=== ADR-13: Own accounts with sessions in the database
+
+*Context*: Everyone in the home network can read and change all recipes. Issue #28 will make the app reachable from the internet, so it needs a login first, without an external identity provider.
+
+*Decision*: Each person has an own account; all share one recipe book. Login creates a random token in an `HttpOnly`, `SameSite=Lax` cookie; the database stores only its hash. Sessions last 30 days and are extended by use. Passwords are hashed with Argon2id (`argon2-cffi`). Every API route except `/health` and the login needs a session. Accounts are managed with a command in the container.
+
+*Rationale*: Database sessions make logout and blocking work at once; JWT was rejected because a token stays valid until it expires. Basic auth in the proxy was rejected because it has no login page and no clean logout.
+
+*Consequence*: After the upgrade the app is locked until the first account is created. Until #28 passwords travel over HTTP in the home network. Full decision record at `docs/adr/0013-accounts-with-database-sessions.md`.

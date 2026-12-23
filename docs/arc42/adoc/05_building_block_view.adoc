@@ -66,13 +66,13 @@ Contained Building Blocks::
 
 Important Interfaces::
 
-HTTP/JSON with relative URLs. Recipe endpoints live under `/api` (`GET /api/recipes`, `GET /api/recipes/{id}`, `POST /api/recipes`, `PUT /api/recipes/{id}`, `DELETE /api/recipes/{id}`) and the tag list under `GET /api/tags`. `GET /api/recipes` answers the envelope `{items, total}` (ADR-12) and takes the optional filter parameters `q`, repeated `tags`, and `time`/`effort`/`kids` as `lower-upper` ranges; invalid ranges answer `422`. `GET /health` keeps its path. In development the Vite dev server proxies `/api` to `http://localhost:8000`, so `/api` needs no CORS; the CORS rule for `http://localhost:5173` stays for `/health` (ADR-7). In the container, frontend and API share one origin.
+HTTP/JSON with relative URLs. Recipe endpoints live under `/api` (`GET /api/recipes`, `GET /api/recipes/{id}`, `POST /api/recipes`, `PUT /api/recipes/{id}`, `DELETE /api/recipes/{id}`) and the tag list under `GET /api/tags`. `GET /api/recipes` answers the envelope `{items, total}` (ADR-12) and takes the optional filter parameters `q`, repeated `tags`, and `time`/`effort`/`kids` as `lower-upper` ranges; invalid ranges answer `422`. `GET /health` keeps its path. Auth lives under `/api/auth` (`POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`); every endpoint except `GET /health` and the login answers `401` without a valid session cookie (ADR-13). In development the Vite dev server proxies `/api` to `http://localhost:8000`, so `/api` needs no CORS; the CORS rule for `http://localhost:5173` stays for `/health` (ADR-7). In the container, frontend and API share one origin.
 
 ==== Backend
 
 _Purpose/Responsibility_: Exposes the REST API, manages access to the SQLite database, sets CORS rules for the frontend.
 
-_Interface(s)_: HTTP/JSON, e.g. `GET /health`, `GET /api/recipes` (envelope `{items, total}` with the filter parameters `q`, `tags`, `time`, `effort`, `kids`, ADR-12), `GET /api/recipes/{id}`, `GET /api/tags`, `POST /api/recipes`, `PUT /api/recipes/{id}`, `DELETE /api/recipes/{id}`.
+_Interface(s)_: HTTP/JSON, e.g. `GET /health`, `GET /api/recipes` (envelope `{items, total}` with the filter parameters `q`, `tags`, `time`, `effort`, `kids`, ADR-12), `GET /api/recipes/{id}`, `GET /api/tags`, `POST /api/recipes`, `PUT /api/recipes/{id}`, `DELETE /api/recipes/{id}`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`. The session cookie `recipebook_session` (`HttpOnly`, `SameSite=Lax`, `Secure` by configuration) carries the login (ADR-13).
 
 _Directory/File Location_: `backend/`
 
@@ -91,13 +91,20 @@ Building blocks in `frontend/src` (ADR-9, no shared state, ADR-3):
 [cols="1,3", options="header"]
 |===
 | **Name** | **Responsibility**
-| `router.ts` | Vue Router in hash mode: `/` (overview), `/recipes/new` (new-recipe form, before `/recipes/:id` so "new" is never read as an id), `/recipes/:id` (detail) and `/recipes/:id/edit` (edit form)
+| `router.ts` | Vue Router in hash mode: `/` (overview), `/login` (login page), `/recipes/new` (new-recipe form, before `/recipes/:id` so "new" is never read as an id), `/recipes/:id` (detail) and `/recipes/:id/edit` (edit form); a `beforeEach` guard loads the current user once and sends pages without a session to `/login?next=...` |
+| `auth.ts` | Module-level auth state (`currentUser` ref, no Pinia, ADR-3): `ensureCurrentUser`, `markLoggedIn`/`markLoggedOut`, the router guard, `safeNext` (only in-app addresses as the wanted page) and `expiredLoginTarget` |
+| `api/client.ts` | Shared fetch wrapper and the error classes (`NotFoundError`, `BackendUnavailableError`, `UnauthenticatedError` on `401`, `ValidationError`, `ConflictError`); `api/recipes.ts` re-exports them |
+| `api/auth.ts` | `login` (throws `ThrottledError` with the `Retry-After` seconds on `429`), `logout` (a `401` counts as logged out) and `fetchCurrentUser` |
+| `views/LoginView.vue` | Login page: brand, the form, the "Please log in again" notice after an expired session and the hint for a forgotten password; opens the wanted page after the login |
+| `components/LoginForm.vue` | The login form of page and dialog: field checks, the three error states (wrong credentials, the wait countdown from `Retry-After`, server not reachable), the running state and the show/hide password button |
+| `components/LoginDialog.vue` | PrimeVue `Dialog` above the recipe form when the session ends while saving; the input stays, "Log in and save" repeats the save, Escape works like "Not now" and the focus returns to the save button |
+| `components/AppHeader.vue` | Header of every page after login: brand, username and "Log out"; the logout navigates first, so the form's "Discard your changes?" applies (design D10) |
 | `views/RecipeListView.vue` | Overview of the recipes matching the address (search text, tags, ranges); requests the filtered list 300 ms after the last keystroke and lets only the latest answer update the list (abort plus sequence guard); shows the active filters as removable chips with "Clear all", the result count "N of T recipes" in a live region, and the loading, no-match, empty-database and backend-unreachable states
 | `components/FilterPanel.vue` | Filter panel in a PrimeVue `Drawer` (bottom sheet below 640 px, right side from 640 px): six "Most used" tag quick picks with counts, an "Other tags" `AutoComplete` for the rest, and two-thumb range sliders for time, effort and kids' favorite; changes apply at once
 | `views/RecipeDetailView.vue` | One recipe with all filled fields, with the not-found and backend-unreachable hints; "Edit" opens the form, "Delete" asks first and toasts after the delete
 | `views/RecipeFormView.vue` | One form for creating and editing a recipe: browser-side check, error summary, saving state, one retry on a taken number, and a confirm before leaving with unsaved changes
 | `recipeForm.ts` | Pure form rules: `emptyForm`, `formFromRecipe`, `toWriteBody`, `nextNumber`, `countLines`, `stepKids`, `validate` and `fieldFromLoc`; the form view only binds them
-| `api/recipes.ts` | Typed reads `fetchRecipes(params?, signal?)` (envelope `{items, total}`, builds `q`, repeated `tags` and the `time`/`effort`/`kids` range parameters, passes the abort signal), `fetchRecipe(id)`, `fetchTags()` and the writes `createRecipe()`, `replaceRecipe()`, `deleteRecipe()`; throws `NotFoundError` on `404`, `BackendUnavailableError` on network errors and `5xx` (an aborted request rejects with the abort error), `ValidationError` with a field-to-message map on `422` and `ConflictError` on `409`
+| `api/recipes.ts` | Typed reads `fetchRecipes(params?, signal?)` (envelope `{items, total}`, builds `q`, repeated `tags` and the `time`/`effort`/`kids` range parameters, passes the abort signal), `fetchRecipe(id)`, `fetchTags()` and the writes `createRecipe()`, `replaceRecipe()`, `deleteRecipe()`; throws `NotFoundError` on `404`, `BackendUnavailableError` on network errors and `5xx` (an aborted request rejects with the abort error), `ValidationError` with a field-to-message map on `422`, `ConflictError` on `409` and `UnauthenticatedError` on `401`
 | `recipeFilter.ts` | Pure filter logic (ADR-12): `parseQuery` and `toQuery` keep the address and the filters in sync (invalid address values are dropped), `toApiParams` maps them to the list request, `activeCount` feeds the "Filters" button, `normalizeRange` keeps the slider thumbs from passing, plus the range texts and chip labels
 | `toLines` | Pure function that splits ingredients and steps text into non-empty lines
 | `theme.ts` | PrimeVue Aura preset customized to the app palette (ADR-11); installed light-only (`darkModeSelector: false`)
@@ -116,13 +123,16 @@ The backend is internally layered to separate routing, configuration, database a
 |===
 | **Name** | **Responsibility**
 | `app/api/recipe_filters.py` | Search and filters of the recipe list: parses and checks the query parameters and turns them into SQL conditions (ADR-12); used by `routes/recipes.py`
-| `app/api/routes` | HTTP endpoints (`health.py` for `GET /health`, `recipes.py` for `GET`/`POST /api/recipes` and `GET`/`PUT`/`DELETE /api/recipes/{id}` with the list filters and the `{items, total}` envelope (ADR-12), `tags.py` for `GET /api/tags` with the use counts; after a replace or delete the API removes tags no recipe carries anymore)
+| `app/api/deps.py` | `require_user` (the session dependency: reads the cookie, checks session and account, extends the session by use) and `get_now` (the current time as a dependency, so tests set it); `main.py` puts every route except health and login behind it in one protected `APIRouter`, so a new route is protected without extra work |
+| `app/api/routes` | HTTP endpoints (`health.py` for `GET /health`, `auth.py` for `POST /api/auth/login`, `POST /api/auth/logout` and `GET /api/auth/me`, `recipes.py` for `GET`/`POST /api/recipes` and `GET`/`PUT`/`DELETE /api/recipes/{id}` with the list filters and the `{items, total}` envelope (ADR-12), `tags.py` for `GET /api/tags` with the use counts; after a replace or delete the API removes tags no recipe carries anymore)
+| `app/auth` | Password hashing (Argon2id in worker threads behind a limit of two, with a dummy hash for unknown and blocked accounts), session tokens and the session cookie (ADR-13), and the in-memory throttle of failed logins (5 failures, then 30 s wait) |
+| `app/cli.py` | The account command (`add-user`, `set-password`, `block`, `unblock`): asks passwords with `getpass`, never takes them as arguments; a new password and blocking end all sessions of the account |
 | `app/schemas` | Pydantic response schemas (`RecipeList`, `RecipeListItem`, `RecipeDetail`, `TagUse`); tags are returned as sorted names, so the API shape does not follow model changes by accident
-| `app/core` | Central configuration (e.g. CORS origin, DB path) via settings
+| `app/core` | Central configuration (e.g. CORS origin, DB path, `session_cookie_secure`, `api_docs`) via settings
 | `app/db` | SQLAlchemy engine/session management (async, `aiosqlite` driver, SQLite foreign-key enforcement on every connection), declarative base with a constraint naming convention, `init_db()` called from the FastAPI `lifespan`
 | `app/db/migrate.py` | Brings the database to the latest schema version at startup: detects pending migrations, writes the backup copy `app.db.bak-<revision>`, runs Alembic, and turns failures into a startup error (ADR-8)
 | `app/db/migrations` | Alembic environment (`env.py`, synchronous `sqlite3` driver) and the versioned revisions in `versions/`; `backend/alembic.ini` points the developer CLI here
-| `app/models` | SQLAlchemy models of the domain: `Recipe`, `Tag`, and the `recipe_tags` link table (see <<section-data-model>>)
+| `app/models` | SQLAlchemy models of the domain: `Recipe`, `Tag`, the `recipe_tags` link table, `User` and `Session` (see <<section-data-model>>)
 |===
 
 This layering is deliberately introduced already in the scaffold (Issue #1) so follow-up issues (e.g. recipe CRUD) can slot in without retrofitting the structure.
@@ -157,6 +167,27 @@ updated_at    timestamp (UTC)
 | `recipes` | `nr` is unique and required, `name` is required; `name_key` is the search key of the name (NFC, trimmed, casefolded), set whenever the name is set, and carries the name search (ADR-12); `effort` is limited to 1–3 and `kids_favorite` to 0–10 by CHECK constraints; an empty `kids_favorite` means "not rated", 0 is a rating; `ingredients` and `steps` are free text with one line per entry; `created_at` / `updated_at` are set by the application (UTC) with a database default as fallback.
 | `tags` | Free-form, no fixed list. The name is trimmed and stored in the spelling of its first creation; `name_key` (the casefolded name) carries the unique constraint, so uniqueness ignores case including umlauts. Names are normalized to Unicode NFC first; `casefold()` makes `ß` and `ss` equal.
 | `recipe_tags` | n:m link with a composite primary key (a tag is attached to a recipe at most once). Deleting a recipe or a tag removes only the links, enforced by `ON DELETE CASCADE`.
+|===
+
+Accounts and sessions (issue #5, ADR-13):
+
+[source]
+----
+users                                sessions
+──────────────────────────           ──────────────────────────
+id            PK                     id          PK
+username      trimmed, first         token_hash  SHA-256, unique
+username_key  search key, unique     user_id     FK (CASCADE)
+password_hash Argon2id hash          expires_at  naive UTC
+blocked       boolean
+created_at    timestamp (UTC)
+----
+
+[cols="1,3", options="header"]
+|===
+| **Table** | **Rules**
+| `users` | One account per person, no roles; `username_key` (the casefolded, trimmed name from the shared `search_key`) carries the unique constraint and the case-insensitive login comparison; passwords are stored only as Argon2id hashes; a blocked account loses its sessions at once.
+| `sessions` | A login stores only the SHA-256 hash of the 256-bit token; `expires_at` is 30 days after the last extension, and use extends it when the last extension is at least a day old; deleting the account removes its sessions (`ON DELETE CASCADE`).
 |===
 
 Deliberately not part of the model yet: an image reference (added by #4), structured ingredients with quantities.

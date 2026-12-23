@@ -77,10 +77,12 @@ flaky tests), and GitHub Actions runs it on every pull request
 on a free port with a temporary, seeded database, and runs `frontend/ui-checks/*.check.mjs`
 in Chromium (about 20 seconds). It is required for every change to the UI, before the review:
 unit tests do not see layout, colors, focus or a view that is re-created. An issue adds
-checks for its own scenarios; a rendered defect gets a check that fails first. Screenshots
-at 390, 768 and 1280 px land in `frontend/.ux-review/ui-checks/`. Once per machine:
-`npx --prefix frontend playwright install chromium`. The checks do not replace your
-acceptance against the mockups before the merge.
+checks for its own scenarios; a rendered defect gets a check that fails first. Checks run
+logged in as a test account, each with its own session; the `user` option picks another
+account (`null`: not logged in) and `consoleErrors` (a regex) lists the console errors the
+check expects. Screenshots at 390, 768 and 1280 px land in `frontend/.ux-review/ui-checks/`.
+Once per machine: `npx --prefix frontend playwright install chromium`. The checks do not
+replace your acceptance against the mockups before the merge.
 
 **Test integrity** – `make check` also passes once before any code change
 (baseline). A pass only counts if the tests still test the behavior: deleting,

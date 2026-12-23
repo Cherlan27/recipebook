@@ -10,6 +10,7 @@ import {
   BackendUnavailableError,
   ConflictError,
   NotFoundError,
+  UnauthenticatedError,
   ValidationError,
   createRecipe,
   fetchRecipe,
@@ -21,6 +22,8 @@ import {
   type TagUse,
 } from '../api/recipes'
 import FieldError from '../components/FieldError.vue'
+import LoginDialog from '../components/LoginDialog.vue'
+import { expiredLoginTarget, markLoggedIn } from '../auth'
 import {
   countLines,
   emptyForm,
@@ -62,6 +65,12 @@ const savedOk = ref(false)
 const fieldErrors = ref<Record<string, string>>({})
 const saveError = ref<{ title: string; message: string } | null>(null)
 const alertBox = ref<HTMLElement | null>(null)
+// The login dialog above the form when the session ends while saving (design D8).
+const loginDialogVisible = ref(false)
+// The save button is the focus return target of the dialog:
+// while the save runs the button is disabled, so the dialog must not rely on
+// the remembered document.activeElement, which would be <body> in a browser.
+const saveButtonRef = ref<HTMLButtonElement | null>(null)
 
 const fieldLabels: Record<string, string> = {
   name: 'Name',
@@ -199,6 +208,7 @@ async function load() {
     } catch (error) {
       if (error instanceof NotFoundError) notFound.value = true
       else if (error instanceof BackendUnavailableError) backendUnavailable.value = true
+      else if (error instanceof UnauthenticatedError) router.replace(expiredLoginTarget(route))
       else throw error
     }
   } else {
@@ -216,6 +226,7 @@ async function load() {
       ready.value = true
     } catch (error) {
       if (error instanceof BackendUnavailableError) backendUnavailable.value = true
+      else if (error instanceof UnauthenticatedError) router.replace(expiredLoginTarget(route))
       else throw error
     }
   }
@@ -282,10 +293,23 @@ async function save() {
     toast.add({ severity: 'success', summary: 'Recipe saved.', life: 3000 })
     await router.push(`/recipes/${saved.id}`)
   } catch (error) {
-    await failSave(error)
+    if (error instanceof UnauthenticatedError) {
+      // The session ended while saving: the dialog opens above the form and
+      // the input stays (design D8, task 9.2).
+      loginDialogVisible.value = true
+    } else {
+      await failSave(error)
+    }
   } finally {
     saving.value = false
   }
+}
+
+/** "Log in and save": close the dialog and repeat the save with the same input. */
+async function onDialogLoggedIn(username: string) {
+  loginDialogVisible.value = false
+  markLoggedIn(username)
+  await save()
 }
 
 // --- Leaving with unsaved changes (design D7) ---
@@ -584,7 +608,13 @@ function focusField(field: string) {
     <div class="action-bar">
       <div class="inner">
         <button type="button" class="btn btn-text" @click="cancel">Cancel</button>
-        <button type="submit" class="btn" :disabled="saving" :aria-describedby="saving ? 'save-status' : undefined">
+        <button
+          ref="saveButtonRef"
+          type="submit"
+          class="btn"
+          :disabled="saving"
+          :aria-describedby="saving ? 'save-status' : undefined"
+        >
           <span v-if="saving" class="spinner" aria-hidden="true"></span>
           <svg
             v-else
@@ -608,4 +638,9 @@ function focusField(field: string) {
       >
     </div>
   </form>
+  <LoginDialog
+    v-model:visible="loginDialogVisible"
+    :return-focus-to="saveButtonRef"
+    @logged-in="onDialogLoggedIn"
+  />
 </template>

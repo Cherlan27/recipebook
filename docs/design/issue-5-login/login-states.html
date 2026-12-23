@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup #5 – Login states</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="../issue-18-recipe-styling/mockup.css">
+<link rel="stylesheet" href="../issue-25-recipe-form/form.css">
+<link rel="stylesheet" href="login.css">
+</head>
+<body>
+<main>
+<h2 class="state-note">1 · Wrong username or password</h2>
+<div class="state-frame">
+<div class="login-page">
+  <div class="login-brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h8M8 11h6"/></svg>Recipebook</div>
+  <section class="login-card" aria-labelledby="login-title-1">
+    <h1 id="login-title-1">Log in</h1>
+    <form novalidate>
+      <div class="alert" role="alert" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg><div><strong>Login failed</strong><p>The username or password is wrong.</p></div></div>
+      <div class="field">
+        <label for="username-1">Username</label>
+        <input class="input" id="username-1" name="username" value="anna" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      </div>
+      <div class="field">
+        <label for="password-1">Password</label>
+        <div class="password"><input class="input" id="password-1" name="password" type="password" value="" autocomplete="current-password" required><button type="button" aria-label="Show password">Show</button></div>
+      </div>
+      <button class="btn" type="submit">Log in</button>
+    </form>
+    <p class="login-help">Forgot your password? The person who runs this Recipebook can set a new one.</p>
+  </section>
+</div>
+</div>
+<h2 class="state-note">2 · Empty fields</h2>
+<div class="state-frame">
+<div class="login-page">
+  <div class="login-brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h8M8 11h6"/></svg>Recipebook</div>
+  <section class="login-card" aria-labelledby="login-title-2">
+    <h1 id="login-title-2">Log in</h1>
+    <form novalidate>
+      <div class="field has-error">
+        <label for="username-2">Username</label>
+        <input class="input" id="username-2" name="username" value="" autocomplete="username" autocapitalize="none" spellcheck="false" required aria-invalid="true" aria-describedby="username-2-error">
+        <p class="field-error" id="username-2-error"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>Enter your username.</p>
+      </div>
+      <div class="field has-error">
+        <label for="password-2">Password</label>
+        <div class="password"><input class="input" id="password-2" name="password" type="password" value="" autocomplete="current-password" required aria-invalid="true" aria-describedby="password-2-error"><button type="button" aria-label="Show password">Show</button></div>
+        <p class="field-error" id="password-2-error"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>Enter your password.</p>
+      </div>
+      <button class="btn" type="submit">Log in</button>
+    </form>
+    <p class="login-help">Forgot your password? The person who runs this Recipebook can set a new one.</p>
+  </section>
+</div>
+</div>
+<h2 class="state-note">3 · Too many failed attempts</h2>
+<div class="state-frame">
+<div class="login-page">
+  <div class="login-brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h8M8 11h6"/></svg>Recipebook</div>
+  <section class="login-card" aria-labelledby="login-title-3">
+    <h1 id="login-title-3">Log in</h1>
+    <form novalidate>
+      <div class="alert" role="alert" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg><div><strong>Too many failed attempts</strong><p class="visually-hidden">Try again in 30 seconds.</p><p aria-hidden="true">Try again in 24 seconds.</p></div></div>
+      <div class="field">
+        <label for="username-3">Username</label>
+        <input class="input" id="username-3" name="username" value="anna" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      </div>
+      <div class="field">
+        <label for="password-3">Password</label>
+        <div class="password"><input class="input" id="password-3" name="password" type="password" value="" autocomplete="current-password" required><button type="button" aria-label="Show password">Show</button></div>
+      </div>
+      <button class="btn" type="submit" disabled>Log in</button>
+    </form>
+    <p class="login-help">Forgot your password? The person who runs this Recipebook can set a new one.</p>
+  </section>
+</div>
+</div>
+<h2 class="state-note">4 · Logging in</h2>
+<div class="state-frame">
+<div class="login-page">
+  <div class="login-brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h8M8 11h6"/></svg>Recipebook</div>
+  <section class="login-card" aria-labelledby="login-title-4">
+    <h1 id="login-title-4">Log in</h1>
+    <form novalidate aria-busy="true">
+      <div class="field">
+        <label for="username-4">Username</label>
+        <input class="input" id="username-4" name="username" value="anna" autocomplete="username" autocapitalize="none" spellcheck="false" required disabled>
+      </div>
+      <div class="field">
+        <label for="password-4">Password</label>
+        <div class="password"><input class="input" id="password-4" name="password" type="password" value="mockup-only" autocomplete="current-password" required disabled><button type="button" aria-label="Show password" disabled>Show</button></div>
+      </div>
+      <button class="btn" type="submit" disabled><span class="spinner" aria-hidden="true"></span>Logging in …</button>
+      <p class="visually-hidden" role="status">Logging in …</p>
+    </form>
+    <p class="login-help">Forgot your password? The person who runs this Recipebook can set a new one.</p>
+  </section>
+</div>
+</div>
+<h2 class="state-note">5 · Server not reachable, password shown</h2>
+<div class="state-frame">
+<div class="login-page">
+  <div class="login-brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h8M8 11h6"/></svg>Recipebook</div>
+  <section class="login-card" aria-labelledby="login-title-5">
+    <h1 id="login-title-5">Log in</h1>
+    <form novalidate>
+      <div class="alert" role="alert" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg><div><strong>Login is not possible right now</strong><p>The server is not reachable. Try again later.</p></div></div>
+      <div class="field">
+        <label for="username-5">Username</label>
+        <input class="input" id="username-5" name="username" value="anna" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      </div>
+      <div class="field">
+        <label for="password-5">Password</label>
+        <div class="password"><input class="input" id="password-5" name="password" type="text" value="mockup-only" autocomplete="current-password" required><button type="button" aria-label="Hide password">Hide</button></div>
+      </div>
+      <button class="btn" type="submit">Log in</button>
+    </form>
+    <p class="login-help">Forgot your password? The person who runs this Recipebook can set a new one.</p>
+  </section>
+</div>
+</div>
+<h2 class="state-note">6 · Session expired on a page without unsaved input</h2>
+<div class="state-frame">
+<div class="login-page">
+  <div class="login-brand"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h8M8 11h6"/></svg>Recipebook</div>
+  <section class="login-card" aria-labelledby="login-title-6">
+    <h1 id="login-title-6">Log in</h1>
+    <form novalidate>
+      <div class="notice" role="status"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7v.5"/></svg><div><strong>Please log in again</strong><p>Your login has expired. After you log in, you return to the page you were on.</p></div></div>
+      <div class="field">
+        <label for="username-6">Username</label>
+        <input class="input" id="username-6" name="username" value="anna" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      </div>
+      <div class="field">
+        <label for="password-6">Password</label>
+        <div class="password"><input class="input" id="password-6" name="password" type="password" value="" autocomplete="current-password" required><button type="button" aria-label="Show password">Show</button></div>
+      </div>
+      <button class="btn" type="submit">Log in</button>
+    </form>
+    <p class="login-help">Forgot your password? The person who runs this Recipebook can set a new one.</p>
+  </section>
+</div>
+</div>
+</main>
+</body>
+</html>

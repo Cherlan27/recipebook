@@ -5,6 +5,7 @@ import Button from 'primevue/button'
 import Tag from 'primevue/tag'
 import {
   BackendUnavailableError,
+  UnauthenticatedError,
   fetchRecipes,
   fetchTags,
   type RecipeListItem,
@@ -12,6 +13,7 @@ import {
   type TagUse,
 } from '../api/recipes'
 import FilterPanel from '../components/FilterPanel.vue'
+import { expiredLoginTarget } from '../auth'
 import { activeCount, chipLabel, parseQuery, toApiParams, toQuery, type Filters } from '../recipeFilter'
 import { effortWord, tileValue } from '../display'
 
@@ -155,6 +157,9 @@ async function load() {
     if ((error as Error)?.name === 'AbortError') return
     if (error instanceof BackendUnavailableError) {
       if (seq === sequence) backendUnavailable.value = true
+    } else if (error instanceof UnauthenticatedError) {
+      // The session ended while reading: the login page with the notice (task 9.1).
+      await router.replace(expiredLoginTarget(route))
     } else throw error
   } finally {
     if (seq === sequence) loading.value = false

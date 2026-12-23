@@ -102,3 +102,34 @@ def test_upgrade_replaces_kid_friendly_with_empty_kids_favorite(tmp_path):
     for column, value in (("kids_favorite", 11), ("effort", 4)):
         with sqlite3.connect(database_path) as connection, pytest.raises(sqlite3.IntegrityError):
             connection.execute(f"INSERT INTO recipes (nr, name, {column}) VALUES (9, 'Bad', {value})")
+
+
+def test_upgrade_adds_account_tables_and_keeps_recipes(tmp_path):
+    # Scenario "Upgrade of a database with recipes" (user-auth spec): a database of the
+    # previous release keeps its recipes and tags, and users and sessions are new and empty.
+    database_path = tmp_path / "app.db"
+    command.upgrade(build_config(database_path, DEFAULT_SCRIPT_LOCATION), "425451216f53")
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            "INSERT INTO recipes (nr, name, name_key, ingredients, steps)"
+            " VALUES (1, 'Soup', 'soup', 'water\nsalt', 'boil')"
+        )
+        connection.execute("INSERT INTO tags (name, name_key) VALUES ('Quick', 'quick')")
+        connection.execute("INSERT INTO recipe_tags (recipe_id, tag_id) VALUES (1, 1)")
+    recipe_fields = "SELECT id, nr, name, name_key, effort, time_minutes, servings, ingredients, steps, created_at, updated_at"
+    before = {
+        "recipes": dump(database_path, f"{recipe_fields} FROM recipes"),
+        "tags": dump(database_path, "SELECT id, name, name_key FROM tags"),
+        "recipe_tags": dump(database_path, "SELECT recipe_id, tag_id FROM recipe_tags"),
+    }
+
+    run_migrations(database_path)
+
+    assert current_revision(database_path) == real_head()
+    tables = {row[0] for row in dump(database_path, "SELECT name FROM sqlite_master WHERE type = 'table'")}
+    assert {"users", "sessions"} <= tables
+    assert dump(database_path, "SELECT * FROM users") == []
+    assert dump(database_path, "SELECT * FROM sessions") == []
+    assert dump(database_path, f"{recipe_fields} FROM recipes") == before["recipes"]
+    assert dump(database_path, "SELECT id, name, name_key FROM tags") == before["tags"]
+    assert dump(database_path, "SELECT recipe_id, tag_id FROM recipe_tags") == before["recipe_tags"]
