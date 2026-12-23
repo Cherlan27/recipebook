@@ -22,9 +22,9 @@
 
 ## 5. Documentation
 
-- [ ] 5.1 README: public access (DuckDNS name, router update URL without the token in the repository, `.env`, order of the steps with the router ports last, what to check from outside), emergency access with an SSH tunnel, new environment variables, updates of system and containers, rollback. Replace the text about the home network without TLS and `http://<device-ip>:8090`.
-- [ ] 5.2 README: backup of `data/` outside the SD card: a consistent copy with SQLite's backup function while the app runs, copied to another machine, and how to restore it.
-- [ ] 5.3 arc42: deployment view, solution strategy, concepts (security), risks (TLS risk resolved; new: public exposure, dependence on DuckDNS and the internet connection; slowed-down logins). `CLAUDE.md` and `CONTRIBUTING.md`: `make check-proxy`.
+- [x] 5.1 README: public access (DuckDNS name, router update URL without the token in the repository, `.env`, order of the steps with the router ports last, what to check from outside), emergency access with an SSH tunnel, new environment variables, updates of system and containers, rollback. Replace the text about the home network without TLS and `http://<device-ip>:8090`.
+- [x] 5.2 README: backup of `data/` outside the SD card: a consistent copy with SQLite's backup function while the app runs, copied to another machine, and how to restore it.
+- [x] 5.3 arc42: deployment view, solution strategy, concepts (security), risks (TLS risk resolved; new: public exposure, dependence on DuckDNS and the internet connection; slowed-down logins). `CLAUDE.md` and `CONTRIBUTING.md`: `make check-proxy`.
 
 ## 6. Verification
 
