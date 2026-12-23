@@ -119,7 +119,7 @@ When saving a recipe gets `401`, a login dialog SHALL open above the form, with 
 - **THEN** the dialog is closed and the form shows the error as usual
 
 ### Requirement: Login layout follows the approved mockups
-The login page, its states, the header and the dialog SHALL match the mockups in `docs/design/issue-5-login/` at 390, 768 and 1280 px. Touch targets SHALL be at least 44 px and text contrast at least 4.5:1. A long username SHALL be cut off with "…" and not push "Log out" out of the page.
+The login page, its states, the header and the dialog SHALL match the mockups in `docs/design/issue-5-login/` at 390, 768 and 1280 px. The colors SHALL follow `docs/design/issue-32-sage-colors/`. Touch targets SHALL be at least 44 px and text contrast at least 4.5:1. A long username SHALL be cut off with "…" and not push "Log out" out of the page.
 
 #### Scenario: Manual acceptance of the login against the mockups
 - **GIVEN** the application runs locally with an account "Anna" and one with a long username
