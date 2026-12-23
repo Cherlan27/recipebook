@@ -1,7 +1,7 @@
 .PHONY: backend frontend dev check
 
 backend:
-	cd backend && uv run uvicorn app.main:app --reload
+	cd backend && RECIPEBOOK_API_DOCS=1 uv run uvicorn app.main:app --reload
 
 frontend:
 	cd frontend && npm run dev

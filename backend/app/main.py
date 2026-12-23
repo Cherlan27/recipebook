@@ -1,10 +1,12 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import APIRouter, Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routes.auth import router as auth_router
+from app.api.deps import require_user
+from app.api.routes.auth import auth_router
+from app.api.routes.auth import login_router as auth_login_router
 from app.api.routes.health import router as health_router
 from app.api.routes.recipes import router as recipes_router
 from app.api.routes.tags import router as tags_router
@@ -18,8 +20,15 @@ async def lifespan(app: FastAPI):
     yield
 
 
-def create_app() -> FastAPI:
-    app = FastAPI(lifespan=lifespan)
+def create_app(docs: bool | None = None) -> FastAPI:
+    """Build the app; the API documentation stays off unless switched on (task 5.2)."""
+    use_docs = settings.api_docs if docs is None else docs
+    app = FastAPI(
+        lifespan=lifespan,
+        docs_url="/docs" if use_docs else None,
+        redoc_url="/redoc" if use_docs else None,
+        openapi_url="/openapi.json" if use_docs else None,
+    )
 
     app.add_middleware(
         CORSMiddleware,
@@ -29,10 +38,16 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    # Everything except health and login sits behind one session dependency, so a
+    # new route is protected without extra work (design D1).
+    protected = APIRouter(dependencies=[Depends(require_user)])
+    protected.include_router(auth_router)
+    protected.include_router(recipes_router)
+    protected.include_router(tags_router)
+
     app.include_router(health_router)
-    app.include_router(auth_router)
-    app.include_router(recipes_router)
-    app.include_router(tags_router)
+    app.include_router(auth_login_router)
+    app.include_router(protected)
 
     # Mounted last and only if present, so API routes keep precedence and
     # `make backend` keeps working without a frontend build (see ADR-7).

@@ -96,16 +96,20 @@ async def test_current_user_answers_the_username(client, db_session, clock):
 async def test_stored_secrets_are_hashes_only(client, db_session, clock, tmp_path):
     await create_user(db_session)
 
-    login(client)
-    token = client.cookies[SESSION_COOKIE_NAME]
+    response = login(client)
+    token = response.cookies[SESSION_COOKIE_NAME]
 
     with sqlite3.connect(tmp_path / "recipes.db") as connection:
-        password_hash = connection.execute("SELECT password_hash FROM users").fetchone()[0]
+        password_hash = connection.execute(
+            "SELECT password_hash FROM users WHERE username_key = 'anna'"
+        ).fetchone()[0]  # the `client` fixture adds its own account
         stored = connection.execute("SELECT token_hash FROM sessions").fetchall()
 
     assert password_hash.startswith("$argon2id$")
     assert PASSWORD not in password_hash
-    assert [row[0] for row in stored] == [hash_session_token(token)]
+    # The `client` fixture adds its own session; this login's token is stored hashed.
+    assert hash_session_token(token) in [row[0] for row in stored]
+    assert all(token not in row[0] for row in stored)
     assert token not in password_hash
 
 
@@ -154,6 +158,7 @@ async def test_unknown_username_also_costs_a_password_check(client, db_session, 
 
 async def test_unknown_session_token_is_rejected(client, db_session, clock):
     user = await create_user(db_session)
+    client.cookies.clear()
     client.cookies.set(SESSION_COOKIE_NAME, "a-token-nobody-stored")
 
     response = client.get("/api/auth/me")
@@ -166,6 +171,7 @@ async def test_expired_session_is_rejected(client, db_session, clock):
     user = await create_user(db_session)
     db_session.add(create_session(user, expires_at=clock["now"] - timedelta(minutes=1)))
     await db_session.commit()
+    client.cookies.clear()
     client.cookies.set(SESSION_COOKIE_NAME, "stored-session-token")
 
     response = client.get("/api/auth/me")
@@ -178,6 +184,7 @@ async def test_use_extends_the_session(client, db_session, clock):
     # Extended 29 days ago: one day from ending.
     db_session.add(create_session(user, expires_at=clock["now"] + timedelta(days=1)))
     await db_session.commit()
+    client.cookies.clear()
     client.cookies.set(SESSION_COOKIE_NAME, "stored-session-token")
 
     first = client.get("/api/auth/me")
@@ -197,13 +204,18 @@ async def test_no_write_on_every_request(client, db_session, clock):
     ends_at = clock["now"] + timedelta(days=30) - timedelta(hours=1)
     db_session.add(create_session(user, expires_at=ends_at))
     await db_session.commit()
+    client.cookies.clear()
     client.cookies.set(SESSION_COOKIE_NAME, "stored-session-token")
 
     response = client.get("/api/auth/me")
 
     assert response.status_code == 200
     assert "set-cookie" not in {key.lower() for key in response.headers}
-    stored = await db_session.scalar(select(Session.expires_at))
+    stored = await db_session.scalar(
+        select(Session.expires_at).where(
+            Session.token_hash == hash_session_token("stored-session-token")
+        )
+    )
     assert stored == ends_at
 
 
@@ -212,12 +224,12 @@ async def test_login_removes_expired_sessions(client, db_session, clock):
     db_session.add(create_session(user, expires_at=clock["now"] - timedelta(days=1)))
     await db_session.commit()
 
-    login(client)
+    response = login(client)
 
-    remaining = (await db_session.scalars(select(Session))).all()
-    assert [session.token_hash for session in remaining] == [
-        hash_session_token(client.cookies[SESSION_COOKIE_NAME])
-    ]  # only the new session of the login is left
+    remaining = [session.token_hash for session in (await db_session.scalars(select(Session))).all()]
+    # The expired session is gone; the login's new session is stored.
+    assert hash_session_token("stored-session-token") not in remaining
+    assert hash_session_token(response.cookies[SESSION_COOKIE_NAME]) in remaining
 
 
 # --- Task 3.3: logout ----------------------------------------------------------------
@@ -225,6 +237,7 @@ async def test_login_removes_expired_sessions(client, db_session, clock):
 
 async def test_token_does_not_work_after_logout(client, db_session, clock):
     await create_user(db_session)
+    client.cookies.clear()  # the jar holds only this device's session from now on
     login(client)
     second_device = TestClient(app)
     assert login(second_device).status_code == 200
@@ -265,8 +278,7 @@ async def test_new_password_ends_sessions(client, db_session, clock, cli_on_test
 
 async def test_block_and_unblock(client, db_session, clock, cli_on_test_database, monkeypatch):
     await create_user(db_session)
-    login(client)
-    old_token = client.cookies[SESSION_COOKIE_NAME]
+    old_token = login(client).cookies[SESSION_COOKIE_NAME]
 
     assert run_cli(monkeypatch, ["block", "Anna"], []) == 0
     assert client.get("/api/auth/me").status_code == 401
@@ -275,6 +287,7 @@ async def test_block_and_unblock(client, db_session, clock, cli_on_test_database
     assert run_cli(monkeypatch, ["unblock", "Anna"], []) == 0
     assert login(client).status_code == 200
     # The session from before the block stays deleted.
+    client.cookies.clear()
     client.cookies.set(SESSION_COOKIE_NAME, old_token)
     assert client.get("/api/auth/me").status_code == 401
 

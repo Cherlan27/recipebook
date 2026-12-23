@@ -1,12 +1,18 @@
+import sqlite3
 from collections.abc import AsyncGenerator, Generator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from app.auth.sessions import SESSION_COOKIE_NAME, hash_session_token
 from app.db.migrate import run_migrations
 from app.db.session import create_engine_with_foreign_keys, get_db
 from app.main import app
+
+# The session of the `client` fixture; tests never log in with a password.
+FIXTURE_TOKEN = "fixture-session-token"
 
 
 @pytest.fixture
@@ -20,13 +26,8 @@ async def db_session(tmp_path) -> AsyncGenerator[AsyncSession, None]:
     await engine.dispose()
 
 
-@pytest.fixture
-def client(db_session, tmp_path) -> Generator[TestClient, None, None]:
-    """A TestClient whose `get_db` reads the temporary database of `db_session`.
-
-    Seed data through `db_session` and commit before calling the client.
-    """
-    url = f"sqlite+aiosqlite:///{tmp_path / 'recipes.db'}"
+def _override_get_db(database_path: Path):
+    url = f"sqlite+aiosqlite:///{database_path}"
 
     async def override_get_db() -> AsyncGenerator[AsyncSession, None]:
         engine = create_engine_with_foreign_keys(url)
@@ -36,6 +37,36 @@ def client(db_session, tmp_path) -> Generator[TestClient, None, None]:
         finally:
             await engine.dispose()
 
-    app.dependency_overrides[get_db] = override_get_db
+    return override_get_db
+
+
+@pytest.fixture
+def anonymous_client(db_session, tmp_path) -> Generator[TestClient, None, None]:
+    """A TestClient without a session cookie, for the protection tests (design D1)."""
+    app.dependency_overrides[get_db] = _override_get_db(tmp_path / "recipes.db")
     yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def client(db_session, tmp_path) -> Generator[TestClient, None, None]:
+    """A TestClient with a session: the fixture puts the account and the session
+    straight into the temporary database (task 5.1). Seed recipes through
+    `db_session` and commit before calling the client.
+    """
+    with sqlite3.connect(tmp_path / "recipes.db") as connection:
+        connection.execute(
+            "INSERT INTO users (username, username_key, password_hash, blocked)"
+            " VALUES ('Fixture', 'fixture', 'fixture-hash-no-login', 0)"
+        )
+        user_id = connection.execute("SELECT id FROM users WHERE username_key = 'fixture'").fetchone()[0]
+        connection.execute(
+            "INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, '2099-01-01 00:00:00')",
+            (hash_session_token(FIXTURE_TOKEN), user_id),
+        )
+        connection.commit()
+
+    app.dependency_overrides[get_db] = _override_get_db(tmp_path / "recipes.db")
+    client = TestClient(app, cookies={SESSION_COOKIE_NAME: FIXTURE_TOKEN})
+    yield client
     app.dependency_overrides.clear()

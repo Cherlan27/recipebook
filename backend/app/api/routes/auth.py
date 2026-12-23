@@ -26,7 +26,9 @@ from app.db.session import get_db
 from app.models import Session, User
 from app.models.normalize import search_key
 
-router = APIRouter(prefix="/api/auth")
+# Login is public; /me and /logout belong into the protected router (design D1).
+login_router = APIRouter(prefix="/api/auth")
+auth_router = APIRouter(prefix="/api/auth")
 
 MAX_USERNAME_LENGTH = 50
 MAX_PASSWORD_LENGTH = 128
@@ -47,7 +49,7 @@ class LoginResult(BaseModel):
     username: str
 
 
-@router.post("/login")
+@login_router.post("/login")
 async def login(
     body: LoginBody,
     response: Response,
@@ -101,12 +103,12 @@ async def login(
     return LoginResult(username=user.username)
 
 
-@router.get("/me")
+@auth_router.get("/me")
 async def me(user: User = Depends(require_user)) -> LoginResult:
     return LoginResult(username=user.username)
 
 
-@router.post("/logout", status_code=204)
+@auth_router.post("/logout", status_code=204)
 async def logout(
     request: Request,
     response: Response,
