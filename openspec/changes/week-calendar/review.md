@@ -149,3 +149,47 @@ Decision for N1, N2 and N3: fix.
 - N1 · `frontend/src/views/CalendarView.vue:286` — for today the toast reads "removed from Today."; lowercase "today" as in the delete dialog reads better.
 - N2 · `frontend/src/week.ts:95` — the comment promises "29 Dec 2025 – 4 Jan 2026"; code and test give "29 Dec – 4 Jan 2026".
 - N3 · `frontend/src/components/ToastActionMessage.vue:17` — `@primevue/icons` is imported but is only an indirect dependency; list it in `package.json`.
+
+## Round 2
+
+Scope: fix commits `d267d1d..bb9d137` · 2026-12-23 · Reviewer: coordinator (claude/opus)
+
+`make check` passed twice (201 backend, 395 frontend tests), `make check-ui` passed (92 checks), no test was weakened. Browser probes and screenshots show four rests of the fixes for R6, R7 and R8. They follow the decisions of round 1.
+
+### Findings
+
+#### R15 · MAJOR · `frontend/src/views/CalendarView.vue:319`
+`doRemove` aborts the running week request, but starts no new one. "Try again" in a toast can run while another week is loading; that week then never loads.
+Proof: the removal of an entry fails, press "Next week" with a slow answer, press "Try again" while it loads: 7 skeletons stay for good, without an error.
+Fix: after the removal, load the shown week again if a request was aborted or the shown week has no data.
+
+- Recommendation: fix — new with the fix for R7
+- Decision: fix
+- Status: open
+
+#### R16 · MAJOR · `frontend/src/views/CalendarView.vue:351`
+"Undo" and "Try again" belong to the view that made the toast. After calendar → recipe → "Calendar" a new view is shown; "Undo" adds the recipe on the server, but the calendar does not show it. Spec: after "Undo" the day shows the recipe again.
+Proof: remove "Curry", open "Lasagne", go back with "Calendar", press "Undo": the server has "Curry", the calendar does not.
+Fix: after such a change the calendar that is open now loads its week again, for example through a module-level counter that the view watches. An unmounted view still loads, scrolls and redirects nothing.
+
+- Recommendation: fix — new with the fix for R8, contradicts "Removed and undone"
+- Decision: fix
+- Status: open
+
+#### R17 · MINOR · `frontend/src/views/CalendarView.vue:241`
+The remembered position is used whenever its week is shown for the first time, also by paging. Design D6 wants it only when the calendar is entered from a recipe.
+Proof: open a recipe in the week of 2 November, enter the calendar at the week of 9 November, press "Previous week": the page jumps to 280.
+Fix: the first placement of a view uses the memory or drops it; later placements never use it.
+
+- Recommendation: fix — rest of R8
+- Decision: fix
+- Status: open
+
+#### R18 · MINOR · `frontend/src/style.css` (`.p-dialog.picker-back`)
+From 640 px on, the picker is as wide as its content (333 px in the check, 480 px in `add.html`), so its width changes while searching. The square corners of `.picker` cover the rounded corners of the dialog.
+Proof: `calendar-picker-open-1280.png` next to `add.html` at 1280 px.
+Fix: width 480 px from 640 px on, at most the screen width; clip the content at the rounded corners.
+
+- Recommendation: fix — rest of R6
+- Decision: fix
+- Status: open
