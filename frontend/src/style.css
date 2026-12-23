@@ -1253,3 +1253,58 @@ h2 {
     max-width: 720px;
   }
 }
+
+/* --- Login page, account header and login dialog (issue #5).
+   Styles from the approved mockups docs/design/issue-5-login/login.css,
+   built on the tokens above. --- */
+
+:root {
+  --info-tint: #eff6ff;   /* blue-50: neutral notice */
+  --info-border: #bfdbfe; /* blue-200 */
+  --info: #1d4ed8;        /* blue-700 */
+}
+
+/* Header on every page after login: brand left, account right */
+.app-header { background: var(--primary); }
+.app-header .inner { max-width: 1120px; height: 56px; margin: 0 auto; padding: 0 16px; display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.app-header a.brand { color: #fff; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 10px; min-height: 44px; flex-shrink: 0; text-decoration: none; }
+.account { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.account-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 15px; }
+.logout { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-tile); background: transparent; color: #fff; font: 600 15px var(--font); cursor: pointer; }
+.logout:hover { background: var(--primary-hover); color: #fff; }
+.app-header a:focus-visible,
+.logout:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+
+/* Login page */
+.login-page { max-width: 432px; margin: 0 auto; padding: 32px 16px 40px; }
+.login-brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 20px; color: var(--primary); font-size: 22px; font-weight: 700; }
+.login-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 24px 20px; }
+.login-card h1 { font-size: 26px; margin-bottom: 18px; }
+.login-card form, .login-form { display: flex; flex-direction: column; gap: 18px; }
+.login-card .alert { margin-bottom: 0; }
+.login-help { margin: 18px 0 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.login-form { margin-top: 8px; }
+.login-form .buttons { display: flex; flex-direction: column; gap: 8px; margin-top: 0; }
+.login-form .alert { margin-bottom: 0; }
+
+/* Password with a show/hide button */
+.password { position: relative; }
+.password .input { padding-right: 72px; }
+.password button { position: absolute; right: 2px; top: 0; bottom: 0; min-width: 60px; min-height: 44px; border: 0; background: transparent; color: var(--primary-hover); font: 600 14px var(--font); cursor: pointer; }
+.password button[disabled], .input[disabled] { opacity: 0.7; cursor: default; }
+
+/* Neutral notice, not an error */
+.notice { display: flex; gap: 10px; padding: 14px 16px; border-radius: var(--radius-tile); background: var(--info-tint); border: 1px solid var(--info-border); color: var(--heading); font-size: 15px; line-height: 1.45; margin-bottom: 18px; }
+.notice svg { flex-shrink: 0; color: var(--info); margin-top: 2px; }
+.notice strong { display: block; }
+.notice p { margin: 2px 0 0; }
+
+/* The main action is first in the DOM: on top on the phone, on the right from 640 px. */
+@media (min-width: 640px) {
+  .login-form .buttons { flex-direction: row-reverse; justify-content: flex-start; }
+}
+
+@media (min-width: 1024px) {
+  .login-page { padding-top: 72px; }
+  .login-card { padding: 28px; }
+}

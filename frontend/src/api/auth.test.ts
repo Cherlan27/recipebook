@@ -20,7 +20,9 @@ afterEach(() => {
 
 describe('login', () => {
   it('posts the credentials as JSON and returns the username', async () => {
-    const fetchMock = vi.fn(() => Promise.resolve(response(200, { username: 'Anna' })))
+    const fetchMock = vi.fn(
+      (_url: string, _init?: RequestInit) => Promise.resolve(response(200, { username: 'Anna' })),
+    )
     vi.stubGlobal('fetch', fetchMock)
 
     await expect(login('anna', 'test-password-1')).resolves.toBe('Anna')
