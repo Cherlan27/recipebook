@@ -14,7 +14,8 @@ Run from the repo root (`Makefile` orchestrates both sides):
 make backend   # cd backend && uv run uvicorn app.main:app --reload   (http://localhost:8000)
 make frontend  # cd frontend && npm run dev                           (http://localhost:5173)
 make dev       # both, in parallel
-make check     # backend tests, frontend tests, type-checked build, openspec validate --strict (also run in CI)
+make check     # backend tests, frontend tests, type-checked build, openspec validate --strict (also run in CI); `make -j4 check` runs the parts in parallel
+make check-ui  # browser checks of the built app (frontend/ui-checks/, own port and database, also run in CI)
 ```
 
 Backend tests:
@@ -68,13 +69,15 @@ Full workflow: `CONTRIBUTING.md`. Project contract: `.claude/workflow.yaml`. Rul
 - One issue = one OpenSpec change = one worktree and branch (`issue-<number>-<short-name>`, under `../recipebook-worktrees/`) = one PR with `Closes #<issue>`. Never develop in the main checkout. Docs-only changes need no OpenSpec change.
 - Mockups for UI issues live under `docs/design/<issue-folder>/`; run `/ux-review` on them during refinement, before propose.
 - A coordinator (`/agent-workflow:orchestrate-issue <issue> [--profile cloud|local|mixed]`) runs in herdr in the main checkout, writes the proposal, and starts one worker per phase (apply, review, fix) with the profile's agent and model. It stops for a human after propose, after a review with a CRITICAL/MAJOR finding or a judgment call, and before merge/deploy. As a worker, do only your phase and end with one `DONE:`, `BLOCKED:` or `QUESTION:` line.
+- Every change to the UI adds its checks to `frontend/ui-checks/` and passes `make check-ui` before the review starts. Unit tests do not see layout, colors, focus or view reuse.
+- Issues with UI use `--profile mixed` (or `cloud`), so that a stronger model reviews them; backend-only issues can use `local`.
 - When the cloud models are at their token limit, use `--profile local` (pi with `qwen4` on llama.cpp) or `--profile mixed` (local apply and fix, cloud review).
 - A phase is done when `make check` passes (twice in a row after apply and fixes). Tick a task only after its test or command passed in your session. Tests must be deterministic (no equality of two clock reads).
 - Never delete, skip, or loosen a test, or weaken the check, to make it pass. If you are blocked or a test looks wrong, stop and report it; do not work around it.
 - Review (`review-change`) writes findings to `openspec/changes/<change>/review.md` and changes no code; fixes implement only findings with `Decision: fix`.
 - Archive the change on the branch before merging.
 - A fresh worktree needs `uv sync --directory backend && npm ci --prefix frontend && trail build`.
-- Dev servers use fixed ports `8000` and `5173`; do not start them if another worktree has them (`netstat -ano | grep -E ':(8000|5173) .*LISTEN'`).
+- Dev servers use fixed ports `8000` and `5173`; do not start them if another worktree has them (`netstat -ano | grep -E ':(8000|5173) +[^ ]+:0 '`).
 - Never edit generated OpenSpec skills/commands in `.claude/` or `.opencode/`; put project rules in `openspec/config.yaml`.
 - Style: simple technical English, short sentences, no filler. Reports at most 5 lines.
 - After a shipped issue, `/agent-workflow:adjust-workflow <issue>` records workflow changes in `docs/workflow-retros.md`.
