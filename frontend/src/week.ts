@@ -8,7 +8,12 @@
  */
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MONTHS_LONG = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+]
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const WEEKDAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 /** A day as `{ y, m, d }`; `m` is 1-12. */
 interface Day {
@@ -108,6 +113,28 @@ export function dayText(value: string, todayValue: string): string {
   const todayYear = parseDay(todayValue).y
   const year = day.y === todayYear ? '' : ` ${day.y}`
   return `${WEEKDAYS[weekday(day)]} ${day.d} ${MONTHS[day.m - 1]}${year}`
+}
+
+/** The short weekday name: "Mon". */
+export function weekdayShort(value: string): string {
+  return WEEKDAYS[weekday(parseDay(value))]!
+}
+
+/** The long weekday name: "Monday", for the labels of buttons and dialogs. */
+export function weekdayLong(value: string): string {
+  return WEEKDAYS_LONG[weekday(parseDay(value))]!
+}
+
+/** Day and month without the weekday and the year: "21 Dec", "1 Jan". */
+export function dayMonth(value: string): string {
+  const day = parseDay(value)
+  return `${day.d} ${MONTHS[day.m - 1]}`
+}
+
+/** Day and long month name: "24 December", for dialog labels. */
+export function dayMonthLong(value: string): string {
+  const day = parseDay(value)
+  return `${day.d} ${MONTHS_LONG[day.m - 1]}`
 }
 
 /** The latest planned day up to and including `todayValue`, or null. */

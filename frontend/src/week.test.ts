@@ -10,16 +10,20 @@ process.env.TZ = 'Europe/Berlin'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   daysOfWeek,
-  firstFreeDayOnOrAfter,
+  dayMonth,
+  dayMonthLong,
   dayText,
-  lastPlannedOnOrBefore,
+  firstFreeDayOnOrAfter,
   isValidDay,
+  lastPlannedOnOrBefore,
   mondayOf,
   nextPlannedAfter,
   parseWeekQuery,
   rangeText,
   shiftWeeks,
   today,
+  weekdayLong,
+  weekdayShort,
 } from './week'
 
 afterEach(() => {
@@ -192,6 +196,23 @@ describe('dayText', () => {
   it('adds the year only when it differs from the year of today', () => {
     expect(dayText('2027-01-03', '2026-12-23')).toBe('Sun 3 Jan 2027')
     expect(dayText('2025-12-03', '2026-12-23')).toBe('Wed 3 Dec 2025')
+  })
+})
+
+describe('day name helpers', () => {
+  it('names the weekday short and long', () => {
+    expect(weekdayShort('2026-12-21')).toBe('Mon')
+    expect(weekdayLong('2026-12-24')).toBe('Thursday')
+    expect(weekdayLong('2027-01-03')).toBe('Sunday')
+  })
+
+  it('names day and month without the year', () => {
+    expect(dayMonth('2026-12-21')).toBe('21 Dec')
+    expect(dayMonth('2027-01-01')).toBe('1 Jan')
+  })
+
+  it('names day and long month for dialog labels', () => {
+    expect(dayMonthLong('2026-12-24')).toBe('24 December')
   })
 })
 

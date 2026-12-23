@@ -34,13 +34,13 @@ Every task is test first: write the failing test (pytest with `TestClient`, Vite
 
 ## 7. Calendar
 
-- [ ] 7.1 Scenarios "Current week", "Week over New Year", "Back to the current week", "Address with a week", "Invalid week" (design D5).
-- [ ] 7.2 Scenarios "Recipe is opened" and "Deleted recipe"; recipe links carry the week (design D6).
-- [ ] 7.3 Scenarios "Backend not reachable", "Older answer arrives late", "Page becomes visible again", "Session has ended"; loading state with "Add" disabled.
-- [ ] 7.4 Picker component: scenarios "Recipe is added", "Recipe is already planned", "Adding fails", "Picker states" (design D9).
-- [ ] 7.5 Scenarios "Removed and undone", "Removing or undo fails", "Entry was already removed by another person", "Entry of a deleted recipe"; focus on "Add" afterwards (design D8).
-- [ ] 7.6 Scenarios "Today is below the first screen" and "Back from a recipe" (design D6).
-- [ ] 7.7 Styles from `calendar.css` for the week, the entries and the picker, with the existing tokens of `style.css`.
+- [x] 7.1 Scenarios "Current week", "Week over New Year", "Back to the current week", "Address with a week", "Invalid week" (design D5).
+- [x] 7.2 Scenarios "Recipe is opened" and "Deleted recipe"; recipe links carry the week (design D6).
+- [x] 7.3 Scenarios "Backend not reachable", "Older answer arrives late", "Page becomes visible again", "Session has ended"; loading state with "Add" disabled.
+- [x] 7.4 Picker component: scenarios "Recipe is added", "Recipe is already planned", "Adding fails", "Picker states" (design D9).
+- [x] 7.5 Scenarios "Removed and undone", "Removing or undo fails", "Entry was already removed by another person", "Entry of a deleted recipe"; focus on "Add" afterwards (design D8).
+- [x] 7.6 Scenarios "Today is below the first screen" and "Back from a recipe" (design D6).
+- [x] 7.7 Styles from `calendar.css` for the week, the entries and the picker, with the existing tokens of `style.css`.
 
 ## 8. Browser checks of the calendar
 
