@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
+import { password } from '../ui-checks/accounts.mjs'
 import { recipes } from '../ui-checks/recipes.mjs'
 
 const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -26,6 +27,35 @@ function freePort() {
       server.close(() => resolve(port))
     })
   })
+}
+
+/** Runs `seed_accounts.py` in the temporary database; its output fails the run. */
+function seedAccounts(python, data) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(python, [path.join(frontend, 'ui-checks', 'seed_accounts.py')], {
+      cwd: backend,
+      env: { ...process.env, RECIPEBOOK_DATABASE_PATH: path.join(data, 'app.db') },
+    })
+    let output = ''
+    child.stdout.on('data', (chunk) => (output += chunk))
+    child.stderr.on('data', (chunk) => (output += chunk))
+    child.once('exit', (code) =>
+      code === 0 ? resolve() : reject(new Error(`account seeding failed (exit ${code}):\n${output}`)),
+    )
+  })
+}
+
+/** Logs in through the API and returns the session cookie as "name=value". */
+async function sessionCookie(base, username) {
+  const answer = await fetch(`${base}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+  })
+  if (!answer.ok) throw new Error(`login of "${username}" failed: ${answer.status} ${await answer.text()}`)
+  const cookie = answer.headers.getSetCookie()[0]?.split(';')[0]
+  if (!cookie) throw new Error(`login of "${username}" returned no session cookie`)
+  return cookie
 }
 
 async function startApp() {
@@ -54,10 +84,13 @@ async function startApp() {
       if (server.exitCode !== null || Date.now() > deadline) throw new Error(`the app did not start:\n${log}`)
       await new Promise((resolve) => setTimeout(resolve, 100))
     }
+    await seedAccounts(python, data)
+    // Every /api route except the login needs a session, so the seeding logs in.
+    const cookie = await sessionCookie(base, 'Anna')
     for (const recipe of recipes) {
       const answer = await fetch(`${base}/api/recipes`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', cookie },
         body: JSON.stringify(recipe),
       })
       if (!answer.ok) throw new Error(`seeding failed: ${answer.status} ${await answer.text()}`)
@@ -71,32 +104,53 @@ async function startApp() {
 
 async function runFile(browser, file) {
   const checks = []
-  /** Registers a check: `run(page, base)` returns a value that must equal `expected`. */
-  const check = (name, expected, run, { width = 1280, touch = false } = {}) =>
-    checks.push({ name, expected, run, width, touch })
+  /**
+   * Registers a check: `run(page, context)` returns a value that must equal
+   * `expected`. `user`: the account the check starts logged in as, `null` for
+   * "not logged in". `consoleErrors`: a regular expression for the console
+   * errors the check expects (the browser logs every 401, 429 and 5xx answer);
+   * every other console error and every page error fails the check.
+   */
+  const check = (name, expected, run, { width = 1280, touch = false, user = 'Anna', consoleErrors } = {}) =>
+    checks.push({ name, expected, run, width, touch, user, consoleErrors })
   const { default: register } = await import(pathToFileURL(path.join(frontend, 'ui-checks', file)))
   register(check, { shots })
 
   const app = await startApp()
   let failed = 0
-  const runOne = async ({ name, expected, run, width, touch }) => {
+  const runOne = async ({ name, expected, run, width, touch, user, consoleErrors }) => {
     const context = await browser.newContext({ viewport: { width, height: 850 }, hasTouch: touch, isMobile: touch, baseURL: app.base })
     const page = await context.newPage()
     page.setDefaultTimeout(5000)
     const errors = []
-    page.on('pageerror', (error) => errors.push(String(error)))
-    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
+    const pageErrors = []
+    page.on('pageerror', (error) => pageErrors.push(String(error)))
+    page.on('console', (message) => {
+      if (message.type() !== 'error') return
+      if (consoleErrors !== undefined && consoleErrors.test(message.text())) return
+      errors.push(message.text())
+    })
     let got
     try {
-      got = await run(page)
+      // Every check gets its own new session, so a logout cannot affect another one.
+      if (user !== null) {
+        const cookie = await sessionCookie(app.base, user)
+        const at = cookie.indexOf('=')
+        await context.addCookies([{ url: app.base, name: cookie.slice(0, at), value: cookie.slice(at + 1) }])
+      }
+      got = await run(page, context)
     } catch (error) {
       got = `ERROR ${String(error).split('\n')[0]}`
     }
     await context.close()
-    const ok = JSON.stringify(got) === JSON.stringify(expected) && errors.length === 0
+    const ok = JSON.stringify(got) === JSON.stringify(expected) && errors.length === 0 && pageErrors.length === 0
     if (!ok) failed += 1
     console.log(`${ok ? 'PASS' : 'FAIL'} ${file.replace('.check.mjs', '')}: ${name}`)
-    if (!ok) console.log(`     expected ${JSON.stringify(expected)}\n     got      ${JSON.stringify(got)}${errors.map((e) => `\n     console  ${e}`).join('')}`)
+    if (!ok)
+      console.log(
+        `     expected ${JSON.stringify(expected)}\n     got      ${JSON.stringify(got)}` +
+          [...errors, ...pageErrors].map((e) => `\n     console  ${e}`).join(''),
+      )
   }
   const total = checks.length
   try {
