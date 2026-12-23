@@ -10,6 +10,9 @@ import threading
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+# 413, 415 and 422 are plain integers here, as in the other routes; `status` stays
+# imported for the 204 and the router defaults.
+
 from app.db.session import get_db
 from app.models import Recipe
 from app.photos.images import (
@@ -45,7 +48,7 @@ async def _read_body(request: Request) -> bytes:
         total += len(chunk)
         if total > MAX_UPLOAD_BYTES:
             raise HTTPException(
-                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                status_code=413,
                 detail={"message": "The photo is too large. Choose one up to 15 MB."},
             )
         chunks.append(chunk)
@@ -62,13 +65,11 @@ async def upload_photo(recipe_id: int, request: Request, db: AsyncSession = Depe
         versions = await asyncio.to_thread(_process, data)
     except UnsupportedContentError as exc:
         raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            status_code=415,
             detail={"message": "This file type does not work. Choose a JPEG, PNG or WebP photo."},
         ) from exc
     except (UndecodableImageError, ImageTooLargeError) as exc:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail={"message": str(exc)}
-        ) from exc
+        raise HTTPException(status_code=422, detail={"message": str(exc)}) from exc
 
     # Order of file and database (design D4): write, commit the token, then delete
     # the old files; a failed commit removes the new files and keeps the old photo.
@@ -99,10 +100,14 @@ async def get_photo(
     recipe = await db.get(Recipe, recipe_id)
     if recipe is None or recipe.photo is None:
         raise HTTPException(status_code=404, detail="Photo not found")
+    # A missing file answers 404 (design D4). Reading it in one step keeps the
+    # check and the read together: a file deleted between them (a concurrent
+    # replacement) cannot slip through as a 500.
     path = version_path(recipe.photo, size)
-    if not path.is_file():
-        raise HTTPException(status_code=404, detail="Photo not found")
-    data = await asyncio.to_thread(path.read_bytes)
+    try:
+        data = await asyncio.to_thread(path.read_bytes)
+    except OSError:
+        raise HTTPException(status_code=404, detail="Photo not found") from None
     cache = (
         "private, max-age=31536000, immutable"
         if v == recipe.photo

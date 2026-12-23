@@ -1,15 +1,38 @@
 // The recipe photo (#4): layout at every width, the photo on the overview and
 // the recipe page, the photo in the form, and the refusal of a too large file.
-// The images are drawn on a canvas in the browser; the checks upload what they
-// need themselves, so they do not depend on each other (they run in parallel).
+// The images are drawn on a canvas in the browser.
+//
+// The checks of one file run in parallel against the same database, so every
+// check creates its own recipes (own number, own tag) and only ever looks at
+// those: no check depends on a recipe another check may change at the same
+// moment. The overview checks filter the list down to their own tag.
 import { contrast, sidewaysScroll } from './helpers.mjs'
 
 export default function register(check, { shots }) {
+  /** Creates a recipe through the API and answers its id. */
+  const createRecipe = async (page, nr, name, tag) => {
+    // The page must be on the app first: a relative fetch needs its origin.
+    await page.goto('/')
+    return page.evaluate(
+      async ({ nr, name, tag }) => {
+        const answer = await fetch('/api/recipes', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ nr, name, tags: [tag] }),
+        })
+        if (!answer.ok) return null
+        const detail = await answer.json()
+        return detail.id
+      },
+      { nr, name, tag },
+    )
+  }
+
   /** Draws an image in the browser and stores it as the photo of a recipe via the API. */
   const uploadPhoto = async (page, recipeId, width, height) => {
     // The page must be on the app first: a relative fetch needs its origin.
     await page.goto('/')
-    return page.evaluate(
+    const status = await page.evaluate(
       async ({ recipeId, width, height }) => {
         const canvas = document.createElement('canvas')
         canvas.width = width
@@ -25,67 +48,85 @@ export default function register(check, { shots }) {
       },
       { recipeId, width, height },
     )
+    if (status !== 200) throw new Error(`the photo upload answered ${status}`)
   }
 
-  const openOverview = async (page) => {
-    await page.goto('/')
+  /**
+   * Opens a URL with a real page load. A hash-only change keeps the previous
+   * view's DOM until the new data arrives, so a check would count or measure
+   * the old page; a fresh load starts with the filtered or new view right away.
+   */
+  const freshGoto = async (page, url) => {
+    await page.goto('about:blank')
+    await page.goto(url)
+  }
+
+  const openOverviewTagged = async (page, tag) => {
+    await freshGoto(page, `/#/?tags=${tag}`)
     await page.locator('.card').first().waitFor()
   }
 
   const openDetail = async (page, id) => {
-    await page.goto(`/#/recipes/${id}`)
+    await freshGoto(page, `/#/recipes/${id}`)
     await page.locator('.hero-bar').waitFor()
   }
 
   const openEdit = async (page, id) => {
-    await page.goto(`/#/recipes/${id}/edit`)
+    await freshGoto(page, `/#/recipes/${id}/edit`)
     await page.locator('#name').waitFor()
   }
 
-  // Scenario "Layout at each width" (recipe-ui spec): nothing scrolls sideways
-  // and the photo buttons are at least 44 px high, on every page with a photo.
-  for (const width of [320, 390, 768, 1280]) {
-    check(
-      `layout with photos at ${width} px`,
-      [true, true, true, true],
-      async (page) => {
-        await page.setViewportSize({ width, height: 850 })
-        // Recipes 1 and 4: no other check depends on their photo being absent.
-        await uploadPhoto(page, 1, 1600, 900)
-        await uploadPhoto(page, 4, 900, 1600)
+  // Scenario "Layout at each width" (recipe-ui spec): on the overview, the
+  // recipe page and the form with a photo, nothing scrolls sideways and the
+  // photo buttons are at least 44 px high, at 320, 390, 768 and 1280 px.
+  // The result has four values per width: overview, recipe page, form, buttons.
+  check(
+    'layout with photos at each width',
+    [true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true],
+    async (page) => {
+    const landscape = await createRecipe(page, 911, 'Foto Layout Wide Zzz', 'fotolayout')
+    const portrait = await createRecipe(page, 912, 'Foto Layout Tall Zzz', 'fotolayout')
+    await uploadPhoto(page, landscape, 1600, 900)
+    await uploadPhoto(page, portrait, 900, 1600)
 
-        await openOverview(page)
-        const overview = await sidewaysScroll(page)
+    const results = []
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 850 })
 
-        await openDetail(page, 1)
-        await page.locator('.hero-photo img').waitFor()
-        const detail = await sidewaysScroll(page)
+      await openOverviewTagged(page, 'fotolayout')
+      const overview = await sidewaysScroll(page)
 
-        await openEdit(page, 4)
-        await page.locator('.photo-field').waitFor()
-        const form = await sidewaysScroll(page)
-        const minHeight = await page
-          .locator('.photo-buttons button')
-          .evaluateAll((buttons) => Math.min(...buttons.map((button) => button.offsetHeight)))
+      await openDetail(page, landscape)
+      await page.locator('.hero-photo img').waitFor()
+      const detail = await sidewaysScroll(page)
 
-        await page.screenshot({ path: `${shots}/photo-form-${width}.png`, fullPage: true })
-        return [overview === 0, detail === 0, form === 0, minHeight >= 44]
-      },
-      { width },
-    )
-  }
+      await openEdit(page, portrait)
+      await page.locator('.photo-field').waitFor()
+      const form = await sidewaysScroll(page)
+      const minHeight = await page
+        .locator('.photo-buttons button')
+        .evaluateAll((buttons) => Math.min(...buttons.map((button) => button.offsetHeight)))
+
+      await page.screenshot({ path: `${shots}/photo-form-${width}.png`, fullPage: true })
+      results.push(overview === 0, detail === 0, form === 0, minHeight >= 44)
+    }
+    return results
+    },
+  )
 
   // Scenario "Landscape and portrait photo" (recipe-ui spec): the photo area
   // keeps its fixed height and the photo fills it without distortion.
   check('photo area heights for landscape and portrait', [true, true, true, true, true, true], async (page) => {
-    await uploadPhoto(page, 3, 1600, 900)
-    await uploadPhoto(page, 4, 900, 1600)
+    const landscape = await createRecipe(page, 921, 'Foto Höhe Wide Zzz', 'fotohoehe')
+    const portrait = await createRecipe(page, 922, 'Foto Höhe Tall Zzz', 'fotohoehe')
+    await uploadPhoto(page, landscape, 1600, 900)
+    await uploadPhoto(page, portrait, 900, 1600)
 
     const heights = { 390: 140, 768: 210, 1280: 240 }
     const results = []
     for (const [viewport, expected] of Object.entries(heights)) {
       await page.setViewportSize({ width: Number(viewport), height: 850 })
-      for (const id of [3, 4]) {
+      for (const id of [landscape, portrait]) {
         await openDetail(page, id)
         await page.locator('.hero-photo img').waitFor()
         const [frame, image] = await page.locator('.hero-photo, .hero-photo img').evaluateAll((nodes) =>
@@ -97,14 +138,17 @@ export default function register(check, { shots }) {
     return results
   })
 
-  // Scenario "Recipes with and without a photo" (recipe-ui spec).
+  // Scenario "Recipes with and without a photo" (recipe-ui spec): the list is
+  // filtered to the two recipes of this check, so parallel checks cannot add
+  // a photo to the second card meanwhile.
   check('photos and placeholders on the overview', [true, true, true, true], async (page) => {
-    // Recipe 1 gets the photo, recipe 2 stays without one; no other check
-    // uploads to recipe 2.
-    await uploadPhoto(page, 1, 1600, 900)
+    const withPhoto = await createRecipe(page, 931, 'Foto Unten Zzz', 'fotounten')
+    await createRecipe(page, 932, 'Foto Oben Zzz', 'fotounten')
+    await uploadPhoto(page, withPhoto, 1600, 900)
 
     await page.setViewportSize({ width: 1280, height: 850 })
-    await openOverview(page)
+    await openOverviewTagged(page, 'fotounten')
+    const cardsAtDesktop = await page.locator('.card').count()
     const firstHasPhoto = await page.locator('.card').nth(0).locator('.banner img.photo').count()
     const secondHasPlaceholder = await page
       .locator('.card')
@@ -113,7 +157,7 @@ export default function register(check, { shots }) {
       .count()
 
     await page.setViewportSize({ width: 390, height: 850 })
-    await openOverview(page)
+    await openOverviewTagged(page, 'fotounten')
     const firstHasPhotoPhone = await page.locator('.card').nth(0).locator('.banner img.photo').count()
     const secondHiddenOnPhone = await page
       .locator('.card')
@@ -122,34 +166,25 @@ export default function register(check, { shots }) {
       .evaluate((banner) => getComputedStyle(banner).display === 'none')
 
     return [
-      firstHasPhoto === 1 && firstHasPhotoPhone === 1,
+      cardsAtDesktop === 2 && firstHasPhoto === 1 && firstHasPhotoPhone === 1,
       secondHasPlaceholder === 1,
       secondHiddenOnPhone,
-      // The photo has an empty alternative text, the name is next to it.
+      // The photo has an empty alternative text; the name next to it is the link.
       (await page.locator('.card').nth(0).locator('.banner img').getAttribute('alt')) === '',
     ]
   })
 
   // Scenario "No recipe has a photo" (recipe-ui spec): a listed recipe without
-  // a photo shows no photo area at 1280 px. The check filters the list to a
-  // recipe it creates itself, so parallel checks cannot add a photo meanwhile.
+  // a photo shows no photo area at 1280 px. The list is filtered to the recipe
+  // of this check, so parallel checks cannot add a photo meanwhile.
   check('no photo area when the listed recipe has no photo', [true, 1], async (page) => {
-    await page.goto('/')
-    const created = await page.evaluate(async () => {
-      const answer = await fetch('/api/recipes', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ nr: 901, name: 'Ohne Foto Zzz', tags: [] }),
-      })
-      return answer.status
-    })
+    await createRecipe(page, 941, 'Ohne Foto Zzz', 'fotoohne')
     await page.setViewportSize({ width: 1280, height: 850 })
-    await page.goto('/#/?q=Ohne%20Foto%20Zzz')
-    await page.locator('.card').first().waitFor()
+    await openOverviewTagged(page, 'fotoohne')
 
     const cards = await page.locator('.card').count()
     const banners = await page.locator('.banner').count()
-    return [created === 201 && cards === 1 && banners === 0, cards]
+    return [cards === 1 && banners === 0, cards]
   })
 
   // Scenario "Photo for a new recipe" (recipe-ui spec): the photo is chosen in
@@ -187,8 +222,9 @@ export default function register(check, { shots }) {
   // Scenario "File too large" (recipe-ui spec): the message has the role alert,
   // names the size, and the focus stays on the choose button.
   check('a file above 15 MB is refused with alert and focus', [true, true, true], async (page) => {
-    await uploadPhoto(page, 6, 1600, 900)
-    await openEdit(page, 6)
+    const id = await createRecipe(page, 951, 'Foto Gross Zzz', 'fotogross')
+    await uploadPhoto(page, id, 1600, 900)
+    await openEdit(page, id)
     await page.locator('.photo-field').waitFor()
 
     const [message, role, focus] = await page.evaluate(async () => {
@@ -216,8 +252,9 @@ export default function register(check, { shots }) {
 
   // The new texts have a contrast of at least 4.5:1 (recipe-ui spec).
   check('the photo texts are readable (4.5:1)', [true, true, true], async (page) => {
-    await uploadPhoto(page, 7, 1600, 900)
-    await openEdit(page, 7)
+    const id = await createRecipe(page, 961, 'Foto Text Zzz', 'fototext')
+    await uploadPhoto(page, id, 1600, 900)
+    await openEdit(page, id)
     await page.locator('.photo-field').waitFor()
 
     const status = await contrast(page.locator('.photo-status'))
