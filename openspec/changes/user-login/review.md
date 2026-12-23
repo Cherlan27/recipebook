@@ -22,7 +22,23 @@ The change implements both specs thoroughly: every scenario of `user-auth` and `
 The bullet says "Unknown username is not written there, because it may be a mistyped password." The user-auth spec ("Unknown username in the log") and design D11 require a warning entry for an unknown username, only without the entered value, and the code writes "Failed login: unknown username" (`backend/app/api/routes/auth.py`, proven by `test_login_log.py::test_unknown_username_is_logged_without_the_entered_value`). As written the arc42 sentence is false. When someone reads arc42 while debugging failed logins, they conclude unknown-username attempts leave no trace and misread the log. Fix: say that the entered value of an unknown username is not written, not that nothing is written.
 
 - Recommendation: fix
-- Decision: pending
+- Decision: fix
+- Status: open
+
+#### R2 · MINOR · `frontend/src/components/LoginDialog.vue` (`restoreFocus`, `@after-hide`)
+
+Added by the coordinator after a browser check. After "Log in and save", when the repeated save gets a validation error, the form moves the focus to its alert, but the dialog's `after-hide` then moves it to the save button. Screen reader and keyboard users lose the error (scenario "Save fails after the login": "the form shows the error as usual"). Fix: return the focus to the save button only when the dialog was closed without a login (Escape, "Not now", the close button).
+
+- Recommendation: fix
+- Decision: fix
+- Status: open
+
+#### R3 · MINOR · code comments "corrections A1" to "corrections A9"
+
+Added by the coordinator. Seven comments in `backend/` and `frontend/` point to a correction list that is not in the repository. Fix: remove the references and keep the explanation. Find them with `grep -rn "corrections A" backend frontend/src`.
+
+- Recommendation: fix
+- Decision: fix
 - Status: open
 
 ### Nits
