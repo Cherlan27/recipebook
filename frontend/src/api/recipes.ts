@@ -8,6 +8,27 @@ export interface RecipeListItem {
   tags: string[]
 }
 
+/** The list answer: the matching recipes and the count of all recipes (ADR-12). */
+export interface RecipeList {
+  items: RecipeListItem[]
+  total: number
+}
+
+/** One stored tag with the number of recipes that carry it (`GET /api/tags`). */
+export interface TagUse {
+  name: string
+  recipes: number
+}
+
+/** Filter parameters of the list; ranges are `lower-upper` strings with an optional empty upper (ADR-12). */
+export interface RecipeListParams {
+  q?: string
+  tags?: string[]
+  time?: string
+  effort?: string
+  kids?: string
+}
+
 export interface RecipeDetail extends RecipeListItem {
   servings: number | null
   ingredients: string | null
@@ -50,11 +71,22 @@ interface FastApiDetailItem {
   msg?: string
 }
 
-async function getJson<T>(url: string): Promise<T> {
+function isAbortError(error: unknown): boolean {
+  // DOMException is not an Error instance in Node, so check the name on any object.
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as { name?: string }).name === 'AbortError'
+  )
+}
+
+async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
   let response: Response
   try {
-    response = await fetch(url)
-  } catch {
+    response = signal ? await fetch(url, { signal }) : await fetch(url)
+  } catch (error) {
+    // An aborted request is the caller's own doing, not an unreachable backend (design D7).
+    if (isAbortError(error)) throw error
     throw new BackendUnavailableError('The backend is not reachable')
   }
   // 422: the backend rejects an id that is not an integer, which also means "no such recipe".
@@ -68,8 +100,24 @@ async function getJson<T>(url: string): Promise<T> {
   return response.json() as Promise<T>
 }
 
-export function fetchRecipes(): Promise<RecipeListItem[]> {
-  return getJson('/api/recipes')
+function buildListUrl(params?: RecipeListParams): string {
+  if (!params) return '/api/recipes'
+  const search = new URLSearchParams()
+  if (params.q) search.set('q', params.q)
+  for (const tag of params.tags ?? []) search.append('tags', tag)
+  if (params.time) search.set('time', params.time)
+  if (params.effort) search.set('effort', params.effort)
+  if (params.kids) search.set('kids', params.kids)
+  const query = search.toString()
+  return query ? `/api/recipes?${query}` : '/api/recipes'
+}
+
+export function fetchRecipes(params?: RecipeListParams, signal?: AbortSignal): Promise<RecipeList> {
+  return getJson(buildListUrl(params), signal)
+}
+
+export function fetchTags(): Promise<TagUse[]> {
+  return getJson('/api/tags')
 }
 
 export function fetchRecipe(id: number): Promise<RecipeDetail> {
