@@ -43,7 +43,6 @@ import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import RecipePickerDialog from '../components/RecipePickerDialog.vue'
 import {
-  BackendUnavailableError,
   UnauthenticatedError,
   addPlanEntry,
   fetchPlan,
@@ -123,13 +122,15 @@ async function load() {
     await afterLoad()
   } catch (error) {
     if (isAbortError(error)) return
-    if (error instanceof BackendUnavailableError) {
-      if (seq === sequence) loadError.value = true
-    } else if (error instanceof UnauthenticatedError) {
+    if (error instanceof UnauthenticatedError) {
       // The session ended: the login page, and back to the same week (D5).
       leaving = true
       await router.replace(expiredLoginTarget(route))
-    } else throw error
+      return
+    }
+    // Any other failure (backend unreachable, unexpected answer) shows the
+    // hint with "Try again"; a rejected load must never run unhandled.
+    if (seq === sequence) loadError.value = true
   } finally {
     if (seq === sequence) loading.value = false
   }
