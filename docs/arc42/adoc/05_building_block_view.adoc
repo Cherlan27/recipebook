@@ -115,6 +115,7 @@ The backend is internally layered to separate routing, configuration, database a
 [cols="1,3", options="header"]
 |===
 | **Name** | **Responsibility**
+| `app/api/recipe_filters.py` | Search and filters of the recipe list: parses and checks the query parameters and turns them into SQL conditions (ADR-12); used by `routes/recipes.py`
 | `app/api/routes` | HTTP endpoints (`health.py` for `GET /health`, `recipes.py` for `GET`/`POST /api/recipes` and `GET`/`PUT`/`DELETE /api/recipes/{id}` with the list filters and the `{items, total}` envelope (ADR-12), `tags.py` for `GET /api/tags` with the use counts; after a replace or delete the API removes tags no recipe carries anymore)
 | `app/schemas` | Pydantic response schemas (`RecipeList`, `RecipeListItem`, `RecipeDetail`, `TagUse`); tags are returned as sorted names, so the API shape does not follow model changes by accident
 | `app/core` | Central configuration (e.g. CORS origin, DB path) via settings
