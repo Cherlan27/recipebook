@@ -74,6 +74,7 @@ Full workflow: `CONTRIBUTING.md`. Project contract: `.claude/workflow.yaml`. Rul
 - When the cloud models are at their token limit, use `--profile local` (pi with `qwen4` on llama.cpp) or `--profile mixed` (local apply and fix, cloud review).
 - A phase is done when `make check` passes (twice in a row after apply and fixes). Tick a task only after its test or command passed in your session. Tests must be deterministic (no equality of two clock reads).
 - Never delete, skip, or loosen a test, or weaken the check, to make it pass. If you are blocked or a test looks wrong, stop and report it; do not work around it.
+- A large change on a local model runs in parts, each with a fresh worker and a notes file; every fix round gets a fresh worker; after the fix of a CRITICAL/MAJOR finding a fresh reviewer checks the fix commits (`CONTRIBUTING.md`).
 - Review (`review-change`) writes findings to `openspec/changes/<change>/review.md` and changes no code; fixes implement only findings with `Decision: fix`.
 - Archive the change on the branch before merging.
 - A fresh worktree needs `uv sync --directory backend && npm ci --prefix frontend && trail build`.
