@@ -23,7 +23,7 @@ The gap matters: `make_versions` on noisy images peaked at 239 MB (JPEG), 194 MB
 Fix: send the three files in parallel, with noise, and a photo clearly above 1 MB in the first check. If the container is killed, lower the WebP limit. Correct the number in ADR 17 and arc42 09.
 
 - Recommendation: fix — a required scenario is not verified, and the untested format needs the most memory
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R2 · MINOR · `backend/app/api/routes/photos.py:79`
@@ -32,7 +32,7 @@ Proof: a probe test with `BEGIN IMMEDIATE` on a second connection left 2 files; 
 Fix: put `write_versions`, `execute` and `commit` into the same `try`; test both cases.
 
 - Recommendation: fix — a few lines, and the design asks for it
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R3 · MINOR · `frontend/src/views/RecipeFormView.vue:370`
@@ -41,7 +41,7 @@ Proof: a probe test typed into "Steps" during the upload; the route changed to `
 Fix: lock the fields while `saving` is true, or stay in the form when `fieldsDirty` is true after the upload.
 
 - Recommendation: fix — silent loss of input, and the upload makes the time window long
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R4 · MINOR · `backend/app/photos/images.py:114`
@@ -52,7 +52,7 @@ Some PNG files are stored with wrong colors or rough edges.
 Fix: read the profile before the composite; convert palette images before `thumbnail`; scale 16-bit grey to 8 bit. Test with a profile that is not sRGB.
 
 - Recommendation: fix — (a) breaks the design; (b) and (c) are rare, defer them if the fix costs too much memory
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R5 · MINOR · `frontend/src/views/RecipeFormView.vue:321`
@@ -62,9 +62,13 @@ Proof: probe test with a rejected `DELETE`; the button text was read in the code
 - Recommendation: decide — new user texts need the product owner
 - Option A: own texts for the removal, e.g. "The recipe is saved, but the photo was not removed" and "Leave and keep photo" — the user knows the real state / new texts and a spec change
 - Option B: keep it — rare, and "Try again" works / the message is wrong when it happens
-- Decision: pending
+- Decision: skip (option B, chosen by the product owner on 2026-12-24)
 - Status: open
 
 ### Nits
 - N1 · `frontend/ui-checks/photo.check.mjs:144` — the scenario also says that the names in one row are aligned; no check measures it. My probe did: they are aligned.
+  - Decision: fix
+  - Status: open
 - N2 · `frontend/src/components/RecipePhotoField.vue:136` — the error of a refused file stays visible after "Undo", "Keep photo" or "Remove photo"; clear `photoError` there.
+  - Decision: fix
+  - Status: open
