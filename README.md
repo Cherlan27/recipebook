@@ -137,8 +137,10 @@ needs (next section).
 
 ### Opening the application to the internet
 
-Caddy rejects request bodies larger than 1 MB and ends a request whose body is
-not complete after 30 seconds, and the application container may use at most
+Caddy rejects request bodies larger than 1 MB, with one exception: the recipe
+photo address allows up to 16 MB (ADR-17), and the application checks the
+session before it reads a photo body. Caddy ends a request whose body is not
+complete after 30 seconds, and the application container may use at most
 512 MB of memory.
 
 Do the steps in this order.
@@ -257,6 +259,13 @@ The deployment reads its values from `.env` on the device (see
   address of the login limit comes from there.
 - `RECIPEBOOK_API_DOCS` (default `false`): serves `/docs`, `/redoc` and
   `/openapi.json`. `make backend` switches them on for development.
+- `RECIPEBOOK_UPLOAD_PATH` (default `backend/data/photos`, container:
+  `/app/data/photos`): the folder the recipe photo files live in (ADR-17).
+  It is created and checked for writing at startup; when it is not usable,
+  the container does not start and the error names the path. The default in
+  the container lies inside the bind-mounted `data/` directory, so photos
+  survive restarts and rebuilds like the database. Every recipe has one
+  photo, at most 15 MB; the proxy allows 16 MB on the photo address (ADR-17).
 
 ### Database migrations on container start
 
@@ -321,7 +330,10 @@ image and recreating the container). It does **not** survive
 (e.g. an SD card dying on the Raspberry Pi). Surviving restarts is not a
 backup: the only copies the application makes are the migration copies
 described above, and they live on the same storage as the database. Back up
-`data/` yourself to protect against storage failure (next section).
+`data/` yourself to protect against storage failure (next section). A backup
+needs the database **and** the `data/photos/` folder: restoring only the
+database makes the photos of the recipes answer "not found", and the pages
+show their placeholder (the recipes themselves stay).
 
 ### Backing up the database
 

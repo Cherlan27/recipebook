@@ -17,6 +17,8 @@ services:
       - ./data:/app/data
     environment:
       RECIPEBOOK_DATABASE_PATH: /app/data/app.db
+      # The photos live on the same persistent storage as the database (ADR-17).
+      RECIPEBOOK_UPLOAD_PATH: /app/data/photos
       # The deployment serves HTTPS behind Caddy, so the session cookie is
       # Secure and no other origin is allowed (ADR-16 D7).
       RECIPEBOOK_SESSION_COOKIE_SECURE: "true"

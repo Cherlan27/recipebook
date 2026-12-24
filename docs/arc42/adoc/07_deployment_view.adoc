@@ -111,7 +111,8 @@ Internet
                 │   └── GET  /api/*  → FastAPI routers (e.g. /health)
                 └── bind mount ./data → /app/data
                                           ├── app.db (SQLite, local storage only)
-                                          └── app.db.bak-<revision> (copy before each migration, ADR-8)
+                                          ├── app.db.bak-<revision> (copy before each migration, ADR-8)
+                                          └── photos/ (recipe photo files, <token>-large.jpg and <token>-small.jpg, ADR-17)
 ----
 
 Motivation::
@@ -121,16 +122,16 @@ Issue #2 (PBI-02): the application must run on hardware the owner controls, reac
 Quality and/or Performance Features::
 
 * Frontend and API share one origin and one published port — no CORS configuration is needed in this environment (CORS remains a development-only concern, see Infrastructure Level 1).
-* Application data (the SQLite file) is bind-mounted from the host, so it survives container restarts and image rebuilds. The bind mount must be on local storage — SQLite's file locking is unreliable on NFS/SMB shares.
+* Application data (the SQLite file and the `photos/` folder of the recipe images) is bind-mounted from the host, so it survives container restarts and image rebuilds. The bind mount must be on local storage — SQLite's file locking is unreliable on NFS/SMB shares.
 * The container runs as a non-root user (UID/GID configurable, defaulting to `1000:1000`, the default account on Raspberry Pi OS).
 * Pending schema migrations run on every container start, before the instance answers requests (ADR-8). Beforehand the existing `app.db` is copied to `app.db.bak-<revision>` in the same bind-mounted directory; a failing migration keeps the container from becoming healthy.
 * Restart-safe is not the same as backed up: the data survives `docker restart`/`docker compose up -d --build`, but not volume removal or storage failure.
 * The API needs a login (ADR-13). Accounts are created on the device with `docker compose exec recipebook python -m app.cli add-user <name>`; without an account nobody can use the app.
 * The deployment is reachable from the internet under its public name with HTTPS (ADR-16): the Caddy container terminates TLS, renews the certificate and redirects HTTP. The application port 8090 is published on the loopback address only — for the health check and the SSH tunnel that is the way in when the name or the certificate fails.
-* Caddy rejects request bodies larger than 1 MB and ends a request whose body is not complete after 30 seconds, and the application container may use at most 512 MB of memory.
+* Caddy rejects request bodies larger than 1 MB — the recipe photo address allows up to 16 MB (ADR-17), and the application checks the session before it reads a photo body — and ends a request whose body is not complete after 30 seconds. The application container may use at most 512 MB of memory; the largest allowed photo (64 million pixels) is decoded with `draft()` and stays far below that (ADR-17).
 * The app sends security headers (CSP, `nosniff`, no framing, same-origin referrer; HSTS with the secure cookie) and limits failed logins per client address; forwarding headers are trusted only from the Caddy container (`FORWARDED_ALLOW_IPS`).
 * The log of both containers is rotated (json-file, 10 MB per file, 5 files): it lives on the SD card and strangers can write lines into it.
 
 Mapping of Building Blocks to Infrastructure::
 
-The application image is built directly on the target device from source (`git pull` + `docker compose up -d --build`); no application image is pushed to a registry (the Caddy image is pulled from Docker Hub). A multi-stage `Dockerfile` builds the frontend (`frontend/dist/`) in a Node stage and copies it into the Python runtime image, where FastAPI (`app/main.py`) serves it as static files alongside the API, mounted after the routers so `/health` and other API routes keep precedence. `docker-compose.yml` declares the fixed compose network with the addresses of both containers, the published ports (80 and 443 on Caddy, 8090 on the loopback address only), the `Caddyfile`, the bind mount, the `RECIPEBOOK_DATABASE_PATH` environment variable pointing into the mounted volume, the deployment values from `.env` (`RECIPEBOOK_DOMAIN`, the secure cookie, the empty CORS origin list, `FORWARDED_ALLOW_IPS`), the log rotation, and a `HEALTHCHECK`/Compose healthcheck against `GET /health`; Caddy starts when the application is healthy.
+The application image is built directly on the target device from source (`git pull` + `docker compose up -d --build`); no application image is pushed to a registry (the Caddy image is pulled from Docker Hub). A multi-stage `Dockerfile` builds the frontend (`frontend/dist/`) in a Node stage and copies it into the Python runtime image, where FastAPI (`app/main.py`) serves it as static files alongside the API, mounted after the routers so `/health` and other API routes keep precedence. `docker-compose.yml` declares the fixed compose network with the addresses of both containers, the published ports (80 and 443 on Caddy, 8090 on the loopback address only), the `Caddyfile`, the bind mount, the `RECIPEBOOK_DATABASE_PATH` and `RECIPEBOOK_UPLOAD_PATH` environment variables pointing into the mounted volume, the deployment values from `.env` (`RECIPEBOOK_DOMAIN`, the secure cookie, the empty CORS origin list, `FORWARDED_ALLOW_IPS`), the log rotation, and a `HEALTHCHECK`/Compose healthcheck against `GET /health`; Caddy starts when the application is healthy.

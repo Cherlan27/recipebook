@@ -67,7 +67,12 @@ async function startApp() {
   if (!python) throw new Error('backend/.venv is missing, run `uv sync --directory backend`')
   const server = spawn(python, ['-m', 'uvicorn', 'app.main:app', '--port', String(port)], {
     cwd: backend,
-    env: { ...process.env, RECIPEBOOK_DATABASE_PATH: path.join(data, 'app.db') },
+    // The photo folder lives next to the temporary database and is removed with it (design D8).
+    env: {
+      ...process.env,
+      RECIPEBOOK_DATABASE_PATH: path.join(data, 'app.db'),
+      RECIPEBOOK_UPLOAD_PATH: path.join(data, 'photos'),
+    },
   })
   let log = ''
   server.stdout.on('data', (chunk) => (log += chunk))

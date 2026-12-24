@@ -22,6 +22,7 @@ const recipe = (over: Partial<RecipeDetail> = {}): RecipeDetail => ({
   ingredients: null,
   steps: null,
   tags: [],
+  photo: null,
   created_at: '2026-10-01T10:00:00',
   updated_at: '2026-10-01T10:00:00',
   ...over,

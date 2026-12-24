@@ -10,19 +10,23 @@ import {
   BackendUnavailableError,
   ConflictError,
   NotFoundError,
+  PhotoRefusedError,
   UnauthenticatedError,
   ValidationError,
   createRecipe,
   fetchRecipe,
   fetchRecipes,
   fetchTags,
+  removePhoto,
   replaceRecipe,
+  uploadPhoto,
   type RecipeDetail,
   type RecipeListItem,
   type TagUse,
 } from '../api/recipes'
 import FieldError from '../components/FieldError.vue'
 import LoginDialog from '../components/LoginDialog.vue'
+import RecipePhotoField, { type PhotoChoice } from '../components/RecipePhotoField.vue'
 import { expiredLoginTarget, markLoggedIn } from '../auth'
 import {
   countLines,
@@ -48,9 +52,13 @@ const router = useRouter()
 const confirm = useConfirm()
 const toast = useToast()
 
-// The route decides the mode (design D1).
+// The route decides the mode (design D1). After the first save of a new recipe
+// the form remembers the id and becomes an edit form without a route change
+// (design D6): a route change would re-create the view and lose the chosen file.
 const editing = route.name === 'recipe-form-edit'
 const id = Number(route.params.id)
+const recipeId = ref(editing && Number.isInteger(id) && id > 0 ? id : 0)
+const isEdit = computed(() => recipeId.value > 0)
 
 const form = ref<RecipeForm>(emptyForm())
 const snapshot = ref<string | null>(null)
@@ -62,6 +70,18 @@ const backendUnavailable = ref(false)
 const storedNr = ref(0)
 const saving = ref(false)
 const savedOk = ref(false)
+// The photo (design D6, D7): the choice of this form, the stored token, and
+// the state of a photo that failed after the recipe was saved.
+const photoChoice = ref<PhotoChoice>({ kind: 'keep' })
+const storedPhoto = ref<string | null>(null)
+const uploading = ref(false)
+const photoFailure = ref<{ message: string; retryable: boolean } | null>(null)
+const photoAlertBox = ref<HTMLElement | null>(null)
+// Set while "Leave without photo" navigates: then only changed fields ask.
+const leavingWithoutPhoto = ref(false)
+// True once the recipe of this form was saved; a repeated save then sends the
+// recipe only when a field changed (design D6).
+const recipeSaved = ref(false)
 const fieldErrors = ref<Record<string, string>>({})
 const saveError = ref<{ title: string; message: string } | null>(null)
 const alertBox = ref<HTMLElement | null>(null)
@@ -87,10 +107,13 @@ const hasErrors = computed(
   () => saveError.value !== null || Object.keys(fieldErrors.value).length > 0,
 )
 
-// "Dirty" means the current form differs from the loaded snapshot (design D7).
-const dirty = computed(
+// "Dirty" means the current form differs from the loaded snapshot (design D7);
+// a changed photo counts as an unsaved change (photo spec).
+const fieldsDirty = computed(
   () => snapshot.value !== null && JSON.stringify(form.value) !== snapshot.value,
 )
+const photoDirty = computed(() => photoChoice.value.kind !== 'keep')
+const dirty = computed(() => fieldsDirty.value || photoDirty.value)
 
 // SelectButton never matches a null option value (review R5), so 0 stands
 // for "Not set" on screen and maps back to null in the form.
@@ -203,6 +226,7 @@ async function load() {
       form.value = formFromRecipe(detail)
       selectedTags.value = detail.tags.map((label) => ({ label, uses: null, create: false }))
       storedNr.value = detail.nr
+      storedPhoto.value = detail.photo
       takeSnapshot()
       ready.value = true
     } catch (error) {
@@ -265,21 +289,66 @@ async function failSave(error: unknown) {
   await focusAlert()
 }
 
+/** The photo step of the save: upload the chosen file or remove the photo (design D6). */
+async function savePhoto() {
+  const choice = photoChoice.value
+  if (choice.kind === 'keep') return
+  uploading.value = true
+  try {
+    if (choice.kind === 'new') {
+      // The answer carries the new token; the open form must show it (R3).
+      const saved = await uploadPhoto(recipeId.value, choice.file)
+      storedPhoto.value = saved.photo
+    } else {
+      await removePhoto(recipeId.value)
+      storedPhoto.value = null
+    }
+    // A choice the user made during the upload is not the one that was sent
+    // (R3): it stays open and the next save sends it.
+    if (photoChoice.value === choice) photoChoice.value = { kind: 'keep' }
+  } finally {
+    uploading.value = false
+  }
+}
+
+/** A photo that failed after the recipe was saved (design D6, mockup states 5 and 7). */
+async function failPhoto(error: unknown) {
+  if (error instanceof PhotoRefusedError) {
+    // The same file would fail again: drop it and ask for another one.
+    photoFailure.value = { message: error.message, retryable: false }
+    photoChoice.value = { kind: 'keep' }
+  } else {
+    // The backend is unreachable, or it answered an unexpected status, or a
+    // proxy answered without JSON: every other failed answer ends in the
+    // alert, and the file stays so "Try again" can repeat the upload.
+    photoFailure.value = {
+      message: 'The upload did not work. Try again, or leave without the photo.',
+      retryable: true,
+    }
+  }
+  await nextTick()
+  photoAlertBox.value?.focus()
+}
+
 async function save() {
   if (saving.value) return
   saving.value = true
   saveError.value = null
   fieldErrors.value = validate(form.value)
+  photoFailure.value = null
   if (Object.keys(fieldErrors.value).length > 0) {
     saving.value = false
     await focusAlert()
     return
   }
+  // Design D6: the recipe is saved first, then the photo. A repeated save
+  // sends the recipe only when a field changed, so it never makes a second
+  // recipe and never loses later changes. Each step reports its own errors:
+  // a failed photo never costs the recipe (spec).
+  let photoStep = false
   try {
-    let saved: RecipeDetail
-    if (editing) {
-      saved = await replaceRecipe(id, toWriteBody(form.value, storedNr.value))
-    } else {
+    if (recipeId.value === 0) {
+      let saved: RecipeDetail
       try {
         saved = await createRecipe(toWriteBody(form.value, nextNumber(recipes.value)))
       } catch (error) {
@@ -288,15 +357,42 @@ async function save() {
         recipes.value = (await fetchRecipes()).items
         saved = await createRecipe(toWriteBody(form.value, nextNumber(recipes.value)))
       }
+      recipeId.value = saved.id
+      storedNr.value = saved.nr
+      storedPhoto.value = saved.photo
+      recipeSaved.value = true
+      takeSnapshot()
+    } else if (!recipeSaved.value || fieldsDirty.value) {
+      // The first save of an edit form always sends the recipe (existing
+      // behaviour); a repeated save sends it only when a field changed (D6).
+      await replaceRecipe(recipeId.value, toWriteBody(form.value, storedNr.value))
+      recipeSaved.value = true
+      takeSnapshot()
+    }
+    photoStep = true
+    await savePhoto()
+    if (fieldsDirty.value || photoDirty.value) {
+      // A field or a photo choice changed while the photo was sent: the form
+      // stays so the change is not lost (review R3). The next save sends the
+      // recipe when a field changed, and the photo step then (D6).
+      toast.add({
+        severity: 'info',
+        summary: 'Recipe saved. You changed more; save again to store it.',
+        life: 5000,
+      })
+      return
     }
     savedOk.value = true
     toast.add({ severity: 'success', summary: 'Recipe saved.', life: 3000 })
-    await router.push(`/recipes/${saved.id}`)
+    await router.push(`/recipes/${recipeId.value}`)
   } catch (error) {
     if (error instanceof UnauthenticatedError) {
-      // The session ended while saving: the dialog opens above the form and
-      // the input stays (design D8, task 9.2).
+      // The session ended while saving or uploading: the dialog opens above the
+      // form and the input stays (design D8, task 9.2). The repeated save then
+      // skips the recipe step when nothing changed.
       loginDialogVisible.value = true
+    } else if (photoStep) {
+      await failPhoto(error)
     } else {
       await failSave(error)
     }
@@ -332,6 +428,11 @@ function askDiscard(): Promise<'accept' | 'reject'> {
 
 onBeforeRouteLeave(async () => {
   if (!dirty.value || savedOk.value) return true
+  if (leavingWithoutPhoto.value) {
+    // "Leave without photo" asks only when a field other than the photo changed (U2).
+    if (!fieldsDirty.value) return true
+    return (await askDiscard()) === 'accept'
+  }
   return (await askDiscard()) === 'accept'
 })
 
@@ -343,7 +444,17 @@ onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
 onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
 
 function cancel() {
-  router.push(editing ? `/recipes/${id}` : '/')
+  router.push(isEdit.value ? `/recipes/${recipeId.value}` : '/')
+}
+
+/** "Leave without photo": opens the detail view of the saved recipe (design D6). */
+async function leaveWithoutPhoto() {
+  leavingWithoutPhoto.value = true
+  try {
+    await router.push(`/recipes/${recipeId.value}`)
+  } finally {
+    leavingWithoutPhoto.value = false
+  }
 }
 
 function focusField(field: string) {
@@ -371,7 +482,7 @@ function focusField(field: string) {
   <form v-else-if="ready" class="recipe-form" novalidate @submit.prevent="save">
     <main class="container">
       <div class="form-head">
-        <RouterLink class="back" :to="editing ? `/recipes/${id}` : '/'">
+        <RouterLink class="back" :to="isEdit ? `/recipes/${recipeId}` : '/'">
           <svg
             width="18"
             height="18"
@@ -383,9 +494,9 @@ function focusField(field: string) {
           >
             <path d="M15 6l-6 6 6 6" />
           </svg>
-          {{ editing ? 'Recipe' : 'All recipes' }}
+          {{ isEdit ? 'Recipe' : 'All recipes' }}
         </RouterLink>
-        <h1>{{ editing ? 'Edit recipe' : 'New recipe' }}</h1>
+        <h1>{{ isEdit ? 'Edit recipe' : 'New recipe' }}</h1>
         <p>Only the name is required. Everything else can stay empty.</p>
       </div>
       <div v-if="hasErrors" ref="alertBox" class="alert" role="alert" tabindex="-1">
@@ -398,6 +509,12 @@ function focusField(field: string) {
             : {{ message }}
           </p>
           <p v-if="saveError">{{ saveError.message }}</p>
+        </div>
+      </div>
+      <div v-if="photoFailure" ref="photoAlertBox" class="alert" role="alert" tabindex="-1">
+        <div>
+          <strong>The recipe is saved, but the photo is not</strong>
+          <p>{{ photoFailure.message }}</p>
         </div>
       </div>
       <div class="form-grid">
@@ -470,6 +587,12 @@ function focusField(field: string) {
             <FieldError id="tags-error" :message="fieldErrors.tags" />
           </div>
         </section>
+        <RecipePhotoField
+          v-model="photoChoice"
+          :recipe-id="recipeId"
+          :stored-photo="storedPhoto"
+          :uploading="uploading"
+        />
         <section class="form-card wide" aria-labelledby="sec-details">
           <h2 id="sec-details">Details</h2>
           <div class="row three">
@@ -607,34 +730,62 @@ function focusField(field: string) {
     </main>
     <div class="action-bar">
       <div class="inner">
-        <button type="button" class="btn btn-text" @click="cancel">Cancel</button>
-        <button
-          ref="saveButtonRef"
-          type="submit"
-          class="btn"
-          :disabled="saving"
-          :aria-describedby="saving ? 'save-status' : undefined"
-        >
-          <span v-if="saving" class="spinner" aria-hidden="true"></span>
-          <svg
-            v-else
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.4"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
+        <template v-if="photoFailure">
+          <button type="button" class="btn btn-text" @click="leaveWithoutPhoto">
+            Leave without photo
+          </button>
+          <button v-if="photoFailure.retryable" type="button" class="btn" @click="save">
+            Try again
+          </button>
+          <button v-else type="submit" class="btn" :disabled="saving">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12l5 5L20 7" />
+            </svg>
+            Save changes
+          </button>
+        </template>
+        <template v-else>
+          <button type="button" class="btn btn-text" :disabled="uploading" @click="cancel">
+            Cancel
+          </button>
+          <button
+            ref="saveButtonRef"
+            type="submit"
+            class="btn"
+            :disabled="saving"
+            :aria-describedby="saving ? 'save-status' : undefined"
           >
-            <path d="M5 12l5 5L20 7" />
-          </svg>
-          {{ saving ? 'Saving …' : editing ? 'Save changes' : 'Create recipe' }}
-        </button>
+            <span v-if="saving" class="spinner" aria-hidden="true"></span>
+            <svg
+              v-else
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12l5 5L20 7" />
+            </svg>
+            {{ saving ? (uploading ? 'Uploading photo …' : 'Saving …') : isEdit ? 'Save changes' : 'Create recipe' }}
+          </button>
+        </template>
       </div>
       <span v-if="saving" id="save-status" class="visually-hidden" role="status"
-        >Saving, please wait.</span
+        >{{ uploading ? 'Uploading photo, please wait.' : 'Saving, please wait.' }}</span
       >
     </div>
   </form>

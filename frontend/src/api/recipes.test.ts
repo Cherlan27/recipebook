@@ -3,13 +3,18 @@ import {
   BackendUnavailableError,
   ConflictError,
   NotFoundError,
+  PhotoRefusedError,
+  UnauthenticatedError,
   ValidationError,
   createRecipe,
   deleteRecipe,
   fetchRecipe,
   fetchRecipes,
   fetchTags,
+  photoUrl,
+  removePhoto,
   replaceRecipe,
+  uploadPhoto,
   type RecipeWrite,
 } from './recipes'
 
@@ -265,5 +270,95 @@ describe('deleteRecipe', () => {
 
     stubFetch({ ok: false, status: 502 })
     await expect(deleteRecipe(5)).rejects.toBeInstanceOf(BackendUnavailableError)
+  })
+})
+
+describe('photoUrl', () => {
+  it('builds the address with the size and the current token', () => {
+    expect(photoUrl({ id: 5, photo: 'tok123' }, 'small')).toBe(
+      '/api/recipes/5/photo?size=small&v=tok123',
+    )
+    expect(photoUrl({ id: 5, photo: 'tok123' })).toBe('/api/recipes/5/photo?size=small&v=tok123')
+  })
+
+  it('leaves out the token of a recipe without a photo', () => {
+    expect(photoUrl({ id: 5, photo: null }, 'large')).toBe('/api/recipes/5/photo?size=large')
+  })
+})
+
+describe('uploadPhoto', () => {
+  const file = new File([new Uint8Array([1, 2, 3])], 'photo.jpg', { type: 'image/jpeg' })
+
+  it('puts the file as the body of the photo URL and returns the recipe', async () => {
+    const detail = { id: 5, nr: 1, name: 'Soup', photo: 'tok' }
+    const fetchMock = stubFetch({ ok: true, status: 200, json: () => Promise.resolve(detail) })
+
+    await expect(uploadPhoto(5, file)).resolves.toEqual(detail)
+    expect(fetchMock).toHaveBeenCalledWith('/api/recipes/5/photo', { method: 'PUT', body: file })
+  })
+
+  it.each([413, 415, 422])('throws PhotoRefusedError with the API message on %i', async (status) => {
+    stubFetch({
+      ok: false,
+      status,
+      json: () => Promise.resolve({ detail: { message: 'The photo is too large.' } }),
+    })
+
+    const error = await uploadPhoto(5, file).catch((caught) => caught)
+
+    expect(error).toBeInstanceOf(PhotoRefusedError)
+    expect(error.message).toBe('The photo is too large.')
+  })
+
+  it('throws PhotoRefusedError with the fallback message when the answer has no JSON', async () => {
+    // The proxy (Caddy) answers a body above its limit with 413 and no JSON.
+    stubFetch({
+      ok: false,
+      status: 413,
+      json: () => Promise.reject(new SyntaxError('Unexpected token < in JSON at position 0')),
+    })
+
+    const error = await uploadPhoto(5, file).catch((caught) => caught)
+
+    expect(error).toBeInstanceOf(PhotoRefusedError)
+    expect(error.message).toBe('This photo could not be accepted. Choose another one.')
+  })
+
+  it('throws NotFoundError on 404 and UnauthenticatedError on 401', async () => {
+    stubFetch({ ok: false, status: 404 })
+    await expect(uploadPhoto(999, file)).rejects.toBeInstanceOf(NotFoundError)
+
+    stubFetch({ ok: false, status: 401 })
+    await expect(uploadPhoto(5, file)).rejects.toBeInstanceOf(UnauthenticatedError)
+  })
+
+  it('throws BackendUnavailableError on a network error and on a 5xx status', async () => {
+    stubFetch(new TypeError('Failed to fetch'))
+    await expect(uploadPhoto(5, file)).rejects.toBeInstanceOf(BackendUnavailableError)
+
+    stubFetch({ ok: false, status: 500 })
+    await expect(uploadPhoto(5, file)).rejects.toBeInstanceOf(BackendUnavailableError)
+  })
+})
+
+describe('removePhoto', () => {
+  it('sends DELETE to the photo URL and resolves on 204', async () => {
+    const fetchMock = stubFetch({ ok: true, status: 204 })
+
+    await expect(removePhoto(5)).resolves.toBeUndefined()
+    expect(fetchMock).toHaveBeenCalledWith('/api/recipes/5/photo', { method: 'DELETE' })
+  })
+
+  it('throws NotFoundError on 404 and UnauthenticatedError on 401', async () => {
+    stubFetch({ ok: false, status: 404 })
+    await expect(removePhoto(999)).rejects.toBeInstanceOf(NotFoundError)
+
+    stubFetch({ ok: false, status: 401 })
+    await expect(removePhoto(5)).rejects.toBeInstanceOf(UnauthenticatedError)
+  })
+
+  it('throws BackendUnavailableError on a network error', async () => {
+    stubFetch(new TypeError('Failed to fetch'))
+    await expect(removePhoto(5)).rejects.toBeInstanceOf(BackendUnavailableError)
   })
 })

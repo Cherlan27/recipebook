@@ -589,3 +589,49 @@ describe('RecipeListView', () => {
     expect(firstSignal.aborted).toBe(true)
   })
 })
+describe('RecipeListView photos', () => {
+  it('shows the small photo on the card of a recipe with a photo', async () => {
+    stubRecipes([recipe(1, 3, 'Soup', { photo: 'tok1' })])
+
+    const { wrapper } = await mountOverview()
+
+    const card = wrapper.find('.card')
+    const image = card.find('.banner img.photo')
+    expect(image.attributes('src')).toBe('/api/recipes/1/photo?size=small&v=tok1')
+    expect(image.attributes('alt')).toBe('')
+    expect(image.attributes('loading')).toBe('lazy')
+  })
+
+  it('shows a placeholder on the card of a recipe without a photo when one listed recipe has a photo', async () => {
+    stubRecipes([
+      recipe(1, 3, 'Soup', { photo: 'tok1' }),
+      recipe(2, 7, 'Bread'),
+    ])
+
+    const { wrapper } = await mountOverview()
+
+    const cards = wrapper.findAll('.card')
+    expect(cards[1]!.find('.banner.is-empty .no-photo').exists()).toBe(true)
+    expect(cards[1]!.find('.banner img').exists()).toBe(false)
+  })
+
+  it('shows no photo area at all when no listed recipe has a photo', async () => {
+    stubRecipes([recipe(1, 3, 'Soup'), recipe(2, 7, 'Bread')])
+
+    const { wrapper } = await mountOverview()
+
+    expect(wrapper.find('.banner').exists()).toBe(false)
+    expect(wrapper.findAll('.card.banner-card')).toHaveLength(0)
+  })
+
+  it('replaces the photo by the placeholder when the image cannot be loaded', async () => {
+    stubRecipes([recipe(1, 3, 'Soup', { photo: 'tok1' })])
+
+    const { wrapper } = await mountOverview()
+    await wrapper.find('.banner img').trigger('error')
+
+    const banner = wrapper.find('.banner')
+    expect(banner.find('img').exists()).toBe(false)
+    expect(banner.find('.no-photo').exists()).toBe(true)
+  })
+})

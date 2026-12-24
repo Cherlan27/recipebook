@@ -58,6 +58,7 @@ async def test_list_entries_carry_the_overview_fields(client, db_session):
         "time_minutes": 25,
         "kids_favorite": 7,
         "tags": ["Pasta", "Quick"],
+        "photo": None,
     }
     assert "kid_friendly" not in entry
 

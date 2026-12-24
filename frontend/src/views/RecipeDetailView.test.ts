@@ -580,3 +580,38 @@ describe('the recipe page and its planned days (issue #33)', () => {
     expect(options!['message']).not.toContain('calendar')
   })
 })
+
+describe('RecipeDetailView photo', () => {
+  it('shows the large photo with the alt text of the recipe name', async () => {
+    stubWidth(true)
+    stubRecipe({ ...minimalRecipe, photo: 'tok1' })
+
+    const { wrapper } = await mountDetail()
+
+    const image = wrapper.find('.hero-photo img.photo')
+    expect(image.attributes('src')).toBe('/api/recipes/5/photo?size=large&v=tok1')
+    expect(image.attributes('alt')).toBe('Photo of Bread')
+  })
+
+  it('shows no photo and no placeholder without a photo', async () => {
+    stubWidth(true)
+    stubRecipe(minimalRecipe)
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('.hero-photo').exists()).toBe(false)
+    expect(wrapper.find('.hero-main.has-photo').exists()).toBe(false)
+  })
+
+  it('shows "Photo could not be loaded" when the image request fails', async () => {
+    stubWidth(true)
+    stubRecipe({ ...minimalRecipe, photo: 'tok1' })
+
+    const { wrapper } = await mountDetail()
+    await wrapper.find('.hero-photo img').trigger('error')
+
+    expect(wrapper.find('.hero-photo img').exists()).toBe(false)
+    expect(wrapper.find('.hero-photo').text()).toContain('Photo could not be loaded')
+    expect(wrapper.find('h1').text()).toBe('Bread')
+  })
+})

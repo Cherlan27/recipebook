@@ -13,10 +13,12 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from app.core.config import settings
 
 # Scripts load only from the own origin. PrimeVue adds <style> elements at
-# runtime, so styles need 'unsafe-inline'; scripts do not (design D7).
+# runtime, so styles need 'unsafe-inline'; scripts do not (design D7). Images
+# may also come from a `blob:` address: the recipe photo preview in the form
+# shows the chosen file through an object URL (recipe-photo design D10).
 CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-    "img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; "
+    "img-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'; "
     "frame-ancestors 'none'"
 )
 # One year, no includeSubDomains, no preload (design D7).

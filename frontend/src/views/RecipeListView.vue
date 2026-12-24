@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import Tag from 'primevue/tag'
@@ -8,6 +8,7 @@ import {
   UnauthenticatedError,
   fetchRecipes,
   fetchTags,
+  photoUrl,
   type RecipeListItem,
   type RecipeListParams,
   type TagUse,
@@ -31,6 +32,12 @@ const panelVisible = ref(false)
 const tagList = ref<TagUse[]>([])
 
 const searchText = ref(filters.value.q)
+
+// The photo area only exists when at least one listed recipe has a photo (U4):
+// below 640 px the CSS hides the empty banners anyway, so the list stays short.
+const anyPhoto = computed(() => (items.value ?? []).some((recipe) => Boolean(recipe.photo)))
+// Recipes whose photo image failed to load show the placeholder instead (spec).
+const failedPhotos = reactive(new Set<number>())
 
 const active = computed(() => activeCount(filters.value))
 const filterActive = computed(() => active.value > 0 || filters.value.q !== '')
@@ -335,7 +342,36 @@ function onFilterChange(next: Filters) {
 
       <ul v-else-if="items !== null" class="cards" :class="{ busy: loading }">
         <li v-for="recipe in items" :key="recipe.id">
-          <RouterLink class="card" :to="`/recipes/${recipe.id}`">
+          <RouterLink
+            class="card"
+            :class="{ 'banner-card': anyPhoto }"
+            :to="`/recipes/${recipe.id}`"
+          >
+            <div v-if="anyPhoto" class="banner" :class="{ 'is-empty': !recipe.photo }">
+              <img
+                v-if="recipe.photo && !failedPhotos.has(recipe.id)"
+                class="photo"
+                :src="photoUrl(recipe, 'small')"
+                alt=""
+                loading="lazy"
+                @error="failedPhotos.add(recipe.id)"
+              />
+              <span v-else class="no-photo">
+                <svg
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 13h18a9 7 0 0 1-18 0zM8 9c0-2 2-2 2-4M13 9c0-2 2-2 2-4" />
+                </svg>
+              </span>
+            </div>
             <div class="head">
               <span class="badge">{{ recipe.nr }}</span>
               <span class="name">{{ recipe.name }}</span>
