@@ -24,7 +24,7 @@ Fix: send the three files in parallel, with noise, and a photo clearly above 1 M
 
 - Recommendation: fix — a required scenario is not verified, and the untested format needs the most memory
 - Decision: fix
-- Status: fixed — the check sends the three noisy photos at the same time and the photo of the first check is 2.1 MB; measured in the Linux container: the app container peaked at 366 MiB (384593920 bytes) of 512 MB, no restart, no OOM kill; the numbers are in ADR 17, arc42 09 and design D3
+- Status: fixed — the check sends the three noisy photos at the same time and the photo of the first check is 2.1 MB; measured in the Linux container: the app container peaked at 393 MiB (412999680 bytes) of 512 MB, no restart, no OOM kill; the numbers are in ADR 17, arc42 09 and design D3
 
 #### R2 · MINOR · `backend/app/api/routes/photos.py:79`
 Only a failed `commit` removes the new files. When the database is locked, the `UPDATE` in line 81 fails first, outside the `try`, and both files stay. When the disk is full, the large file stays without the small one, and every retry can add more. Design D4 promises the cleanup.
