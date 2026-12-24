@@ -16,7 +16,15 @@ SLOW_FILE=.check-proxy-slow.tmp
 SLOW_RESULT=.check-proxy-slow-result.tmp
 COOKIE_FILE=.check-proxy-cookie.tmp
 PHOTO_FILE=.check-proxy-photo.tmp
-PHOTO_RECIPE_NR=101
+# The test photos of the photo checks, made once and used again (review R1).
+BIG_DIR=.check-proxy-big.tmp
+PHOTO_MID="$BIG_DIR/mid.jpg"
+PHOTO_BIG_JPEG="$BIG_DIR/big.jpg"
+PHOTO_BIG_PNG="$BIG_DIR/big.png"
+PHOTO_BIG_WEBP="$BIG_DIR/big.webp"
+CODE1_FILE=.check-proxy-code1.tmp
+CODE2_FILE=.check-proxy-code2.tmp
+CODE3_FILE=.check-proxy-code3.tmp
 SLOW_PID=
 HTTPS=https://localhost:18443
 HTTP=http://localhost:18080
@@ -39,8 +47,9 @@ cleanup() {
   [ -z "$SLOW_PID" ] || kill "$SLOW_PID" 2>/dev/null || true
   docker compose -p "$PROJECT" -f docker-compose.yml -f docker-compose.check.yml \
     --env-file "$ENV_FILE" down --volumes --remove-orphans >/dev/null 2>&1 || true
-  rm -rf data-check "$ENV_FILE" "$BODY_FILE" "$EMPTY_ENV_FILE" \
-    "$SLOW_FILE" "$SLOW_RESULT" "$COOKIE_FILE" "$PHOTO_FILE"
+  rm -rf data-check "$BIG_DIR" "$ENV_FILE" "$BODY_FILE" "$EMPTY_ENV_FILE" \
+    "$SLOW_FILE" "$SLOW_RESULT" "$COOKIE_FILE" "$PHOTO_FILE" \
+    "$CODE1_FILE" "$CODE2_FILE" "$CODE3_FILE"
 }
 trap cleanup EXIT
 
@@ -170,45 +179,77 @@ login_cookie() {
   [ "$code" = 200 ]
 }
 
-make_photo() { # $1: WIDTHxHEIGHT, $2: the file on the host
-  # The image is made with Pillow in the app container, so the host needs no
-  # tooling and the bytes are the real thing a phone would send.
-  local width="${1%x*}" height="${1#*x}"
-  compose exec -T recipebook python -c "
+build_test_photos() {
+  # Makes the test photos of the photo checks once (review R1): every image
+  # carries noise, and the bytes are the real thing a phone would send. The
+  # images are made in a throwaway container from the app image and without
+  # the memory limit of the deployment: a 64-megapixel image needs far more
+  # memory to be built than the 512 MB of the app container, and the check
+  # has to measure the app itself, not the image making.
+  [ -f "$PHOTO_MID" ] && [ -f "$PHOTO_BIG_JPEG" ] && [ -f "$PHOTO_BIG_PNG" ] && [ -f "$PHOTO_BIG_WEBP" ] && return 0
+  local image
+  image=$(compose images -q recipebook | head -1) || return 1
+  mkdir -p "$BIG_DIR" || return 1
+  # MSYS_NO_PATHCONV keeps Git Bash from turning the mount path into one of
+  # its own; on Linux the variable has no effect.
+  MSYS_NO_PATHCONV=1 docker run --rm --user "$(id -u):$(id -g)" -i \
+    -v "$(pwd)/$BIG_DIR:/work" "$image" python - >/dev/null <<'PY' || return 1
+import os
+
 from PIL import Image
-image = Image.new('RGB', ($width, $height), (200, 30, 30))
-image.paste((30, 30, 200), (0, 0, $width // 2, $height // 2))
-image.save('/tmp/check-photo.jpg', format='JPEG')
-" >/dev/null || return 1
-  compose cp recipebook:/tmp/check-photo.jpg "$2" >/dev/null || return 1
+
+
+def noise(width, height, block, mode="RGB"):
+    bw, bh = width // block, height // block
+    image = Image.frombytes(mode, (bw, bh), os.urandom(bw * bh * len(mode)))
+    return image.resize((width, height), Image.Resampling.NEAREST)
+
+
+# The photo of the proxy check: clearly above 1 MB (review R1).
+noise(3000, 2250, 8).save("/work/mid.jpg", format="JPEG", quality=88)
+# The three largest photos, sent at the same time (review R1): a progressive
+# JPEG of exactly 64 million pixels, a transparent PNG and a WebP, each of
+# 16 million pixels.
+noise(8000, 8000, 8).save("/work/big.jpg", format="JPEG", quality=85, progressive=True)
+noise(4000, 4000, 8, "RGBA").save("/work/big.png", format="PNG")
+noise(4000, 4000, 8).save("/work/big.webp", format="WEBP", quality=85)
+PY
 }
 
-photo_recipe_id() { # answers the id of the check recipe, created once
+photo_recipe_id() { # $1: the number, $2: the name; answers the id, created once
   # Creates the recipe (a 409 means an earlier check created it) and looks the
-  # id up by its number; 101 is PHOTO_RECIPE_NR.
-  local code body id
+  # id up by its number.
+  local nr="$1" name="$2" query code body id
+  query="${name// /%20}"
   code=$(curl -sk -o /dev/null -w "%{http_code}" -b "$COOKIE_FILE" -X POST "$HTTPS/api/recipes" \
-    -H "content-type: application/json" -d "{\"nr\": $PHOTO_RECIPE_NR, \"name\": \"Check soup\"}") || return 1
+    -H "content-type: application/json" -d "{\"nr\": $nr, \"name\": \"$name\"}") || return 1
   case "$code" in
     201 | 409) ;;
     *) return 1 ;;
   esac
-  body=$(curl -sk -b "$COOKIE_FILE" "$HTTPS/api/recipes?q=Check%20soup") || return 1
-  id=$(printf '%s' "$body" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);const hit=r.items.find(x=>x.nr===101);process.stdout.write(hit?String(hit.id):"")})') || return 1
+  body=$(curl -sk -b "$COOKIE_FILE" "$HTTPS/api/recipes?q=$query") || return 1
+  id=$(printf '%s' "$body" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const r=JSON.parse(s);const hit=r.items.find(x=>x.nr===$nr);process.stdout.write(hit?String(hit.id):'')})") || return 1
   [ -n "$id" ] && printf '%s' "$id"
+}
+
+upload_photo() { # $1: the recipe id, $2: the file, $3: the content type, $4: the file for the status code
+  curl -sk -o /dev/null -w "%{http_code}" -b "$COOKIE_FILE" -X PUT "$HTTPS/api/recipes/$1/photo" \
+    -H "content-type: $3" --data-binary "@$2" > "$4"
 }
 
 check_photo_through_proxy() {
   # Scenario "Photo through the proxy" (recipe-photo design D9): a photo of a
   # normal size passes the proxy, is stored by the app and is served back.
+  # The photo is clearly above 1 MB (review R1), so the check also fails
+  # against a 1 MB proxy limit.
   login_cookie || return 1
-  local id
-  id=$(photo_recipe_id) || return 1
-  make_photo 400x300 "$PHOTO_FILE" || return 1
-  local code served
-  code=$(curl -sk -o /dev/null -w "%{http_code}" -b "$COOKIE_FILE" -X PUT "$HTTPS/api/recipes/$id/photo" \
-    -H "content-type: image/jpeg" --data-binary "@$PHOTO_FILE") || return 1
-  [ "$code" = 200 ] || return 1
+  build_test_photos || return 1
+  local id size code served
+  id=$(photo_recipe_id 101 "Check soup") || return 1
+  size=$(wc -c < "$PHOTO_MID") || return 1
+  [ "$size" -gt 1000000 ] || return 1
+  code=$(upload_photo "$id" "$PHOTO_MID" image/jpeg "$CODE1_FILE") || return 1
+  [ "$(cat "$CODE1_FILE")" = 200 ] || return 1
   served=$(curl -sk -o /dev/null -w "%{http_code} %{content_type}" -b "$COOKIE_FILE" "$HTTPS/api/recipes/$id/photo") || return 1
   [ "$served" = "200 image/jpeg" ]
 }
@@ -226,24 +267,47 @@ check_photo_body_too_large() {
 
 check_largest_photos_in_container() {
   # Scenario "Largest photos in the container" (recipe-photo design D3): the
-  # largest allowed photo, a JPEG of exactly 64 million pixels, passes the
-  # proxy and the app stores it without the container restarting or being
-  # OOM-killed; the 512 MB limit holds.
+  # three largest allowed photos -- a progressive JPEG of exactly 64 million
+  # pixels and a transparent PNG and a WebP of 16 million pixels each, all
+  # with noise (review R1) -- pass the proxy and the app stores them at the
+  # same time without the container restarting or being OOM-killed; the
+  # 512 MB limit holds. Every file stays within the 15 MB upload limit.
   login_cookie || return 1
-  local id container restarts_before state_after
-  id=$(photo_recipe_id) || return 1
+  build_test_photos || return 1
+  local id1 id2 id3 container restarts_before state_after size peak
+  id1=$(photo_recipe_id 101 "Check soup") || return 1
+  id2=$(photo_recipe_id 102 "Check photo two") || return 1
+  id3=$(photo_recipe_id 103 "Check photo three") || return 1
   container=$(compose ps -q recipebook) || return 1
   restarts_before=$(docker inspect -f '{{.RestartCount}}' "$container") || return 1
-  make_photo 8000x8000 "$PHOTO_FILE" || return 1
-  local code
-  code=$(curl -sk -o /dev/null -w "%{http_code}" -b "$COOKIE_FILE" -X PUT "$HTTPS/api/recipes/$id/photo" \
-    -H "content-type: image/jpeg" --data-binary "@$PHOTO_FILE") || return 1
-  [ "$code" = 200 ] || return 1
+  for file in "$PHOTO_BIG_JPEG" "$PHOTO_BIG_PNG" "$PHOTO_BIG_WEBP"; do
+    size=$(wc -c < "$file") || return 1
+    [ "$size" -le 15728640 ] || return 1
+  done
+  # The three uploads go at the same time; each writes its status code.
+  upload_photo "$id1" "$PHOTO_BIG_JPEG" image/jpeg "$CODE1_FILE" &
+  local pid1=$!
+  upload_photo "$id2" "$PHOTO_BIG_PNG" image/png "$CODE2_FILE" &
+  local pid2=$!
+  upload_photo "$id3" "$PHOTO_BIG_WEBP" image/webp "$CODE3_FILE" &
+  local pid3=$!
+  wait "$pid1" "$pid2" "$pid3" || return 1
+  [ "$(cat "$CODE1_FILE")" = 200 ] && [ "$(cat "$CODE2_FILE")" = 200 ] && [ "$(cat "$CODE3_FILE")" = 200 ] || return 1
   local served
-  served=$(curl -sk -o /dev/null -w "%{http_code}" -b "$COOKIE_FILE" "$HTTPS/api/recipes/$id/photo") || return 1
-  [ "$served" = 200 ] || return 1
+  for id in "$id1" "$id2" "$id3"; do
+    served=$(curl -sk -o /dev/null -w "%{http_code}" -b "$COOKIE_FILE" "$HTTPS/api/recipes/$id/photo") || return 1
+    [ "$served" = 200 ] || return 1
+  done
   state_after=$(docker inspect -f '{{.RestartCount}} {{.State.OOMKilled}}' "$container") || return 1
-  [ "$state_after" = "$restarts_before false" ]
+  [ "$state_after" = "$restarts_before false" ] || return 1
+  # The measured memory of the Linux container (review R1): the cgroup peak
+  # of the app container since it started, in bytes.
+  # The path goes through sh -c: Git Bash would turn it into a host path.
+  peak=$(compose exec -T recipebook sh -c 'cat /sys/fs/cgroup/memory.peak' 2>/dev/null | tr -d '[:space:]') || true
+  case "$peak" in
+    '' | *[!0-9]*) echo "largest photos: the memory peak is not readable in the container" ;;
+    *) echo "largest photos: the app container peaked at $((peak / 1048576)) MiB ($peak bytes)" ;;
+  esac
 }
 
 check_memory_limit() {
