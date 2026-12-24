@@ -296,12 +296,16 @@ async function savePhoto() {
   uploading.value = true
   try {
     if (choice.kind === 'new') {
-      await uploadPhoto(recipeId.value, choice.file)
+      // The answer carries the new token; the open form must show it (R3).
+      const saved = await uploadPhoto(recipeId.value, choice.file)
+      storedPhoto.value = saved.photo
     } else {
       await removePhoto(recipeId.value)
       storedPhoto.value = null
     }
-    photoChoice.value = { kind: 'keep' }
+    // A choice the user made during the upload is not the one that was sent
+    // (R3): it stays open and the next save sends it.
+    if (photoChoice.value === choice) photoChoice.value = { kind: 'keep' }
   } finally {
     uploading.value = false
   }
@@ -367,9 +371,10 @@ async function save() {
     }
     photoStep = true
     await savePhoto()
-    if (fieldsDirty.value) {
-      // A field changed while the photo was sent: the form stays so the input
-      // is not lost (review R3). The next save sends the recipe again (D6).
+    if (fieldsDirty.value || photoDirty.value) {
+      // A field or a photo choice changed while the photo was sent: the form
+      // stays so the change is not lost (review R3). The next save sends the
+      // recipe when a field changed, and the photo step then (D6).
       toast.add({
         severity: 'info',
         summary: 'Recipe saved. You changed more; save again to store it.',

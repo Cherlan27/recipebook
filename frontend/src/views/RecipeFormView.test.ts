@@ -5,6 +5,7 @@ import ConfirmationEventBus from 'primevue/confirmationeventbus'
 import ToastEventBus from 'primevue/toasteventbus'
 import { mountWithPrimeVue } from '../test/mountWithPrimeVue'
 import { routes } from '../router'
+import RecipePhotoField from '../components/RecipePhotoField.vue'
 
 function response(status: number, body?: unknown) {
   return { ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) }
@@ -1114,6 +1115,88 @@ describe('RecipeFormView, photo', () => {
     const replaces = recipeJsonPuts(fetchMock)
     expect(replaces).toHaveLength(1)
     expect((replaces[0] as { steps: string }).steps).toBe('Chop the onion.')
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/9')
+  })
+
+  it('shows the stored photo of the upload answer while the form stays for a changed field', async () => {
+    // Review R3 correction: the open form takes the photo token of the upload
+    // answer, so it shows the stored photo and not "No photo yet".
+    let releaseUpload: () => void
+    const uploadGate = new Promise<void>((resolve) => {
+      releaseUpload = resolve
+    })
+    stubApi({
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
+      'POST /api/recipes': response(201, detailRecipe({ id: 9, nr: 1, photo: null })),
+      'PUT /api/recipes/9/photo': async () => {
+        await uploadGate
+        return response(200, detailRecipe({ id: 9, nr: 1, photo: 'tok9' }))
+      },
+    })
+
+    const { wrapper, router } = await mountForm('/recipes/new')
+    await wrapper.find('#name').setValue('Soup')
+    choosePhoto(wrapper, jpg())
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    // A field changes during the upload, so the form stays open (review R3).
+    await wrapper.find('#steps').setValue('Chop the onion.')
+    releaseUpload!()
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/new')
+    expect(wrapper.find('.photo-status').text()).toBe('Current photo')
+    expect(wrapper.find('.photo-preview img.photo').attributes('src')).toBe(
+      '/api/recipes/9/photo?size=small&v=tok9',
+    )
+  })
+
+  it('keeps a photo choice made during the upload, stays in the form and sends it on the next save', async () => {
+    // Review R3 correction: a choice the user makes during the upload is not
+    // the one that was sent; it stays and the next save sends it.
+    let releaseUpload: () => void
+    const uploadGate = new Promise<void>((resolve) => {
+      releaseUpload = resolve
+    })
+    const fetchMock = stubApi({
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
+      'POST /api/recipes': response(201, detailRecipe({ id: 9, nr: 1, photo: null })),
+      'PUT /api/recipes/9/photo': async () => {
+        await uploadGate
+        return response(200, detailRecipe({ id: 9, nr: 1, photo: 'tok9' }))
+      },
+      'DELETE /api/recipes/9/photo': response(204),
+      ...detailStubs(9, { photo: 'tok9' }),
+    })
+
+    const { wrapper, router } = await mountForm('/recipes/new')
+    await wrapper.find('#name').setValue('Soup')
+    choosePhoto(wrapper, jpg())
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    // While the photo is sent, the choice changes to "remove".
+    wrapper.findComponent(RecipePhotoField).vm.$emit('update:modelValue', { kind: 'remove' })
+    await flushPromises()
+    releaseUpload!()
+    await flushPromises()
+
+    // The form stays and the open choice is not lost.
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/new')
+    expect(wrapper.find('.photo-status').text()).toBe('The photo will be removed when you save')
+
+    // The next save sends the open choice.
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    const deletes = fetchMock.mock.calls.filter(
+      ([url, init]) =>
+        url === '/api/recipes/9/photo' &&
+        (init as { method?: string } | undefined)?.method === 'DELETE',
+    )
+    expect(deletes).toHaveLength(1)
     expect(router.currentRoute.value.fullPath).toBe('/recipes/9')
   })
 

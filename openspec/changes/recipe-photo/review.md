@@ -42,7 +42,7 @@ Fix: lock the fields while `saving` is true, or stay in the form when `fieldsDir
 
 - Recommendation: fix — silent loss of input, and the upload makes the time window long
 - Decision: fix
-- Status: fixed — the form stays when a field changed during the upload and the next save sends the recipe again
+- Status: fixed — the form stays when a field changed during the upload and the next save sends the recipe again. Correction after the review: the open form takes the photo token from the upload answer, and a photo choice made during the upload stays open and is sent by the next save
 
 #### R4 · MINOR · `backend/app/photos/images.py:114`
 Some PNG files are stored with wrong colors or rough edges.
