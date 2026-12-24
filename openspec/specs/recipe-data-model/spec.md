@@ -179,3 +179,12 @@ Upgrading a database without the search key SHALL add it and fill it for every e
 - **WHEN** the new version is started
 - **THEN** an `app.db.bak-*` backup exists, the application starts, and searching for a stored recipe with an umlaut in its name finds it
 - **AND** this is verified manually as part of the deployment check
+
+### Requirement: Recipes store the name of their photo
+The system SHALL store the name of the photo with the recipe, and SHALL allow it to be empty. The image itself SHALL NOT be stored in the database. Upgrading an existing database SHALL keep all recipes unchanged, without a photo.
+
+#### Scenario: Upgrade of a database with recipes
+- **GIVEN** a database of the previous version with two recipes, tags and a planned recipe
+- **WHEN** the migration runs
+- **THEN** all values, tags and planned recipes are unchanged
+- **AND** both recipes have no photo
