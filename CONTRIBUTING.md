@@ -125,7 +125,9 @@ Raspberry Pi from the branch (see the deployment section in the
 branch, so `main` never holds a finished-but-unarchived change. The archived
 change keeps `review.md` as the record of the review.
 
-**After the merge** – deploy on the Pi with `git pull && docker compose up -d --build`.
+**After the merge** – deploy on the Pi with `git pull && docker compose up -d --build`,
+then `docker compose up -d --no-deps --force-recreate caddy` so that Caddy loads a
+changed `Caddyfile`.
 With an SSH host `pi` in `~/.ssh/config`, the coordinator runs `deploy.command` and
 `deploy.health_check` from `.claude/workflow.yaml` after your approval.
 The coordinator deletes the worktree and the branch (locally and on GitHub).
