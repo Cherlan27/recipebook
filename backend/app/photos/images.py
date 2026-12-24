@@ -97,6 +97,7 @@ def _make(image: PilImage) -> PhotoVersions:
     # not need its full memory (design D3); an MPO counts as a JPEG here.
     if image.format in ("JPEG", "MPO"):
         image.draft(None, (VERSION_SIZES["large"], VERSION_SIZES["large"]))
+    image = _normalize(image)
     image.thumbnail((VERSION_SIZES["large"], VERSION_SIZES["large"]))  # never enlarges
     image = _prepare(image)
     return PhotoVersions(
@@ -105,21 +106,42 @@ def _make(image: PilImage) -> PhotoVersions:
     )
 
 
+def _normalize(image: PilImage) -> PilImage:
+    """Modes the thumbnail would mishandle, fixed before the shrinking (review R4).
+
+    A palette image shrinks without smoothing and a 16-bit grey image is
+    clamped to 8 bit, so both become plain modes first. A palette image keeps
+    its transparency as alpha.
+    """
+    if image.mode == "P":
+        if "transparency" in image.info:
+            return image.convert("RGBA")
+        return image.convert("RGB")
+    if image.mode == "I;16":
+        # The high byte of every 16-bit sample is the 8-bit tone (value // 256);
+        # a direct convert("L") would clamp 30000 to 255 instead.
+        samples = memoryview(image.tobytes())  # little endian in memory
+        return Image.frombytes("L", image.size, bytes(samples[1::2]))
+    return image
+
+
 def _prepare(image: PilImage) -> PilImage:
-    """Straighten by the EXIF rotation, transparency on white, embedded profile to sRGB."""
+    """Straighten by the EXIF rotation, embedded profile to sRGB, transparency on white."""
     image = ImageOps.exif_transpose(image) or image
-    if image.mode in ("RGBA", "LA", "PA") or (image.mode == "P" and "transparency" in image.info):
-        rgba = image.convert("RGBA")
-        white = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
-        image = Image.alpha_composite(white, rgba)
+    # The profile goes first: the transparency composite drops it (review R4a).
     profile = image.info.get("icc_profile")
     if profile:
         try:
             source = ImageCms.ImageCmsProfile(io.BytesIO(profile))
-            image = ImageCms.profileToProfile(image, source, ImageCms.createProfile("sRGB"), outputMode="RGB")
+            output = "RGBA" if image.mode in ("RGBA", "LA") else "RGB"
+            image = ImageCms.profileToProfile(image, source, ImageCms.createProfile("sRGB"), outputMode=output)
         except Exception:
             # A color profile that cannot be read is ignored (design D3).
             pass
+    if image.mode in ("RGBA", "LA", "PA") or (image.mode == "P" and "transparency" in image.info):
+        rgba = image.convert("RGBA")
+        white = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+        image = Image.alpha_composite(white, rgba)
     if image.mode != "RGB":
         image = image.convert("RGB")
     return image

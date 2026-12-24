@@ -5,7 +5,7 @@ import struct
 import zlib
 
 import pytest
-from PIL import Image, ImageCms
+from PIL import Image, ImageCms, ImageStat
 from PIL.TiffImagePlugin import IFDRational
 
 from app.photos.images import (
@@ -80,6 +80,64 @@ def mpo_bytes() -> bytes:
     return data
 
 
+def swapped_rg_profile() -> bytes:
+    """The sRGB profile with the red and green primaries swapped, so a
+    conversion through it exchanges the red and green channels. Built by
+    exchanging the two 20-byte `XYZ ` tag payloads of the sRGB profile."""
+    data = bytearray(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
+    count = struct.unpack(">I", data[128:132])[0]
+    tags: dict[bytes, tuple[int, int]] = {}
+    for index in range(count):
+        entry = 132 + index * 12
+        tag = bytes(data[entry:entry + 4])
+        offset, size = struct.unpack(">II", data[entry + 4:entry + 12])
+        tags[tag] = (offset, size)
+    (red_offset, red_size), (green_offset, green_size) = tags[b"rXYZ"], tags[b"gXYZ"]
+    assert red_size == green_size
+    data[red_offset:red_offset + red_size], data[green_offset:green_offset + green_size] = (
+        data[green_offset:green_offset + green_size],
+        data[red_offset:red_offset + red_size],
+    )
+    return bytes(data)
+
+
+def checkerboard(size: int, tile: int = 100) -> Image.Image:
+    """A fine black and white pattern of 1-pixel squares, built from one tile."""
+    small = Image.new("L", (tile, tile))
+    pixels = small.load()
+    for y in range(tile):
+        for x in range(tile):
+            pixels[x, y] = 0 if (x + y) % 2 == 0 else 255
+    image = Image.new("L", (size, size))
+    for top in range(0, size, tile):
+        for left in range(0, size, tile):
+            image.paste(small, (left, top))
+    return image
+
+
+def gray16_png(value: int, size: tuple[int, int] = (200, 150)) -> bytes:
+    """A 16-bit grey PNG built by hand (bit depth 16, colour type 0)."""
+    width, height = size
+    sample = bytes([value >> 8, value & 0xFF])  # big endian, as PNG stores it
+    raw = b"".join(b"\x00" + sample * width for _ in range(height))
+
+    def chunk(tag: bytes, data: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(data))
+            + tag
+            + data
+            + struct.pack(">I", zlib.crc32(tag + data))
+        )
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 16, 0, 0, 0, 0)
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", ihdr)
+        + chunk(b"IDAT", zlib.compress(raw))
+        + chunk(b"IEND", b"")
+    )
+
+
 def jpeg_with_broken_profile() -> bytes:
     """A valid JPEG whose embedded color profile is garbage bytes."""
     buffer = io.BytesIO()
@@ -106,6 +164,65 @@ def test_transparent_png_goes_on_white():
     # The whole image was transparent, so every pixel is the white background.
     assert image.getpixel((0, 0)) == (255, 255, 255)
     assert image.getpixel((299, 299)) == (255, 255, 255)
+
+
+def test_transparent_png_with_a_color_profile_is_converted_like_its_rgb_twin():
+    # Review R4(a): the transparency composite must not drop the color profile.
+    # An opaque RGBA image goes through the same conversion as its RGB twin.
+    profile = swapped_rg_profile()
+    source = (40, 200, 80)
+
+    rgb_buffer = io.BytesIO()
+    Image.new("RGB", (300, 300), source).save(
+        rgb_buffer, format="PNG", icc_profile=profile
+    )
+    rgba_buffer = io.BytesIO()
+    Image.new("RGBA", (300, 300), (*source, 255)).save(
+        rgba_buffer, format="PNG", icc_profile=profile
+    )
+
+    rgb_stored = open_jpeg(make_versions(rgb_buffer.getvalue()).large).getpixel((10, 10))
+    rgba_stored = open_jpeg(make_versions(rgba_buffer.getvalue()).large).getpixel((10, 10))
+
+    # The profile is not sRGB, so the conversion really changes the colors ...
+    assert rgb_stored != source
+    # ... and the image with transparency ends in the same colors (review R4a).
+    assert all(abs(a - b) <= 2 for a, b in zip(rgb_stored, rgba_stored))
+
+
+def test_fine_palette_pattern_is_smoothed_like_its_grey_twin():
+    # Review R4(b): a palette PNG above the large size is smoothed when it is
+    # shrunk, like the same pattern in "L".
+    pattern = checkerboard(1700)
+
+    palette_buffer = io.BytesIO()
+    pattern.convert("P").save(palette_buffer, format="PNG")
+    grey_buffer = io.BytesIO()
+    pattern.save(grey_buffer, format="PNG")
+
+    palette_mean = ImageStat.Stat(open_jpeg(make_versions(palette_buffer.getvalue()).large)).mean[0]
+    grey_mean = ImageStat.Stat(open_jpeg(make_versions(grey_buffer.getvalue()).large)).mean[0]
+
+    # The 1-pixel pattern averages out to grey (the palette bug made it black),
+    # and both paths end in the same mean.
+    assert 100 < palette_mean < 155
+    assert abs(palette_mean - grey_mean) <= 4
+
+
+def test_16_bit_grey_png_keeps_its_tone():
+    # Review R4(c): 30000 of 65535 is a dark grey, not white.
+    data = gray16_png(30000)
+    assert open_image_mode(data) == "I;16"
+
+    versions = make_versions(data)
+
+    pixel = open_jpeg(versions.large).getpixel((10, 10))
+    assert abs(pixel[0] - 117) <= 3  # 30000 >> 8 is 117
+    assert pixel[0] == pixel[1] == pixel[2]
+
+
+def open_image_mode(data: bytes) -> str:
+    return Image.open(io.BytesIO(data)).mode
 
 
 def test_embedded_color_profile_is_converted_and_not_kept():
