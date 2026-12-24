@@ -24,7 +24,7 @@ Fix: send the three files in parallel, with noise, and a photo clearly above 1 M
 
 - Recommendation: fix — a required scenario is not verified, and the untested format needs the most memory
 - Decision: fix
-- Status: open
+- Status: fixed — the check sends the three noisy photos at the same time and the photo of the first check is 2.1 MB; measured in the Linux container: the app container peaked at 366 MiB (384593920 bytes) of 512 MB, no restart, no OOM kill; the numbers are in ADR 17, arc42 09 and design D3
 
 #### R2 · MINOR · `backend/app/api/routes/photos.py:79`
 Only a failed `commit` removes the new files. When the database is locked, the `UPDATE` in line 81 fails first, outside the `try`, and both files stay. When the disk is full, the large file stays without the small one, and every retry can add more. Design D4 promises the cleanup.
@@ -33,7 +33,7 @@ Fix: put `write_versions`, `execute` and `commit` into the same `try`; test both
 
 - Recommendation: fix — a few lines, and the design asks for it
 - Decision: fix
-- Status: open
+- Status: fixed — write, execute and commit share one try; both cases have a test
 
 #### R3 · MINOR · `frontend/src/views/RecipeFormView.vue:370`
 Input typed during the upload is lost without a question. The fields stay editable while the photo is sent, which can take up to 30 seconds. After the upload the form sets `savedOk` and leaves, although `fieldsDirty` is true.
@@ -42,7 +42,7 @@ Fix: lock the fields while `saving` is true, or stay in the form when `fieldsDir
 
 - Recommendation: fix — silent loss of input, and the upload makes the time window long
 - Decision: fix
-- Status: open
+- Status: fixed — the form stays when a field changed during the upload and the next save sends the recipe again
 
 #### R4 · MINOR · `backend/app/photos/images.py:114`
 Some PNG files are stored with wrong colors or rough edges.
@@ -53,7 +53,7 @@ Fix: read the profile before the composite; convert palette images before `thumb
 
 - Recommendation: fix — (a) breaks the design; (b) and (c) are rare, defer them if the fix costs too much memory
 - Decision: fix
-- Status: open
+- Status: fixed — the profile is read before the composite, palette and 16-bit grey images are normalized before the thumbnail, with a non-sRGB profile in the test. Note: (b) did not reproduce with the pinned Pillow 13.0.0 (its thumbnail smooths palette images); the normalization keeps the smoothing guaranteed on any Pillow
 
 #### R5 · MINOR · `frontend/src/views/RecipeFormView.vue:321`
 When removing a photo fails, the form talks about an upload: "The recipe is saved, but the photo is not. The upload did not work. Try again, or leave without the photo." The button "Leave without photo" then opens a recipe that still has its photo. While removing, the save button also says "Uploading photo …". The mockups and the spec have no text for this case.
@@ -68,7 +68,7 @@ Proof: probe test with a rejected `DELETE`; the button text was read in the code
 ### Nits
 - N1 · `frontend/ui-checks/photo.check.mjs:144` — the scenario also says that the names in one row are aligned; no check measures it. My probe did: they are aligned.
   - Decision: fix
-  - Status: open
+  - Status: fixed — the overview check measures the two name lines at 1280 px
 - N2 · `frontend/src/components/RecipePhotoField.vue:136` — the error of a refused file stays visible after "Undo", "Keep photo" or "Remove photo"; clear `photoError` there.
   - Decision: fix
-  - Status: open
+  - Status: fixed — `setChoice` clears the error; one test covers the three buttons
