@@ -1073,6 +1073,50 @@ describe('RecipeFormView, photo', () => {
     expect(router.currentRoute.value.fullPath).toBe('/recipes/4/edit')
   })
 
+  it('stays on the form when a field changed during the upload, and keeps the input', async () => {
+    // Review R3: input typed while the photo is sent must not be lost.
+    let releaseUpload: () => void
+    const uploadGate = new Promise<void>((resolve) => {
+      releaseUpload = resolve
+    })
+    const fetchMock = stubApi({
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
+      'POST /api/recipes': response(201, detailRecipe({ id: 9, nr: 1, photo: null })),
+      'PUT /api/recipes/9/photo': async () => {
+        await uploadGate
+        return response(200, detailRecipe({ id: 9, nr: 1, photo: 'tok9' }))
+      },
+      'PUT /api/recipes/9': response(200, detailRecipe({ id: 9, nr: 1, photo: 'tok9' })),
+      ...detailStubs(9, { photo: 'tok9' }),
+    })
+
+    const { wrapper, router } = await mountForm('/recipes/new')
+    await wrapper.find('#name').setValue('Soup')
+    choosePhoto(wrapper, jpg())
+    await flushPromises()
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    // The user types into "Steps" while the photo is still being sent.
+    await wrapper.find('#steps').setValue('Chop the onion.')
+    releaseUpload!()
+    await flushPromises()
+
+    // The form stays open and the typed text is still there (review R3).
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/new')
+    expect((wrapper.find('#steps').element as HTMLTextAreaElement).value).toBe('Chop the onion.')
+    expect(postsTo(fetchMock)).toHaveLength(1)
+
+    // The next save sends the changed recipe and then opens the detail view.
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(postsTo(fetchMock)).toHaveLength(1)
+    const replaces = recipeJsonPuts(fetchMock)
+    expect(replaces).toHaveLength(1)
+    expect((replaces[0] as { steps: string }).steps).toBe('Chop the onion.')
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/9')
+  })
+
   it('disables the submit button and shows "Uploading photo …" while the photo is sent', async () => {
     stubApi({
       'GET /api/recipes': response(200, { items: [], total: 0 }),

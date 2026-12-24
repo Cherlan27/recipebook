@@ -367,6 +367,16 @@ async function save() {
     }
     photoStep = true
     await savePhoto()
+    if (fieldsDirty.value) {
+      // A field changed while the photo was sent: the form stays so the input
+      // is not lost (review R3). The next save sends the recipe again (D6).
+      toast.add({
+        severity: 'info',
+        summary: 'Recipe saved. You changed more; save again to store it.',
+        life: 5000,
+      })
+      return
+    }
     savedOk.value = true
     toast.add({ severity: 'success', summary: 'Recipe saved.', life: 3000 })
     await router.push(`/recipes/${recipeId.value}`)
