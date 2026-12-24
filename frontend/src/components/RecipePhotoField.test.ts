@@ -171,6 +171,39 @@ describe('RecipePhotoField', () => {
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
+  it('clears the error of a refused file on "Remove photo", "Keep photo" and "Undo"', async () => {
+    // Review N2: the error of a refused file must not stay after the choice
+    // buttons.
+    const wrapper = mountField({ kind: 'keep' }, 'tok1')
+    const click = async (text: string) => {
+      await wrapper
+        .findAll('.photo-buttons button')
+        .find((button) => button.text() === text)!
+        .trigger('click')
+      await flushPromises()
+    }
+
+    chooseFile(wrapper, pdf())
+    await flushPromises()
+    expect(wrapper.find('.field-error[role="alert"]').exists()).toBe(true)
+    await click('Remove photo')
+    expect(wrapper.find('.field-error[role="alert"]').exists()).toBe(false)
+
+    chooseFile(wrapper, pdf())
+    await flushPromises()
+    expect(wrapper.find('.field-error[role="alert"]').exists()).toBe(true)
+    await click('Keep photo')
+    expect(wrapper.find('.field-error[role="alert"]').exists()).toBe(false)
+
+    chooseFile(wrapper, jpg())
+    await flushPromises()
+    chooseFile(wrapper, pdf())
+    await flushPromises()
+    expect(wrapper.find('.field-error[role="alert"]').exists()).toBe(true)
+    await click('Undo')
+    expect(wrapper.find('.field-error[role="alert"]').exists()).toBe(false)
+  })
+
   it('clears the error and shows the preview for a suitable file after an error', async () => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:preview')
     const wrapper = mountField()

@@ -41,6 +41,8 @@ watch(
 
 function setChoice(value: PhotoChoice) {
   choice.value = value
+  // The error of a refused file does not belong to a new choice (review N2).
+  photoError.value = null
   emit('update:modelValue', value)
 }
 
