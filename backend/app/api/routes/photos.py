@@ -73,13 +73,15 @@ async def upload_photo(recipe_id: int, request: Request, db: AsyncSession = Depe
         raise HTTPException(status_code=422, detail={"message": str(exc)}) from exc
 
     # Order of file and database (design D4): write, commit the token, then delete
-    # the old files; a failed commit removes the new files and keeps the old photo.
-    # A recipe deleted meanwhile gets a 404, and its new files go away too.
+    # the old files. Any failure of the three steps -- a full disk while writing,
+    # a locked database on the UPDATE or a failed commit -- removes the new files
+    # and keeps the old photo. A recipe deleted meanwhile gets a 404, and its new
+    # files go away too.
     token = new_token()
-    write_versions(token, versions)
-    old_token = recipe.photo
-    result = await db.execute(update(Recipe).where(Recipe.id == recipe_id).values(photo=token))
     try:
+        write_versions(token, versions)
+        old_token = recipe.photo
+        result = await db.execute(update(Recipe).where(Recipe.id == recipe_id).values(photo=token))
         await db.commit()
     except Exception:
         delete_versions(token)

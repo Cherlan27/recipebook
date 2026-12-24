@@ -292,6 +292,54 @@ async def test_failed_commit_leaves_no_new_file_and_keeps_the_old_photo(
     assert [path.name for path in stored_files()] == [f"{old}-large.jpg", f"{old}-small.jpg"]
 
 
+async def test_locked_database_leaves_no_new_file_and_keeps_the_old_photo(
+    client, db_session, tmp_path
+):
+    # Design D4 (review R2): the UPDATE runs before the commit. When the
+    # database is locked by another connection, the new files must still go
+    # away and the old photo stay.
+    await make_recipe(db_session)
+    old = client.put("/api/recipes/1/photo", content=jpeg_bytes()).json()["photo"]
+
+    blocker = sqlite3.connect(tmp_path / "recipes.db", timeout=0.2)
+    blocker.execute("BEGIN IMMEDIATE")
+    try:
+        with pytest.raises(OperationalError):
+            client.put("/api/recipes/1/photo", content=png_bytes())
+
+        assert client.get("/api/recipes/1").json()["photo"] == old
+        assert [path.name for path in stored_files()] == [
+            f"{old}-large.jpg",
+            f"{old}-small.jpg",
+        ]
+    finally:
+        blocker.rollback()
+        blocker.close()
+
+
+async def test_full_disk_while_writing_leaves_no_new_file_and_keeps_the_old_photo(
+    client, db_session, monkeypatch
+):
+    # Design D4 (review R2): the disk fills up while the small version is
+    # written. The large file that is already there must be removed again.
+    await make_recipe(db_session)
+    old = client.put("/api/recipes/1/photo", content=jpeg_bytes()).json()["photo"]
+
+    real_write_bytes = Path.write_bytes
+
+    def write_small_fails(self, data):
+        if self.name.endswith("-small.jpg"):
+            raise OSError(28, "No space left on device")
+        return real_write_bytes(self, data)
+
+    monkeypatch.setattr(Path, "write_bytes", write_small_fails)
+    with pytest.raises(OSError):
+        client.put("/api/recipes/1/photo", content=png_bytes())
+
+    assert client.get("/api/recipes/1").json()["photo"] == old
+    assert [path.name for path in stored_files()] == [f"{old}-large.jpg", f"{old}-small.jpg"]
+
+
 # --- GET: the photo is served -----------------------------------------------------------
 
 
