@@ -141,7 +141,7 @@ export default function register(check, { shots }) {
   // Scenario "Recipes with and without a photo" (recipe-ui spec): the list is
   // filtered to the two recipes of this check, so parallel checks cannot add
   // a photo to the second card meanwhile.
-  check('photos and placeholders on the overview', [true, true, true, true], async (page) => {
+  check('photos and placeholders on the overview', [true, true, true, true, true], async (page) => {
     const withPhoto = await createRecipe(page, 931, 'Foto Unten Zzz', 'fotounten')
     await createRecipe(page, 932, 'Foto Oben Zzz', 'fotounten')
     await uploadPhoto(page, withPhoto, 1600, 900)
@@ -155,6 +155,13 @@ export default function register(check, { shots }) {
       .nth(1)
       .locator('.banner.is-empty .no-photo')
       .count()
+    // The scenario also says that the names in one row are aligned: the two
+    // cards stand side by side at 1280 px and their names share the same line.
+    const nameTops = await page
+      .locator('.card .head .name')
+      .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().top))
+    const namesAligned =
+      nameTops.length === 2 && Math.abs(nameTops[0] - nameTops[1]) <= 1
 
     await page.setViewportSize({ width: 390, height: 850 })
     await openOverviewTagged(page, 'fotounten')
@@ -171,6 +178,7 @@ export default function register(check, { shots }) {
       secondHiddenOnPhone,
       // The photo has an empty alternative text; the name next to it is the link.
       (await page.locator('.card').nth(0).locator('.banner img').getAttribute('alt')) === '',
+      namesAligned,
     ]
   })
 
