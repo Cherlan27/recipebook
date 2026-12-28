@@ -1,6 +1,8 @@
 """The bulk import command (issue #48): reading, checking, planning and writing."""
 
+import asyncio
 import json
+import signal
 import sqlite3
 import sys
 import threading
@@ -40,6 +42,8 @@ class Env:
         path = self.import_dir / name
         if isinstance(content, bytes):
             path.write_bytes(content)
+        elif isinstance(content, str):
+            path.write_text(content, encoding="utf-8")
         else:
             path.write_text(json.dumps(content), encoding="utf-8")
         return path
@@ -99,15 +103,22 @@ def run_import(env, write=False, name="collection.json", content=None):
     box = {}
 
     def call():
-        # The CLI opens its own event loop, so it runs outside the test loop (anyio).
         box["code"] = cli.main(argv)
 
-    thread = threading.Thread(target=call)
     try:
         sys.stdout, sys.stderr = out_buf, err_buf
-        thread.start()
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            # No event loop here: the command runs in the main thread, so a real
+            # signal reaches its handler (handlers work only in the main thread).
+            call()
+        else:
+            # The CLI opens its own event loop, so inside a test loop it needs a thread.
+            thread = threading.Thread(target=call)
+            thread.start()
+            thread.join()
     finally:
-        thread.join()
         sys.stdout, sys.stderr = real_out, real_err
     return box["code"], out_buf.text, err_buf.text
 
@@ -125,17 +136,19 @@ def test_missing_file_names_it_and_writes_nothing(env):
 
     assert code != 0
     assert "nope.json" in (out + err).lower()
+    assert "does not exist" in (out + err).lower()
     assert state(env.database_path, env.upload_path) == before
 
 
 def test_broken_json_stops_with_the_reason(env):
     before = state(env.database_path, env.upload_path)
-    path = env.write_json('{"name": "Curry"', name="collection.json")
+    env.write_json('{"name": "Curry"', name="collection.json")  # raw, not a JSON string
 
     code, out, err = run_import(env)
 
     assert code != 0
     assert "collection.json" in (out + err)
+    assert "not valid json" in (out + err).lower()
     assert state(env.database_path, env.upload_path) == before
 
 
@@ -158,6 +171,7 @@ def test_json_object_instead_of_a_list_stops(env):
 
     assert code != 0
     assert "collection.json" in (out + err)
+    assert "list of recipes" in (out + err).lower()
     assert state(env.database_path, env.upload_path) == before
 
 
@@ -460,6 +474,36 @@ def jpeg_bytes(size: tuple[int, int], color=(200, 30, 30)) -> bytes:
     return buffer.getvalue()
 
 
+def jpeg_with_location_and_comment(size: tuple[int, int] = (2000, 1000)) -> bytes:
+    """A JPEG whose EXIF carries a GPS location and a JPEG comment; a minimal
+    little-endian TIFF: IFD0 with one GPSInfo pointer, one GPS IFD."""
+    gps_offset = 26  # 8-byte TIFF header + 2 + 12 + 4 for IFD0
+    lat_offset = gps_offset + 2 + 5 * 12 + 4  # after the GPS IFD
+    lon_offset = lat_offset + 24
+    ifd0 = struct.pack("<H", 1)
+    ifd0 += struct.pack("<HHII", 0x8825, 4, 1, gps_offset)  # GPSInfo pointer
+    ifd0 += struct.pack("<I", 0)
+    gps = struct.pack("<H", 5)
+    gps += struct.pack("<HHI", 0x0000, 1, 4) + b"\x02\x03\x00\x00"  # GPSVersionID
+    gps += struct.pack("<HHI", 0x0001, 2, 2) + b"N\x00\x00\x00"  # GPSLatitudeRef
+    gps += struct.pack("<HHII", 0x0002, 5, 3, lat_offset)  # GPSLatitude
+    gps += struct.pack("<HHI", 0x0003, 2, 2) + b"E\x00\x00\x00"  # GPSLongitudeRef
+    gps += struct.pack("<HHII", 0x0004, 5, 3, lon_offset)  # GPSLongitude
+    gps += struct.pack("<I", 0)
+    tiff = (
+        b"II*\x00"
+        + struct.pack("<I", 8)
+        + ifd0
+        + gps
+        + struct.pack("<IIIIII", 52, 1, 0, 1, 24, 1)  # 52 degrees 0 min 24 s
+        + struct.pack("<IIIIII", 13, 1, 0, 1, 0, 1)  # 13 degrees 0 min 0 s
+    )
+    image = Image.new("RGB", size, (200, 30, 30))
+    buffer = io.BytesIO()
+    image.save(buffer, format="JPEG", exif=b"Exif\x00\x00" + tiff, comment=b"a private comment")
+    return buffer.getvalue()
+
+
 def png_with_big_header(size: tuple[int, int]) -> bytes:
     """A small, valid PNG whose header declares other dimensions; the pixel check
     refuses it from the header alone, as the upload does (design D3)."""
@@ -471,7 +515,7 @@ def png_with_big_header(size: tuple[int, int]) -> bytes:
     return bytes(patched)
 
 
-BAD_PHOTO_FILES = ["../secret.jpg", "..\secret.jpg", "/etc/secret.jpg", "sub/secret.jpg", "..", ""]
+BAD_PHOTO_FILES = ["../secret.jpg", r"..\secret.jpg", "/etc/secret.jpg", "sub/secret.jpg", "..", ""]
 
 
 @pytest.mark.parametrize("photo_file", BAD_PHOTO_FILES)
@@ -523,7 +567,12 @@ def test_photo_folder_that_is_missing_stops_the_command(env):
 
 async def test_photo_is_imported_like_an_upload(api):
     api.env.source_photos.mkdir(parents=True)
-    (api.env.source_photos / "curry.jpg").write_bytes(jpeg_bytes((2000, 1000)))
+    source = jpeg_with_location_and_comment()
+    # The source really carries a location in its EXIF and a comment.
+    source_image = Image.open(io.BytesIO(source))
+    assert source_image.getexif().get_ifd(0x8825)
+    assert source_image.info.get("comment")
+    (api.env.source_photos / "curry.jpg").write_bytes(source)
     content = [{"name": "Curry", "photo_file": "curry.jpg"}]
 
     code, out, err = run_import(api.env, write=True, content=content)
@@ -536,7 +585,8 @@ async def test_photo_is_imported_like_an_upload(api):
     image = Image.open(io.BytesIO(response.content))
     assert image.format == "JPEG"
     assert max(image.size) == 1600  # at most 1600 pixels on the longest side
-    assert "exif" not in image.info and not image.info.get("comment")  # no metadata
+    # No metadata: neither the EXIF with the location nor the comment survives.
+    assert "exif" not in image.info and not image.info.get("comment")
 
 
 def test_photos_that_cannot_be_used_are_reported_and_the_recipes_stay_without_them(env):
@@ -651,8 +701,8 @@ def test_failure_while_saving_imports_nothing_and_removes_the_photos(env, monkey
 
     monkeypatch.setattr(recipe_import, "make_versions", make_then_take_a_number)
     content = [
-        {"name": "Curry", "photo_file": "a.jpg"},
-        {"name": "Bread", "photo_file": "b.jpg"},
+        {"name": "Curry", "photo_file": "a.jpg", "tags": ["Quick"]},
+        {"name": "Bread", "photo_file": "b.jpg", "tags": ["Quick"]},
     ]
 
     code, out, err = run_import(env, write=True, content=content)
@@ -680,8 +730,8 @@ def test_failure_while_storing_a_photo_imports_nothing_and_removes_the_photos(en
 
     monkeypatch.setattr(recipe_import, "write_versions", flaky_write)
     content = [
-        {"name": "Curry", "photo_file": "a.jpg"},
-        {"name": "Bread", "photo_file": "b.jpg"},
+        {"name": "Curry", "photo_file": "a.jpg", "tags": ["Quick"]},
+        {"name": "Bread", "photo_file": "b.jpg", "tags": ["Quick"]},
     ]
 
     code, out, err = run_import(env, write=True, content=content)
@@ -709,8 +759,8 @@ def test_stopping_the_operator_imports_nothing_and_removes_the_photos(env, monke
 
     monkeypatch.setattr(recipe_import, "make_versions", make_then_stop)
     content = [
-        {"name": "Curry", "photo_file": "a.jpg"},
-        {"name": "Bread", "photo_file": "b.jpg"},
+        {"name": "Curry", "photo_file": "a.jpg", "tags": ["Quick"]},
+        {"name": "Bread", "photo_file": "b.jpg", "tags": ["Quick"]},
     ]
 
     code, out, err = run_import(env, write=True, content=content)
@@ -727,8 +777,8 @@ def test_files_of_stored_recipes_stay_when_the_run_stops_after_the_commit(env, m
     (env.source_photos / "a.jpg").write_bytes(jpeg_bytes((64, 64)))
     real_store = recipe_import._store
 
-    async def store_then_stop(session, plan):
-        await real_store(session, plan)  # the transaction is committed
+    async def store_then_stop(plan):
+        await real_store(plan)  # the transaction is committed
         raise KeyboardInterrupt
 
     monkeypatch.setattr(recipe_import, "_store", store_then_stop)
@@ -739,3 +789,81 @@ def test_files_of_stored_recipes_stay_when_the_run_stops_after_the_commit(env, m
     stored = rows(env.database_path, "SELECT nr, name, photo FROM recipes")
     assert len(stored) == 1 and stored[0][2]  # the recipe is stored with its token
     assert len(list(env.upload_path.iterdir())) == 2  # its photo files stay
+    # The message says the import was done before the stop, not "nothing imported".
+    assert "stored before the command stopped" in (out + err).lower()
+    assert "nothing was imported" not in (out + err).lower()
+
+
+def test_duplicate_positions_count_the_entries_of_the_file(env):
+    before = state(env.database_path, env.upload_path)
+    content = [
+        {"name": "Käsekuchen"},  # 1: valid
+        {"name": "Bad", "effort": 4},  # 2: invalid
+        {"name": "käsekuchen"},  # 3: the name of entry 1
+        {"name": " KÄSEKUCHEN "},  # 4: the name of entry 1
+    ]
+
+    code, out, err = run_import(env, content=content)
+
+    assert code != 0
+    message = out + err
+    assert "Entry 2" in message  # the invalid entry is named
+    assert "effort" in message
+    # the double names are named by their positions in the file, 3 and 4
+    assert "Entry 3" in message and "Entry 4" in message
+    assert "the name is used 3 times" in message
+    assert state(env.database_path, env.upload_path) == before
+
+
+def test_real_ctrl_c_while_the_photos_are_processed_imports_nothing(env, monkeypatch):
+    env.source_photos.mkdir(parents=True)
+    (env.source_photos / "a.jpg").write_bytes(jpeg_bytes((64, 64)))
+    (env.source_photos / "b.jpg").write_bytes(jpeg_bytes((64, 64), (30, 30, 200)))
+    real_make = recipe_import.make_versions
+    calls = {"count": 0}
+
+    def make_then_signal(data):
+        calls["count"] += 1
+        if calls["count"] == 1:
+            signal.raise_signal(signal.SIGINT)  # the real Ctrl+C on the first photo
+        return real_make(data)
+
+    monkeypatch.setattr(recipe_import, "make_versions", make_then_signal)
+    content = [
+        {"name": "Curry", "photo_file": "a.jpg", "tags": ["Quick"]},
+        {"name": "Bread", "photo_file": "b.jpg", "tags": ["Quick"]},
+    ]
+
+    code, out, err = run_import(env, write=True, content=content)
+
+    assert code != 0
+    assert "nothing was imported" in (out + err).lower()
+    assert rows(env.database_path, "SELECT id FROM recipes") == []
+    assert rows(env.database_path, "SELECT id FROM tags") == []
+    assert not env.upload_path.exists() or list(env.upload_path.iterdir()) == []
+    assert calls["count"] == 1  # the second photo was not processed
+
+
+def test_real_ctrl_c_inside_the_transaction_imports_nothing(env, monkeypatch):
+    env.source_photos.mkdir(parents=True)
+    (env.source_photos / "a.jpg").write_bytes(jpeg_bytes((64, 64)))
+    (env.source_photos / "b.jpg").write_bytes(jpeg_bytes((64, 64), (30, 30, 200)))
+    real_build = recipe_import.build_recipe
+
+    async def build_then_signal(session, nr, fields):
+        signal.raise_signal(signal.SIGINT)  # the real Ctrl+C inside the transaction
+        return await real_build(session, nr, fields)
+
+    monkeypatch.setattr(recipe_import, "build_recipe", build_then_signal)
+    content = [
+        {"name": "Curry", "photo_file": "a.jpg", "tags": ["Quick"]},
+        {"name": "Bread", "photo_file": "b.jpg", "tags": ["Quick"]},
+    ]
+
+    code, out, err = run_import(env, write=True, content=content)
+
+    assert code != 0
+    assert "nothing was imported" in (out + err).lower()
+    assert rows(env.database_path, "SELECT id FROM recipes") == []
+    assert rows(env.database_path, "SELECT id FROM tags") == []
+    assert list(env.upload_path.iterdir()) == []  # the stored photo files are removed

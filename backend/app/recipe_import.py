@@ -13,7 +13,6 @@ from pathlib import Path
 
 from pydantic import ValidationError
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.core.config import settings
@@ -64,21 +63,35 @@ def import_recipes(file_path: Path, write: bool) -> ImportResult:
     if problem is not None:
         return ImportResult(1, stderr=problem)
 
-    return asyncio.run(_run(file_path, parsed, write))
+    plan, new_tags = asyncio.run(_read_plan([recipe for _, recipe in parsed]))
+    run = _Run(plan)
+    # The photos and the transaction run outside the event loop: a real Ctrl+C
+    # raises KeyboardInterrupt at once, also inside the transaction, and the one
+    # except below cleans up every way the run can stop (design D4).
+    try:
+        _process_photos(run, file_path.parent / "photos", write)
+        if write:
+            # The photos are stored before this one transaction (design D3).
+            asyncio.run(_store(run.plan))
+    except BaseException as exc:
+        return _stopped(run, exc)
+    return ImportResult(0, stdout=_report(run, new_tags, write))
 
 
-def _photo_folder_problem(entries: list[ImportedRecipe], photos_dir: Path) -> str | None:
+def _photo_folder_problem(
+    parsed: list[tuple[int, ImportedRecipe]], photos_dir: Path
+) -> str | None:
     """The folder `photos` next to the file is fixed (design D6).
 
     When entries name photos and the whole folder is missing, this is a wrong copy
     and the command stops; a single missing photo is a report, not a stop.
     """
-    if not any(entry.photo_file for entry in entries):
+    if not any(entry.photo_file for _, entry in parsed):
         return None
     if not photos_dir.is_dir():
         return f"Cannot import: the photo folder {photos_dir} does not exist."
     folder = photos_dir.resolve()
-    for position, entry in zip(range(1, len(entries) + 1), entries):
+    for position, entry in parsed:
         if entry.photo_file is None:
             continue
         candidate = (photos_dir / entry.photo_file).resolve()
@@ -108,37 +121,64 @@ class _Run:
     tokens: list[str] = field(default_factory=list)
 
 
-async def _run(file_path: Path, entries: list[ImportedRecipe], write: bool) -> ImportResult:
-    """Plan against the database, process the photos and report; `write` stores (D1, D3)."""
+async def _read_plan(
+    entries: list[ImportedRecipe],
+) -> tuple[list[_Planned], list[str]]:
+    """Read the database and build the plan (design D1: the import has its own engine)."""
     engine = create_engine_with_foreign_keys(settings.database_url)
     try:
         async with async_sessionmaker(engine, expire_on_commit=False)() as session:
             existing_keys = set((await session.scalars(select(Recipe.name_key))).all())
             highest = await session.scalar(select(func.max(Recipe.nr))) or 0
             existing_tags = {tag.name_key: tag for tag in (await session.scalars(select(Tag))).all()}
-            run = _Run(_plan(entries, existing_keys, highest))
-            new_tags = _new_tags(run.plan, existing_tags)
-            try:
-                _process_photos(run, file_path.parent / "photos", write)
-                if write:
-                    # The photos are stored before this one transaction (design D3).
-                    await _store(session, run.plan)
-            except KeyboardInterrupt:
-                await _clean_up(session, run.tokens)
-                return ImportResult(1, stderr="Stopped. Nothing was imported.")
-            except IntegrityError:
-                await _clean_up(session, run.tokens)
-                return ImportResult(
-                    1,
-                    stderr="Nothing was imported: a number is already used. "
-                    "Run the command again.",
-                )
-            except Exception as exc:
-                await _clean_up(session, run.tokens)
-                return ImportResult(1, stderr=f"Nothing was imported: {exc}")
-            return ImportResult(0, stdout=_report(run, new_tags, write))
     finally:
         await engine.dispose()
+    plan = _plan(entries, existing_keys, highest)
+    return plan, _new_tags(plan, existing_tags)
+
+
+def _stopped(run: _Run, exc: BaseException) -> ImportResult:
+    """The answer when the run stops: the database tells whether the import was stored.
+
+    The transaction is all or nothing, so one question is enough: is the first
+    planned recipe stored? Then the run stopped after the commit, all files stay;
+    otherwise every file of the run goes (design D4).
+    """
+    stored = _stored_after_stop(run)
+    if stored:
+        return ImportResult(
+            1, stderr="The import was stored before the command stopped; the photo files stay."
+        )
+    if stored is None:
+        return ImportResult(
+            1,
+            stderr="The command stopped, but the database could not be read; "
+            "the photo files of this run stay.",
+        )
+    for token in run.tokens:
+        delete_versions(token)
+    if isinstance(exc, (KeyboardInterrupt, asyncio.CancelledError)):
+        return ImportResult(1, stderr="Stopped. Nothing was imported.")
+    return ImportResult(1, stderr=f"Nothing was imported: {exc}")
+
+
+def _stored_after_stop(run: _Run) -> bool | None:
+    """Is the first planned recipe stored, by its number and name? None if unreadable."""
+    first = next((planned for planned in run.plan if planned.nr is not None), None)
+    if first is None:
+        return False
+    try:
+        connection = sqlite3.connect(settings.database_path)
+        try:
+            row = connection.execute(
+                "SELECT 1 FROM recipes WHERE nr = ? AND name_key = ?",
+                (first.nr, search_key(first.recipe.name)),
+            ).fetchone()
+        finally:
+            connection.close()
+    except sqlite3.Error:
+        return None
+    return row is not None
 
 
 def _process_photos(run: _Run, photos_dir: Path, write: bool) -> None:
@@ -187,31 +227,20 @@ def _read_photo(
         return None, str(exc)
 
 
-async def _store(session, plan: list[_Planned]) -> None:
-    """Create every planned recipe with its tags and photo tokens in this transaction."""
-    for planned in plan:
-        if planned.nr is None:
-            continue
-        recipe = await build_recipe(session, planned.nr, planned.recipe)
-        recipe.photo = planned.token
-        session.add(recipe)
-    await session.commit()
-
-
-async def _clean_up(session, tokens: list[str]) -> None:
-    """Delete the photo files of the run that no recipe refers to (design D4).
-
-    When the database cannot be read, the files stay: an orphaned file is harmless,
-    a recipe that points to a missing file is not (ADR-17).
-    """
+async def _store(plan: list[_Planned]) -> None:
+    """Create every planned recipe with its tags and photo tokens in this one transaction."""
+    engine = create_engine_with_foreign_keys(settings.database_url)
     try:
-        await session.rollback()
-        for token in tokens:
-            holder = await session.scalar(select(Recipe.id).where(Recipe.photo == token))
-            if holder is None:
-                delete_versions(token)
-    except Exception:
-        pass
+        async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+            for planned in plan:
+                if planned.nr is None:
+                    continue
+                recipe = await build_recipe(session, planned.nr, planned.recipe)
+                recipe.photo = planned.token
+                session.add(recipe)
+            await session.commit()
+    finally:
+        await engine.dispose()
 
 
 def _plan(
@@ -303,16 +332,20 @@ def _read_entries(file_path: Path) -> tuple[list | None, str | None]:
     return entries, None
 
 
-def _check_entries(entries: list) -> tuple[list[ImportedRecipe], list[str]]:
-    """Check every entry before anything else (design D2, D7); collect all problems."""
-    parsed: list[ImportedRecipe] = []
+def _check_entries(entries: list) -> tuple[list[tuple[int, ImportedRecipe]], list[str]]:
+    """Check every entry before anything else (design D2, D7); collect all problems.
+
+    Each parsed entry keeps its position in the file, so every message names the
+    right entry even when earlier entries are invalid.
+    """
+    parsed: list[tuple[int, ImportedRecipe]] = []
     problems: list[str] = []
     for position, entry in enumerate(entries, 1):
         if not isinstance(entry, dict):
             problems.append(f"Entry {position}: not a recipe.")
             continue
         try:
-            parsed.append(ImportedRecipe.model_validate(entry))
+            parsed.append((position, ImportedRecipe.model_validate(entry)))
         except ValidationError as exc:
             problems.extend(_entry_problems(position, entry, exc))
     problems.extend(_duplicate_problems(parsed))
@@ -335,10 +368,10 @@ def _entry_problems(position: int, entry: dict, exc: ValidationError) -> list[st
     return lines
 
 
-def _duplicate_problems(parsed: list[ImportedRecipe]) -> list[str]:
+def _duplicate_problems(parsed: list[tuple[int, ImportedRecipe]]) -> list[str]:
     """The same name twice in the file is an error, compared like the search (design D7)."""
     positions: dict[str, list[tuple[int, str]]] = {}
-    for position, recipe in zip(range(1, len(parsed) + 1), parsed):
+    for position, recipe in parsed:
         positions.setdefault(search_key(recipe.name), []).append((position, recipe.name))
     lines = []
     for group in positions.values():
