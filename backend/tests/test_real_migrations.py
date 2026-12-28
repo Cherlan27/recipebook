@@ -168,6 +168,33 @@ def test_upgrade_adds_account_tables_and_keeps_recipes(tmp_path):
     assert dump(database_path, "SELECT id, name, name_key FROM tags") == before["tags"]
     assert dump(database_path, "SELECT recipe_id, tag_id FROM recipe_tags") == before["recipe_tags"]
 
+def test_downgrade_removes_the_meal_prep_column_and_keeps_data(tmp_path):
+    # The downgrade of 2ec518c7d3ea: a database with meal_prep values goes back to
+    # 12d02f7de535; the recipes and the tag link keep their values, the column is
+    # gone, and the other rules still hold.
+    database_path = tmp_path / "app.db"
+    command.upgrade(build_config(database_path, DEFAULT_SCRIPT_LOCATION), "2ec518c7d3ea")
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            "INSERT INTO recipes (nr, name, name_key, meal_prep) VALUES (1, 'Soup', 'soup', 1)"
+        )
+        connection.execute("INSERT INTO recipes (nr, name, name_key) VALUES (2, 'Curry', 'curry')")
+        connection.execute("INSERT INTO tags (name, name_key) VALUES ('Quick', 'quick')")
+        connection.execute("INSERT INTO recipe_tags (recipe_id, tag_id) VALUES (1, 1)")
+    recipe_fields = "SELECT id, nr, name, name_key, effort, time_minutes, servings, ingredients, steps, photo, source_url, created_at, updated_at"
+
+    command.downgrade(build_config(database_path, DEFAULT_SCRIPT_LOCATION), "12d02f7de535")
+
+    columns = [row[1] for row in dump(database_path, "PRAGMA table_info(recipes)")]
+    assert "meal_prep" not in columns
+    assert len(dump(database_path, f"{recipe_fields} FROM recipes ORDER BY nr")) == 2
+    assert dump(database_path, "SELECT recipe_id, tag_id FROM recipe_tags") == [(1, 1)]
+    assert dump(database_path, "SELECT id, name, name_key FROM tags") == [(1, "Quick", "quick")]
+    for column, value in (("effort", 4), ("kids_favorite", 11)):
+        with sqlite3.connect(database_path) as connection, pytest.raises(sqlite3.IntegrityError):
+            connection.execute(f"INSERT INTO recipes (nr, name, {column}) VALUES (9, 'Bad', {value})")
+
+
 def test_upgrade_adds_the_meal_prep_column_and_keeps_data(tmp_path):
     # Scenario "Upgrade of a database without meal prep" (recipe-data-model spec): a
     # database of the previous revision keeps its recipes, one with a tag, a photo
