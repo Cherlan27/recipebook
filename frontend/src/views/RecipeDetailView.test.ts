@@ -79,6 +79,7 @@ const minimalRecipe = {
   steps: null,
   tags: [],
   source_url: null,
+  meal_prep: false,
   created_at: '2026-10-01T10:00:00',
   updated_at: '2026-10-01T10:00:00',
 }
@@ -623,6 +624,39 @@ describe('RecipeDetailView source', () => {
 
     const { wrapper } = await mountDetail()
 
+    expect(wrapper.find('.meta-row').exists()).toBe(false)
+  })
+})
+
+describe('RecipeDetailView meal prep', () => {
+  it('shows the mark before the tags (scenario "Recipe for meal prep")', async () => {
+    stubWidth(true)
+    stubRecipe({ ...fullRecipe, meal_prep: true, tags: ['main', 'pasta'] })
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('.tags').text()).toBe('Meal prep mainpasta')
+    expect(wrapper.find('.tags .mark').text()).toBe('Meal prep')
+  })
+
+  it('shows the mark without tags and without a source (scenario "Mark without tags and source")', async () => {
+    stubWidth(true)
+    stubRecipe({ ...minimalRecipe, meal_prep: true })
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('.tags .mark').text()).toBe('Meal prep')
+    expect(wrapper.findAll('.tags .tag')).toHaveLength(0)
+    expect(wrapper.find('.source').exists()).toBe(false)
+  })
+
+  it('shows no mark for a recipe that is not for meal prep (scenario "Recipe not for meal prep")', async () => {
+    stubWidth(true)
+    stubRecipe(minimalRecipe)
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.text()).not.toContain('Meal prep')
     expect(wrapper.find('.meta-row').exists()).toBe(false)
   })
 })

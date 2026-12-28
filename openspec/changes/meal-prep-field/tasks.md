@@ -18,7 +18,7 @@ Existing tests that compare a whole recipe, form, request body or `Filters` obje
 
 ## 4. Recipe page
 
-- [ ] 4.1 The mark in the tag row of `RecipeDetailView.vue`, as in `detail.html`; the row and the tag list also appear for a recipe that has only the mark. Scenarios "Recipe for meal prep", "Mark without tags and source", "Recipe not for meal prep".
+- [x] 4.1 The mark in the tag row of `RecipeDetailView.vue`, as in `detail.html`; the row and the tag list also appear for a recipe that has only the mark. Scenarios "Recipe for meal prep", "Mark without tags and source", "Recipe not for meal prep".
 
 ## 5. Filter
 

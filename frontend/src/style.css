@@ -137,6 +137,25 @@ h2 {
   border-radius: 999px;
 }
 
+/* Mark on the recipe page: first in the tag row (#50); the styles come from
+   docs/design/issue-50-meal-prep/meal-prep.css. The icon and the filled
+   background set it apart from a tag; it is lighter than a button. */
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px 2px 7px;
+  border: 1px solid var(--primary-border-hover);
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-hover);
+  font-size: 12px;
+  font-weight: 600;
+}
+.mark svg {
+  flex-shrink: 0;
+}
+
 /* The source beside the tags on the recipe page and the source field (#44);
    the styles come from docs/design/issue-44-recipe-source-url/source.css.
    --muted-dark of the mockup is --muted-on-ground here. */

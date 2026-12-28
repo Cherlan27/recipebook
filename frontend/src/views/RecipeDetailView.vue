@@ -300,8 +300,27 @@ if (Number.isInteger(id) && id > 0) {
                 </div>
               </div>
             </div>
-            <div v-if="recipe.tags.length > 0 || recipe.source_url" class="meta-row">
-              <div v-if="recipe.tags.length > 0" class="tags">
+            <div
+              v-if="recipe.tags.length > 0 || recipe.source_url || recipe.meal_prep"
+              class="meta-row"
+            >
+              <div v-if="recipe.tags.length > 0 || recipe.meal_prep" class="tags">
+                <span v-if="recipe.meal_prep" class="mark">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 5h18v4H3zM5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4" />
+                  </svg>
+                  Meal prep
+                </span>
                 <Tag v-for="tag in recipe.tags" :key="tag" :value="tag" class="tag" />
               </div>
               <p v-if="recipe.source_url" class="source">
