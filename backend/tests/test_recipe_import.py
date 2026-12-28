@@ -23,9 +23,21 @@ class Env:
         self.upload_path = upload_path
         self.root = root
 
+    @property
+    def import_dir(self):
+        """The folder the import file and its photos live in, like `data/import/`."""
+        path = self.root / "import"
+        path.mkdir(exist_ok=True)
+        return path
+
+    @property
+    def source_photos(self):
+        """The `photos` folder next to the import file; the tests create it."""
+        return self.import_dir / "photos"
+
     def write_json(self, content, name="collection.json"):
         """Write the import file; a str goes in as raw UTF-8 text, bytes as-is."""
-        path = self.root / name
+        path = self.import_dir / name
         if isinstance(content, bytes):
             path.write_bytes(content)
         else:
@@ -78,7 +90,7 @@ class _Buf:
 
 def run_import(env, write=False, name="collection.json", content=None):
     """Write the import file and run the command; answer (exit code, stdout, stderr)."""
-    path = env.write_json(content, name) if content is not None else env.root / name
+    path = env.write_json(content, name) if content is not None else env.import_dir / name
     argv = ["import-recipes", str(path)]
     if write:
         argv.append("--write")
@@ -428,3 +440,302 @@ async def test_existing_and_new_tags_in_the_database(api):
         " JOIN tags t ON t.id = recipe_tags.tag_id ORDER BY r.name, t.name",
     )
     assert links == [("Bread", "Vegetarisch"), ("Curry", "Beilage"), ("Curry", "Vegetarisch")]
+
+
+# --- 5.1 the folder `photos` and the check of `photo_file` -----------------
+
+import io
+import struct
+import zlib
+
+from PIL import Image
+
+from app import recipe_import
+from app.photos.images import MAX_UPLOAD_BYTES
+
+
+def jpeg_bytes(size: tuple[int, int], color=(200, 30, 30)) -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", size, color).save(buffer, format="JPEG")
+    return buffer.getvalue()
+
+
+def png_with_big_header(size: tuple[int, int]) -> bytes:
+    """A small, valid PNG whose header declares other dimensions; the pixel check
+    refuses it from the header alone, as the upload does (design D3)."""
+    buffer = io.BytesIO()
+    Image.new("RGB", (100, 100)).save(buffer, format="PNG")
+    patched = bytearray(buffer.getvalue())
+    struct.pack_into(">II", patched, 16, size[0], size[1])
+    patched[29:33] = struct.pack(">I", zlib.crc32(bytes(patched[12:29])))
+    return bytes(patched)
+
+
+BAD_PHOTO_FILES = ["../secret.jpg", "..\secret.jpg", "/etc/secret.jpg", "sub/secret.jpg", "..", ""]
+
+
+@pytest.mark.parametrize("photo_file", BAD_PHOTO_FILES)
+def test_photo_file_outside_the_folder_makes_the_entry_invalid(env, photo_file):
+    before = state(env.database_path, env.upload_path)
+    (env.source_photos.parent / "secret.jpg").write_bytes(b"secret")  # never read
+
+    for write in (False, True):
+        code, out, err = run_import(
+            env, write=write, content=[{"name": "Curry", "photo_file": photo_file}]
+        )
+        assert code != 0
+        assert "photo_file" in (out + err)
+        assert state(env.database_path, env.upload_path) == before
+
+
+def test_symlink_that_leads_out_of_the_folder_makes_the_entry_invalid(env, tmp_path):
+    secret = tmp_path / "secret.jpg"
+    secret.write_bytes(b"secret")
+    env.source_photos.mkdir(parents=True)
+    try:
+        (env.source_photos / "linked.jpg").symlink_to(secret)
+    except (OSError, NotImplementedError) as exc:
+        pytest.skip(f"this system cannot create symbolic links: {exc}")
+    before = state(env.database_path, env.upload_path)
+
+    code, out, err = run_import(
+        env, write=True, content=[{"name": "Curry", "photo_file": "linked.jpg"}]
+    )
+
+    assert code != 0
+    assert "photo_file" in (out + err)
+    assert state(env.database_path, env.upload_path) == before
+
+
+def test_photo_folder_that_is_missing_stops_the_command(env):
+    before = state(env.database_path, env.upload_path)
+    content = [{"name": "Curry", "photo_file": "curry.jpg"}]
+
+    for write in (False, True):
+        code, out, err = run_import(env, write=write, content=content)
+        assert code != 0
+        assert "photos" in (out + err)  # the message names the folder
+        assert state(env.database_path, env.upload_path) == before
+
+
+# --- 5.2 reading and processing the photos ---------------------------------
+
+
+async def test_photo_is_imported_like_an_upload(api):
+    api.env.source_photos.mkdir(parents=True)
+    (api.env.source_photos / "curry.jpg").write_bytes(jpeg_bytes((2000, 1000)))
+    content = [{"name": "Curry", "photo_file": "curry.jpg"}]
+
+    code, out, err = run_import(api.env, write=True, content=content)
+
+    assert code == 0
+    detail = api.client.get("/api/recipes/1").json()
+    assert detail["photo"]  # the recipe has a photo
+    response = api.client.get("/api/recipes/1/photo")
+    assert response.status_code == 200
+    image = Image.open(io.BytesIO(response.content))
+    assert image.format == "JPEG"
+    assert max(image.size) == 1600  # at most 1600 pixels on the longest side
+    assert "exif" not in image.info and not image.info.get("comment")  # no metadata
+
+
+def test_photos_that_cannot_be_used_are_reported_and_the_recipes_stay_without_them(env):
+    env.source_photos.mkdir(parents=True)
+    (env.source_photos / "text.jpg").write_text("This is not an image.", encoding="utf-8")
+    with (env.source_photos / "huge.jpg").open("wb") as handle:
+        handle.truncate(MAX_UPLOAD_BYTES + 1)  # 15 MB plus one byte
+    (env.source_photos / "big.png").write_bytes(png_with_big_header((5000, 4000)))
+    content = [
+        {"name": "Curry", "photo_file": "missing.jpg"},
+        {"name": "Text", "photo_file": "text.jpg"},
+        {"name": "Huge", "photo_file": "huge.jpg"},
+        {"name": "Big", "photo_file": "big.png"},
+    ]
+
+    code, out, err = run_import(env, write=True, content=content)
+
+    assert code == 0
+    assert "missing.jpg" in out and "missing" in out.lower()
+    assert "text.jpg" in out and "not an image" in out.lower()
+    assert "huge.jpg" in out and "too large" in out.lower()
+    assert "big.png" in out and "pixels" in out.lower()
+    stored = rows(env.database_path, "SELECT name, photo FROM recipes ORDER BY name")
+    assert stored == [("Big", None), ("Curry", None), ("Huge", None), ("Text", None)]
+
+
+async def test_dry_run_and_import_report_the_same_photo_problems(api):
+    api.env.source_photos.mkdir(parents=True)
+    (api.env.source_photos / "curry.jpg").write_bytes(jpeg_bytes((64, 64)))
+    content = [
+        {"name": "Curry", "photo_file": "curry.jpg"},
+        {"name": "Bread", "photo_file": "missing.jpg"},
+    ]
+
+    dry_code, dry_out, _ = run_import(api.env, content=content)
+    assert dry_code == 0
+    assert "missing.jpg" in dry_out and "missing" in dry_out.lower()
+    assert state(api.env.database_path, api.env.upload_path) == (
+        [],
+        [],
+        [],
+        [],
+    )  # the dry run wrote nothing, also no photo file
+    assert not api.env.upload_path.exists() or not list(api.env.upload_path.iterdir())
+
+    write_code, write_out, _ = run_import(api.env, write=True, content=content)
+    assert write_code == 0
+    # the same report about the photo problem
+    assert "missing.jpg" in write_out and "missing" in write_out.lower()
+    photos = rows(api.env.database_path, "SELECT name, photo FROM recipes ORDER BY name")
+    assert [name for name, _ in photos] == ["Bread", "Curry"]
+    assert photos[0][1] is None  # Bread without a photo
+    assert photos[1][1] is not None  # Curry with its token
+    stored = sorted(p.name for p in api.env.upload_path.iterdir())
+    assert len(stored) == 2  # the large and the small version
+
+
+def test_the_size_is_checked_before_the_file_is_read(env, monkeypatch):
+    env.source_photos.mkdir(parents=True)
+    with (env.source_photos / "huge.jpg").open("wb") as handle:
+        handle.truncate(MAX_UPLOAD_BYTES + 1)
+
+    def never_called(_data):
+        raise AssertionError("the file must not be read")
+
+    monkeypatch.setattr(recipe_import, "make_versions", never_called)
+    content = [{"name": "Curry", "photo_file": "huge.jpg"}]
+
+    code, out, err = run_import(env, content=content)
+
+    assert code == 0
+    assert "huge.jpg" in out and "too large" in out.lower()
+
+
+def test_photo_of_a_skipped_entry_is_not_processed(env):
+    seed_recipe(env.database_path, 1, "Soup")
+    env.source_photos.mkdir(parents=True)
+    content = [
+        {"name": "Soup", "photo_file": "missing.jpg"},
+        {"name": "Curry"},
+    ]
+
+    code, out, err = run_import(env, write=True, content=content)
+
+    assert code == 0
+    assert "missing.jpg" not in out  # the photo of the skipped entry was not processed
+    stored = rows(
+        env.database_path, "SELECT name, photo FROM recipes WHERE name = 'Curry'"
+    )
+    assert stored == [("Curry", None)]
+
+
+
+
+def test_failure_while_saving_imports_nothing_and_removes_the_photos(env, monkeypatch):
+    env.source_photos.mkdir(parents=True)
+    (env.source_photos / "a.jpg").write_bytes(jpeg_bytes((64, 64)))
+    (env.source_photos / "b.jpg").write_bytes(jpeg_bytes((64, 64), (30, 30, 200)))
+    real_make = recipe_import.make_versions
+    calls = {"count": 0}
+
+    def make_then_take_a_number(data):
+        versions = real_make(data)
+        calls["count"] += 1
+        if calls["count"] == 1:
+            # another recipe takes the planned number while the photos are processed
+            with sqlite3.connect(env.database_path) as connection:
+                connection.execute(
+                    "INSERT INTO recipes (nr, name, name_key) VALUES (1, 'Other', 'other')"
+                )
+        return versions
+
+    monkeypatch.setattr(recipe_import, "make_versions", make_then_take_a_number)
+    content = [
+        {"name": "Curry", "photo_file": "a.jpg"},
+        {"name": "Bread", "photo_file": "b.jpg"},
+    ]
+
+    code, out, err = run_import(env, write=True, content=content)
+
+    assert code != 0
+    assert "nothing was imported" in (out + err).lower()
+    # only the recipe that took the number is stored; no tag and no photo file of the run
+    assert rows(env.database_path, "SELECT nr, name FROM recipes") == [(1, "Other")]
+    assert rows(env.database_path, "SELECT id FROM tags") == []
+    assert list(env.upload_path.iterdir()) == []
+
+
+def test_failure_while_storing_a_photo_imports_nothing_and_removes_the_photos(env, monkeypatch):
+    env.source_photos.mkdir(parents=True)
+    (env.source_photos / "a.jpg").write_bytes(jpeg_bytes((64, 64)))
+    (env.source_photos / "b.jpg").write_bytes(jpeg_bytes((64, 64), (30, 30, 200)))
+    real_write = recipe_import.write_versions
+    calls = {"count": 0}
+
+    def flaky_write(token, versions):
+        calls["count"] += 1
+        if calls["count"] == 2:
+            raise OSError("The disk is full")  # the second photo cannot be stored
+        real_write(token, versions)
+
+    monkeypatch.setattr(recipe_import, "write_versions", flaky_write)
+    content = [
+        {"name": "Curry", "photo_file": "a.jpg"},
+        {"name": "Bread", "photo_file": "b.jpg"},
+    ]
+
+    code, out, err = run_import(env, write=True, content=content)
+
+    assert code != 0
+    assert "nothing was imported" in (out + err).lower()
+    assert rows(env.database_path, "SELECT id FROM recipes") == []
+    assert rows(env.database_path, "SELECT id FROM tags") == []
+    assert list(env.upload_path.iterdir()) == []  # the first photo was removed again
+
+
+def test_stopping_the_operator_imports_nothing_and_removes_the_photos(env, monkeypatch):
+    env.source_photos.mkdir(parents=True)
+    (env.source_photos / "a.jpg").write_bytes(jpeg_bytes((64, 64)))
+    (env.source_photos / "b.jpg").write_bytes(jpeg_bytes((64, 64), (30, 30, 200)))
+    real_make = recipe_import.make_versions
+    calls = {"count": 0}
+
+    def make_then_stop(data):
+        versions = real_make(data)
+        calls["count"] += 1
+        if calls["count"] == 2:
+            raise KeyboardInterrupt  # Ctrl+C while the second photo is processed
+        return versions
+
+    monkeypatch.setattr(recipe_import, "make_versions", make_then_stop)
+    content = [
+        {"name": "Curry", "photo_file": "a.jpg"},
+        {"name": "Bread", "photo_file": "b.jpg"},
+    ]
+
+    code, out, err = run_import(env, write=True, content=content)
+
+    assert code != 0
+    assert "nothing was imported" in (out + err).lower()
+    assert rows(env.database_path, "SELECT id FROM recipes") == []
+    assert rows(env.database_path, "SELECT id FROM tags") == []
+    assert list(env.upload_path.iterdir()) == []  # the first photo was removed again
+
+
+def test_files_of_stored_recipes_stay_when_the_run_stops_after_the_commit(env, monkeypatch):
+    env.source_photos.mkdir(parents=True)
+    (env.source_photos / "a.jpg").write_bytes(jpeg_bytes((64, 64)))
+    real_store = recipe_import._store
+
+    async def store_then_stop(session, plan):
+        await real_store(session, plan)  # the transaction is committed
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(recipe_import, "_store", store_then_stop)
+    content = [{"name": "Curry", "photo_file": "a.jpg"}]
+
+    code, out, err = run_import(env, write=True, content=content)
+
+    stored = rows(env.database_path, "SELECT nr, name, photo FROM recipes")
+    assert len(stored) == 1 and stored[0][2]  # the recipe is stored with its token
+    assert len(list(env.upload_path.iterdir())) == 2  # its photo files stay

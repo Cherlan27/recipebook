@@ -1,4 +1,5 @@
 from datetime import datetime
+from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr, field_validator
 
@@ -80,6 +81,22 @@ class ImportedRecipe(RecipeFields):
     # Plain file name of the photo in the `photos` folder next to the file (design D6);
     # None without a photo.
     photo_file: str | None = None
+
+    @field_validator("photo_file")
+    @classmethod
+    def check_photo_file(cls, value: str | None) -> str | None:
+        """Only a plain file name: a path or a link out of the folder is invalid (design D6)."""
+        if value is None:
+            return None
+        if (
+            not value.strip()
+            or any(ch in value for ch in "/\\:")
+            or "\x00" in value
+            or value in (".", "..")
+            or Path(value).is_absolute()
+        ):
+            raise ValueError("Photo file must be a plain file name inside the photos folder")
+        return value
 
 
 class RecipeDetail(RecipeListItem):

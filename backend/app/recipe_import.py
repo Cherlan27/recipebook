@@ -8,19 +8,27 @@ parses the arguments and prints the result.
 import asyncio
 import json
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from pydantic import ValidationError
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.core.config import settings
-from app.db.session import create_engine_with_foreign_keys
 from app.db.recipe_store import build_recipe
+from app.db.session import create_engine_with_foreign_keys
 from app.models import Recipe, Tag
 from app.models.normalize import search_key
 from app.models.tag import normalize_tag_name
+from app.photos.images import (
+    MAX_UPLOAD_BYTES,
+    PhotoError,
+    PhotoVersions,
+    make_versions,
+)
+from app.photos.storage import delete_versions, new_token, write_versions
 from app.schemas import ImportedRecipe
 
 _START_FIRST_MESSAGE = (
@@ -48,11 +56,38 @@ def import_recipes(file_path: Path, write: bool) -> ImportResult:
     if problems:
         return ImportResult(1, stderr="\n".join(problems))
 
+    problem = _photo_folder_problem(parsed, file_path.parent / "photos")
+    if problem is not None:
+        return ImportResult(1, stderr=problem)
+
     problem = _database_problem()
     if problem is not None:
         return ImportResult(1, stderr=problem)
 
-    return asyncio.run(_run(parsed, write))
+    return asyncio.run(_run(file_path, parsed, write))
+
+
+def _photo_folder_problem(entries: list[ImportedRecipe], photos_dir: Path) -> str | None:
+    """The folder `photos` next to the file is fixed (design D6).
+
+    When entries name photos and the whole folder is missing, this is a wrong copy
+    and the command stops; a single missing photo is a report, not a stop.
+    """
+    if not any(entry.photo_file for entry in entries):
+        return None
+    if not photos_dir.is_dir():
+        return f"Cannot import: the photo folder {photos_dir} does not exist."
+    folder = photos_dir.resolve()
+    for position, entry in zip(range(1, len(entries) + 1), entries):
+        if entry.photo_file is None:
+            continue
+        candidate = (photos_dir / entry.photo_file).resolve()
+        if not candidate.is_relative_to(folder):
+            return (
+                f'Entry {position} ("{entry.name}"): photo_file: '
+                "the file leads out of the photo folder."
+            )
+    return None
 
 
 @dataclass
@@ -61,33 +96,122 @@ class _Planned:
 
     recipe: ImportedRecipe
     nr: int | None = None
+    token: str | None = None  # the photo files written for it in this run
 
 
-async def _run(entries: list[ImportedRecipe], write: bool) -> ImportResult:
-    """Plan against the database and report; the import writes from here (design D1)."""
+@dataclass
+class _Run:
+    """The state of one run: the plan, the photo problems and the tokens of this run."""
+
+    plan: list[_Planned]
+    problems: list[tuple[_Planned, str]] = field(default_factory=list)
+    tokens: list[str] = field(default_factory=list)
+
+
+async def _run(file_path: Path, entries: list[ImportedRecipe], write: bool) -> ImportResult:
+    """Plan against the database, process the photos and report; `write` stores (D1, D3)."""
     engine = create_engine_with_foreign_keys(settings.database_url)
     try:
         async with async_sessionmaker(engine, expire_on_commit=False)() as session:
             existing_keys = set((await session.scalars(select(Recipe.name_key))).all())
             highest = await session.scalar(select(func.max(Recipe.nr))) or 0
             existing_tags = {tag.name_key: tag for tag in (await session.scalars(select(Tag))).all()}
-            plan = _plan(entries, existing_keys, highest)
-            new_tags = _new_tags(plan, existing_tags)
-            if write:
-                # The photos are stored before this transaction (design D3, task 5.3).
-                await _store(session, plan)
-            return ImportResult(0, stdout=_report(plan, new_tags, write))
+            run = _Run(_plan(entries, existing_keys, highest))
+            new_tags = _new_tags(run.plan, existing_tags)
+            try:
+                _process_photos(run, file_path.parent / "photos", write)
+                if write:
+                    # The photos are stored before this one transaction (design D3).
+                    await _store(session, run.plan)
+            except KeyboardInterrupt:
+                await _clean_up(session, run.tokens)
+                return ImportResult(1, stderr="Stopped. Nothing was imported.")
+            except IntegrityError:
+                await _clean_up(session, run.tokens)
+                return ImportResult(
+                    1,
+                    stderr="Nothing was imported: a number is already used. "
+                    "Run the command again.",
+                )
+            except Exception as exc:
+                await _clean_up(session, run.tokens)
+                return ImportResult(1, stderr=f"Nothing was imported: {exc}")
+            return ImportResult(0, stdout=_report(run, new_tags, write))
     finally:
         await engine.dispose()
 
 
+def _process_photos(run: _Run, photos_dir: Path, write: bool) -> None:
+    """Process the photos one at a time, in the dry run and in the import (design D5).
+
+    A photo that cannot be used is a report; its recipe is created without it.
+    The photo of a skipped entry is not processed. In the write run every stored
+    file is noted by its token before it is written (design D4).
+    """
+    for planned in run.plan:
+        if planned.nr is None or planned.recipe.photo_file is None:
+            continue
+        versions, problem = _read_photo(photos_dir, planned.recipe.photo_file)
+        if problem is not None:
+            run.problems.append((planned, problem))
+        elif write:
+            token = new_token()
+            run.tokens.append(token)  # noted before the file is written (design D4)
+            planned.token = token
+            write_versions(token, versions)
+
+
+def _read_photo(
+    photos_dir: Path, photo_file: str
+) -> tuple[PhotoVersions | None, str | None]:
+    """Read and process one photo like an upload; answer the versions or the reason.
+
+    The size is checked before the file is read (design D5).
+    """
+    path = photos_dir / photo_file
+    try:
+        size = path.stat().st_size
+    except FileNotFoundError:
+        return None, "the file is missing"
+    except OSError as exc:
+        return None, f"the file cannot be read ({exc})"
+    if size > MAX_UPLOAD_BYTES:
+        return None, "the photo is too large, at most 15 MB"
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        return None, f"the file cannot be read ({exc})"
+    try:
+        return make_versions(data), None
+    except PhotoError as exc:
+        return None, str(exc)
+
+
 async def _store(session, plan: list[_Planned]) -> None:
-    """Create every planned recipe with its tags in this one transaction (design D3)."""
+    """Create every planned recipe with its tags and photo tokens in this transaction."""
     for planned in plan:
         if planned.nr is None:
             continue
-        session.add(await build_recipe(session, planned.nr, planned.recipe))
+        recipe = await build_recipe(session, planned.nr, planned.recipe)
+        recipe.photo = planned.token
+        session.add(recipe)
     await session.commit()
+
+
+async def _clean_up(session, tokens: list[str]) -> None:
+    """Delete the photo files of the run that no recipe refers to (design D4).
+
+    When the database cannot be read, the files stay: an orphaned file is harmless,
+    a recipe that points to a missing file is not (ADR-17).
+    """
+    try:
+        await session.rollback()
+        for token in tokens:
+            holder = await session.scalar(select(Recipe.id).where(Recipe.photo == token))
+            if holder is None:
+                delete_versions(token)
+    except Exception:
+        pass
 
 
 def _plan(
@@ -121,8 +245,9 @@ def _new_tags(plan: list[_Planned], existing_tags: dict[str, Tag]) -> list[str]:
     return list(names.values())
 
 
-def _report(plan: list[_Planned], new_tags: list[str], write: bool) -> str:
+def _report(run: _Run, new_tags: list[str], write: bool) -> str:
     """The report of the dry run and of the import; both name the same things (spec)."""
+    plan = run.plan
     to_create = [p for p in plan if p.nr is not None]
     skipped = [p for p in plan if p.nr is None]
     lines: list[str] = []
@@ -146,6 +271,13 @@ def _report(plan: list[_Planned], new_tags: list[str], write: bool) -> str:
     if new_tags:
         lines.append("New tags:")
         lines.extend(f"  {name}" for name in new_tags)
+        lines.append("")
+    if run.problems:
+        lines.append("Photo problems:")
+        lines.extend(
+            f"  {planned.recipe.name} ({planned.recipe.photo_file}): {reason}"
+            for planned, reason in run.problems
+        )
         lines.append("")
     if not write:
         lines.append("Run the command with --write to import.")
