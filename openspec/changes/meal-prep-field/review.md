@@ -2,7 +2,7 @@
 
 ## Round 1
 
-Base `5abe928` (merge base with `origin/main`: `1d0a982`) · Head `73e0ad2` · 2026-12-28 · Reviewer: claude/opus
+Base `5abe928` (merge base with `origin/main`: `1d0a982`) · Head `6a70971` (`73e0ad2` before the local commits lost a wrong co-author line; same content) · 2026-12-28 · Reviewer: claude/opus
 
 ### Summary
 The code does what the specs, the design and the mockups ask for; no defect was found in the app itself.
@@ -26,7 +26,7 @@ Proof: with `meal_prep` nullable in the model and in the migration, all 357 back
 Fix: use `None` instead of `"NULL"`.
 
 - Recommendation: fix — one word, and task 1.1 names this scenario
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R2 · MAJOR · `frontend/ui-checks/meal-prep.check.mjs:76`
@@ -36,7 +36,7 @@ Proof: the same check passes with `.switch::after { content: none }` injected.
 Fix: tap 7 px above and 7 px below the switch with `page.touchscreen.tap()` and expect a new state each time; use `tap()` for the switch, the name and the hint.
 
 - Recommendation: fix — the height that the spec asks for is not measured
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R3 · MAJOR · `frontend/ui-checks/meal-prep.check.mjs:239`
@@ -46,7 +46,7 @@ Proof: directly after a click the color is `rgb(125, 139, 120)` (off), 400 ms la
 Fix: wait until the animations have ended before measuring, as `colors.check.mjs:62` does.
 
 - Recommendation: fix — "on" is a named part of the scenario
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R4 · MINOR · `frontend/ui-checks/meal-prep.check.mjs:103`
@@ -56,9 +56,9 @@ Proof: `createRecipe` in this file sends no `source_url`. The browser probe with
 Fix: give `createRecipe` a source and use it for this recipe.
 
 - Recommendation: fix — small, and in the same file as R2 and R3
-- Decision: pending
+- Decision: fix
 - Status: open
 
 ### Nits
-- N1 · `backend/tests/test_real_migrations.py:190` — the comment says that the recipes keep their values, but the test only counts the rows.
-- N2 · `frontend/src/components/SwitchField.vue:48` — no newline at the end of the file; the same in `SwitchField.test.ts`.
+- N1 · `backend/tests/test_real_migrations.py:190` — the comment says that the recipes keep their values, but the test only counts the rows. Decision: fix.
+- N2 · `frontend/src/components/SwitchField.vue:48` — no newline at the end of the file; the same in `SwitchField.test.ts`. Decision: fix.
