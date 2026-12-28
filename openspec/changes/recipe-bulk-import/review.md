@@ -29,7 +29,7 @@ By reading: if the first recipe is renamed or deleted between the commit and the
 Fix: read which tokens of the run are in `recipes.photo` and delete only the others. For a run without photos, decide the message in another way, for example a flag set after the commit. Add a test with the same number and the same name.
 
 - Recommendation: fix — contradicts the spec and D4, and the operator gets a false success message
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R2 · MAJOR · `backend/tests/test_recipe_import.py:684`
@@ -38,7 +38,7 @@ Proof: with `session.commit()` inside the loop of `_store` all tests pass. With 
 Fix: let the other recipe take number 2, the number of the second entry, and stop with Ctrl+C at the second recipe.
 
 - Recommendation: fix — the code is correct today, but the most important promise has no test
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R3 · MAJOR · `backend/tests/test_recipe_import.py:157`
@@ -47,7 +47,7 @@ Proof: printed the message of the test; removed the `UnicodeDecodeError` branch 
 Fix: write the bytes with `env.write_json(...)` and check the reason in the message.
 
 - Recommendation: fix — one line, and the scenario gets its test
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R4 · MINOR · `backend/app/recipe_import.py:162`
@@ -56,9 +56,10 @@ Proof: probe with a taken number; the text of the steps was in the output.
 Fix: catch `IntegrityError` and say that a recipe was created in the meantime and to run the command again; for other database errors print only `exc.orig`.
 
 - Recommendation: fix — this is the one failure the design expects, and the operator must understand it
-- Decision: pending
+- Decision: fix
 - Status: open
 
 ### Nits
-- N1 · `backend/tests/test_recipe_import.py:647` — the test replaces `make_versions`, so it also passes when the file is read before the size check; make `Path.read_bytes` fail instead.
-- N2 · `backend/tests/test_recipe_import.py` — imports in the middle of the file (`types`, `io`, `struct`, `zlib`, `PIL`, `recipe_import`); move them to the top.
+- N1 · `backend/tests/test_recipe_import.py:647` — the test replaces `make_versions`, so it also passes when the file is read before the size check; make `Path.read_bytes` fail instead. Decision: fix.
+- N2 · `backend/tests/test_recipe_import.py` — imports in the middle of the file (`types`, `io`, `struct`, `zlib`, `PIL`, `recipe_import`); move them to the top. Decision: fix.
+- N3 (coordinator) · `backend/app/recipe_import.py:68` — the comment says that the transaction runs outside the event loop; only the photos do. Decision: fix.
