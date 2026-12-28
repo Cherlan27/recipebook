@@ -28,7 +28,7 @@ Existing tests that compare a whole recipe, form, request body or `Filters` obje
 
 ## 6. Browser checks
 
-- [ ] 6.1 New `frontend/ui-checks/meal-prep.check.mjs` with recipes it creates itself: scenarios "Pointer, touch and keyboard", "Layout of the mark at each width", "Place of the switch in the panel", "Contrast of the switch and the mark", and one run through the real app: create a recipe for meal prep in the form, see the mark, find it with the filter.
+- [x] 6.1 New `frontend/ui-checks/meal-prep.check.mjs` with recipes it creates itself: scenarios "Pointer, touch and keyboard", "Layout of the mark at each width", "Place of the switch in the panel", "Contrast of the switch and the mark", and one run through the real app: create a recipe for meal prep in the form, see the mark, find it with the filter.
 
 ## 7. Documentation
 
