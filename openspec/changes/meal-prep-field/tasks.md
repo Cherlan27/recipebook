@@ -13,8 +13,8 @@ Existing tests that compare a whole recipe, form, request body or `Filters` obje
 
 ## 3. Switch and form
 
-- [ ] 3.1 `components/SwitchField.vue` (design D1) with a boolean `v-model` and the props `id`, `label`, `hint` and `atEnd` (name left, switch at the right edge, for the panel). Styles from `meal-prep.css` in `style.css`, without the parts for `states.html`; the hint must not get the negative margin of `.filter-group .hint`. Scenario "Name and hint for screen readers".
-- [ ] 3.2 `meal_prep` in the types of `frontend/src/api/recipes.ts` and in `recipeForm.ts` (`RecipeForm`, `emptyForm`, `formFromRecipe`, `toWriteBody`); the switch in `RecipeFormView.vue`, as in `new.html` and `edit.html`. Scenarios "Recipe for meal prep is created", "Meal prep is switched off", "Leaving with a changed switch".
+- [x] 3.1 `components/SwitchField.vue` (design D1) with a boolean `v-model` and the props `id`, `label`, `hint` and `atEnd` (name left, switch at the right edge, for the panel). Styles from `meal-prep.css` in `style.css`, without the parts for `states.html`; the hint must not get the negative margin of `.filter-group .hint`. Scenario "Name and hint for screen readers".
+- [x] 3.2 `meal_prep` in the types of `frontend/src/api/recipes.ts` and in `recipeForm.ts` (`RecipeForm`, `emptyForm`, `formFromRecipe`, `toWriteBody`); the switch in `RecipeFormView.vue`, as in `new.html` and `edit.html`. Scenarios "Recipe for meal prep is created", "Meal prep is switched off", "Leaving with a changed switch".
 
 ## 4. Recipe page
 

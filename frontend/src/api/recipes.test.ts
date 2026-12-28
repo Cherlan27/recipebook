@@ -49,6 +49,16 @@ describe('fetchRecipes', () => {
     )
   })
 
+  it('builds the meal prep parameter into the URL only when it is true', async () => {
+    const fetchMock = stubFetch({ ok: true, status: 200, json: () => Promise.resolve({ items: [], total: 0 }) })
+
+    await fetchRecipes({ meal_prep: true })
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/recipes?meal_prep=true')
+
+    await fetchRecipes({ meal_prep: false })
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/recipes')
+  })
+
   it('sends no query for empty params', async () => {
     const fetchMock = stubFetch({ ok: true, status: 200, json: () => Promise.resolve({ items: [], total: 0 }) })
 
@@ -162,6 +172,7 @@ const writeBody: RecipeWrite = {
   steps: null,
   tags: [],
   source_url: null,
+  meal_prep: false,
 }
 
 describe('createRecipe', () => {

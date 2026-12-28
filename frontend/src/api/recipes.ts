@@ -8,6 +8,8 @@ export interface RecipeListItem {
   tags: string[]
   /** The token of the photo files, or null without a photo (ADR-17). */
   photo: string | null
+  /** The dish is good to cook ahead (#50). */
+  meal_prep: boolean
 }
 
 /** The list answer: the matching recipes and the count of all recipes (ADR-12). */
@@ -29,6 +31,8 @@ export interface RecipeListParams {
   time?: string
   effort?: string
   kids?: string
+  /** Only recipes to cook ahead; the parameter knows only `true` (design D2, #50). */
+  meal_prep?: boolean
 }
 
 export interface RecipeDetail extends RecipeListItem {
@@ -52,6 +56,7 @@ export interface RecipeWrite {
   steps: string | null
   tags: string[]
   source_url: string | null
+  meal_prep: boolean
 }
 
 
@@ -119,6 +124,7 @@ function buildListUrl(params?: RecipeListParams): string {
   if (params.time) search.set('time', params.time)
   if (params.effort) search.set('effort', params.effort)
   if (params.kids) search.set('kids', params.kids)
+  if (params.meal_prep) search.set('meal_prep', 'true')
   const query = search.toString()
   return query ? `/api/recipes?${query}` : '/api/recipes'
 }

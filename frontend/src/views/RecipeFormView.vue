@@ -26,6 +26,7 @@ import {
 } from '../api/recipes'
 import FieldError from '../components/FieldError.vue'
 import LoginDialog from '../components/LoginDialog.vue'
+import SwitchField from '../components/SwitchField.vue'
 import RecipePhotoField, { type PhotoChoice } from '../components/RecipePhotoField.vue'
 import { expiredLoginTarget, markLoggedIn } from '../auth'
 import {
@@ -708,6 +709,12 @@ function focusField(field: string) {
             />
             <FieldError id="effort-error" :message="fieldErrors.effort" />
           </div>
+          <SwitchField
+            id="meal-prep"
+            label="Meal prep"
+            hint="Turn on if the dish is good to cook ahead."
+            v-model="form.meal_prep"
+          />
         </section>
         <section class="form-card" aria-labelledby="sec-ingredients">
           <h2 id="sec-ingredients">Ingredients</h2>

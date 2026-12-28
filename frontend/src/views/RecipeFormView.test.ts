@@ -64,6 +64,7 @@ const detailRecipe = (over: object = {}) => ({
   steps: null,
   tags: [],
   source_url: null,
+  meal_prep: false,
   created_at: '2026-10-01T10:00:00',
   updated_at: '2026-10-01T10:00:00',
   ...over,
@@ -142,6 +143,7 @@ describe('RecipeFormView, create mode', () => {
         steps: null,
         tags: [],
         source_url: null,
+        meal_prep: false,
       },
     ])
     expect(router.currentRoute.value.fullPath).toBe('/recipes/9')
@@ -422,6 +424,7 @@ describe('RecipeFormView, edit mode', () => {
         steps: 'Boil water',
         tags: ['main'],
         source_url: null,
+        meal_prep: false,
       },
     ])
     expect(router.currentRoute.value.fullPath).toBe('/recipes/4')
@@ -1350,6 +1353,78 @@ describe('RecipeFormView, source', () => {
 
     const { wrapper, router } = await mountForm('/recipes/new')
     await wrapper.find('#source').setValue('www.example.com/soup')
+    await wrapper.find('.action-bar .btn-text').trigger('click')
+    await flushPromises()
+
+    const options = lastConfirm(confirmSpy)
+    expect(options).not.toBeNull()
+    expect(options!['header']).toBe('Discard your changes?')
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/new')
+  })
+})
+
+describe('RecipeFormView, meal prep', () => {
+  it('creates a recipe for meal prep with the switch on (scenario "Recipe for meal prep is created")', async () => {
+    const created = detailRecipe({ id: 9, nr: 8, name: 'Lasagne', meal_prep: true })
+    const fetchMock = stubApi({
+      'GET /api/recipes': response(200, { items: [listItem(1), listItem(7)], total: 2 }),
+      'POST /api/recipes': response(201, created),
+    })
+
+    const { wrapper } = await mountForm('/recipes/new')
+    await wrapper.find('#name').setValue('Lasagne')
+    await wrapper.find('#meal-prep').setValue(true)
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(postsTo(fetchMock)).toEqual([
+      expect.objectContaining({ name: 'Lasagne', meal_prep: true }),
+    ])
+  })
+
+  it('sends meal_prep false without touching the switch (scenario "Recipe for meal prep is created")', async () => {
+    const created = detailRecipe({ id: 9, nr: 8, name: 'Lasagne' })
+    const fetchMock = stubApi({
+      'GET /api/recipes': response(200, { items: [listItem(1), listItem(7)], total: 2 }),
+      'POST /api/recipes': response(201, created),
+    })
+
+    const { wrapper } = await mountForm('/recipes/new')
+    await wrapper.find('#name').setValue('Lasagne')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(postsTo(fetchMock)).toEqual([
+      expect.objectContaining({ name: 'Lasagne', meal_prep: false }),
+    ])
+  })
+
+  it('sends meal_prep false after the switch was turned off (scenario "Meal prep is switched off")', async () => {
+    const stored = detailRecipe({ name: 'Lasagne', meal_prep: true })
+    const fetchMock = stubApi({
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
+      'GET /api/recipes/4': response(200, stored),
+      'PUT /api/recipes/4': response(200, { ...stored, meal_prep: false }),
+    })
+
+    const { wrapper } = await mountForm('/recipes/4/edit')
+    expect((wrapper.find('#meal-prep').element as HTMLInputElement).checked).toBe(true)
+
+    await wrapper.find('#meal-prep').setValue(false)
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(putsTo(fetchMock)).toEqual([
+      expect.objectContaining({ name: 'Lasagne', meal_prep: false }),
+    ])
+  })
+
+  it('asks "Discard your changes?" when only the switch changed (scenario "Leaving with a changed switch")', async () => {
+    const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
+    stubApi({ 'GET /api/recipes': response(200, { items: [], total: 0 }) })
+
+    const { wrapper, router } = await mountForm('/recipes/new')
+    await wrapper.find('#meal-prep').setValue(true)
     await wrapper.find('.action-bar .btn-text').trigger('click')
     await flushPromises()
 
