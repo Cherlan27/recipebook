@@ -4,7 +4,7 @@ Existing tests that compare a whole recipe, form, request body or `Filters` obje
 
 ## 1. Data model
 
-- [ ] 1.1 `Recipe.meal_prep` (Boolean, not null, default and server default no, CHECK 0 or 1; design D4) with an Alembic revision after `12d02f7de535`. Scenarios "Value outside yes and no", "Recipe with only the required fields", and "Upgrade of a database without meal prep" in `test_real_migrations.py`, starting at revision `12d02f7de535`. The drift test stays green.
+- [x] 1.1 `Recipe.meal_prep` (Boolean, not null, default and server default no, CHECK 0 or 1; design D4) with an Alembic revision after `12d02f7de535`. Scenarios "Value outside yes and no", "Recipe with only the required fields", and "Upgrade of a database without meal prep" in `test_real_migrations.py`, starting at revision `12d02f7de535`. The drift test stays green.
 
 ## 2. API
 

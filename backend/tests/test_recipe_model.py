@@ -95,7 +95,26 @@ async def test_recipe_with_only_required_fields(db_session):
     assert recipe.kids_favorite is None
     assert recipe.ingredients is None
     assert recipe.steps is None
+    assert recipe.meal_prep is False
     assert recipe.tags == []
+
+
+@pytest.mark.parametrize("value", [0, 1])
+async def test_meal_prep_at_the_bounds_is_accepted(db_session, value):
+    db_session.add(Recipe(nr=1, name="Soup", meal_prep=bool(value)))
+    await db_session.commit()
+
+    assert (await db_session.scalar(select(Recipe.meal_prep))) is bool(value)
+
+
+@pytest.mark.parametrize("value", [2, -1, "NULL"])
+async def test_meal_prep_outside_yes_and_no_is_rejected(db_session, value):
+    # Scenario "Value outside yes and no" (recipe-data-model spec).
+    with pytest.raises(IntegrityError):
+        await db_session.execute(
+            text("INSERT INTO recipes (nr, name, name_key, meal_prep) VALUES (1, 'Bad', 'bad', :value)"),
+            {"value": value},
+        )
 
 
 async def test_recipe_without_number_is_rejected(db_session):
