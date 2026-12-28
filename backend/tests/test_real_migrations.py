@@ -182,12 +182,14 @@ def test_downgrade_removes_the_meal_prep_column_and_keeps_data(tmp_path):
         connection.execute("INSERT INTO tags (name, name_key) VALUES ('Quick', 'quick')")
         connection.execute("INSERT INTO recipe_tags (recipe_id, tag_id) VALUES (1, 1)")
     recipe_fields = "SELECT id, nr, name, name_key, effort, time_minutes, servings, ingredients, steps, photo, source_url, created_at, updated_at"
+    before = dump(database_path, f"{recipe_fields} FROM recipes ORDER BY nr")
 
     command.downgrade(build_config(database_path, DEFAULT_SCRIPT_LOCATION), "12d02f7de535")
 
     columns = [row[1] for row in dump(database_path, "PRAGMA table_info(recipes)")]
     assert "meal_prep" not in columns
-    assert len(dump(database_path, f"{recipe_fields} FROM recipes ORDER BY nr")) == 2
+    assert dump(database_path, f"{recipe_fields} FROM recipes ORDER BY nr") == before
+    assert [row[0] for row in before] == [1, 2]
     assert dump(database_path, "SELECT recipe_id, tag_id FROM recipe_tags") == [(1, 1)]
     assert dump(database_path, "SELECT id, name, name_key FROM tags") == [(1, "Quick", "quick")]
     for column, value in (("effort", 4), ("kids_favorite", 11)):

@@ -5,20 +5,20 @@ import { contrast, sidewaysScroll } from './helpers.mjs'
 
 export default function register(check, { shots }) {
   /** Creates a recipe through the API and answers its id. */
-  const createRecipe = async (page, nr, name, { tags = [], mealPrep = false } = {}) => {
+  const createRecipe = async (page, nr, name, { tags = [], mealPrep = false, source = null } = {}) => {
     // The page must be on the app first: a relative fetch needs its origin.
     await page.goto('/')
     const id = await page.evaluate(
-      async ({ nr, name, tags, mealPrep }) => {
+      async ({ nr, name, tags, mealPrep, source }) => {
         const answer = await fetch('/api/recipes', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ nr, name, tags, meal_prep: mealPrep }),
+          body: JSON.stringify({ nr, name, tags, meal_prep: mealPrep, source_url: source }),
         })
         if (!answer.ok) return null
         return (await answer.json()).id
       },
-      { nr, name, tags, mealPrep },
+      { nr, name, tags, mealPrep, source },
     )
     if (id === null) throw new Error(`the recipe ${nr} was not created`)
     return id
@@ -43,11 +43,24 @@ export default function register(check, { shots }) {
   const checkedOf = (page, id) =>
     page.locator(`#${id}`).evaluate((element) => element.checked)
 
+  /** Waits until the transitions and animations of the page have ended. */
+  const settled = async (page) => {
+    await page.waitForTimeout(50) // a transition that just started must appear
+    await page.waitForFunction(() =>
+      document.getAnimations().every((animation) => animation.playState === 'finished'),
+    )
+  }
+
   // Scenario "Pointer, touch and keyboard" (recipe-ui spec): the switch
   // changes its state on a tap on the switch, on its name and on its hint,
   // and on the space key with the focus; the hit area is at least 44 px high
   // and the keyboard focus has a visible outline. In the form and in the panel.
-  check('pointer, touch and keyboard', [true, true, true, true, true, true, true, true, true, true, true, true, true, true], async (page) => {
+  // The hit area is measured above and below the switch, 7 px outside its
+  // 28 px box: only an area of at least 44 px answers there (the ::after of
+  // style.css reaches 8 px). The taps show that a touch lands in that area too;
+  // the clicks are the real measure, because a mobile browser widens the target
+  // of a touch on its own and would also answer without the ::after.
+  check('pointer, touch and keyboard', Array.from({ length: 22 }, () => true), async (page) => {
     const results = []
     for (const area of ['form', 'panel']) {
       if (area === 'form') {
@@ -58,12 +71,24 @@ export default function register(check, { shots }) {
       }
       const id = area === 'form' ? 'meal-prep' : 'filter-meal-prep'
       const states = [await checkedOf(page, id)]
-      await page.locator(`#${id}`).click()
-      states.push(await checkedOf(page, id))
-      await page.locator(`.switch-field:has(#${id}) .switch-name`).click()
-      states.push(await checkedOf(page, id))
-      await page.locator(`.switch-field:has(#${id}) .hint`).click()
-      states.push(await checkedOf(page, id))
+      /** Does one thing and records that the state changed. */
+      const toggle = async (act) => {
+        await act()
+        states.push(await checkedOf(page, id))
+      }
+      await toggle(() => page.locator(`#${id}`).tap())
+      await toggle(() => page.locator(`.switch-field:has(#${id}) .switch-name`).tap())
+      await toggle(() => page.locator(`.switch-field:has(#${id}) .hint`).tap())
+      for (const [way, hit] of [
+        ['tap', (x, y) => page.touchscreen.tap(x, y)],
+        ['click', (x, y) => page.mouse.click(x, y)],
+      ]) {
+        for (const edge of ['top', 'bottom']) {
+          const box = await page.locator(`#${id}`).boundingBox()
+          const y = edge === 'top' ? box.y - 7 : box.y + box.height + 7
+          await toggle(() => hit(box.x + box.width / 2, y))
+        }
+      }
       await page.locator(`#${id}`).focus()
       await page.keyboard.press(' ')
       states.push(await checkedOf(page, id))
@@ -103,6 +128,7 @@ export default function register(check, { shots }) {
     const withMark = await createRecipe(page, 9010, 'Mealprep Viele Tags Zzz', {
       tags: ['mealprep', 'main', 'pasta', 'quick', 'freezer', 'winter', 'for guests'],
       mealPrep: true,
+      source: 'https://www.example.com/mealprep',
     })
     const without = await createRecipe(page, 9011, 'Mealprep Ohne Zzz', { tags: ['mealprep'] })
 
@@ -236,6 +262,9 @@ export default function register(check, { shots }) {
       })
     results.push((await switchContrast()) >= 3)
     await page.locator('#filter-meal-prep').click()
+    // The colors of "on" are read only after the transition of 0.15 s has ended,
+    // otherwise the check would measure "off" twice (as in colors.check.mjs).
+    await settled(page)
     results.push((await switchContrast()) >= 3)
 
     await openDetail(page, id)

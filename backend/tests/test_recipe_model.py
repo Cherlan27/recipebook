@@ -107,9 +107,10 @@ async def test_meal_prep_at_the_bounds_is_accepted(db_session, value):
     assert (await db_session.scalar(select(Recipe.meal_prep))) is bool(value)
 
 
-@pytest.mark.parametrize("value", [2, -1, "NULL"])
+@pytest.mark.parametrize("value", [2, -1, None])
 async def test_meal_prep_outside_yes_and_no_is_rejected(db_session, value):
-    # Scenario "Value outside yes and no" (recipe-data-model spec).
+    # Scenario "Value outside yes and no" (recipe-data-model spec): 2 or empty is
+    # rejected; empty is NULL, which NOT NULL rejects (the CHECK lets NULL through).
     with pytest.raises(IntegrityError):
         await db_session.execute(
             text("INSERT INTO recipes (nr, name, name_key, meal_prep) VALUES (1, 'Bad', 'bad', :value)"),
