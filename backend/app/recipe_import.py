@@ -5,15 +5,21 @@
 parses the arguments and prints the result.
 """
 
+import asyncio
 import json
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 
 from pydantic import ValidationError
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.core.config import settings
+from app.db.session import create_engine_with_foreign_keys
+from app.models import Recipe, Tag
 from app.models.normalize import search_key
+from app.models.tag import normalize_tag_name
 from app.schemas import ImportedRecipe
 
 _START_FIRST_MESSAGE = (
@@ -45,8 +51,93 @@ def import_recipes(file_path: Path, write: bool) -> ImportResult:
     if problem is not None:
         return ImportResult(1, stderr=problem)
 
-    # The plan, the dry run and the write follow in the tasks 3.1 to 5.3.
-    return ImportResult(0)
+    return asyncio.run(_run(parsed, write))
+
+
+@dataclass
+class _Planned:
+    """One entry of the file in the plan: its number, or None when it is skipped."""
+
+    recipe: ImportedRecipe
+    nr: int | None = None
+
+
+async def _run(entries: list[ImportedRecipe], write: bool) -> ImportResult:
+    """Plan against the database and report; the import writes from here (design D1)."""
+    engine = create_engine_with_foreign_keys(settings.database_url)
+    try:
+        async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+            existing_keys = set((await session.scalars(select(Recipe.name_key))).all())
+            highest = await session.scalar(select(func.max(Recipe.nr))) or 0
+            existing_tags = {tag.name_key: tag for tag in (await session.scalars(select(Tag))).all()}
+            plan = _plan(entries, existing_keys, highest)
+            new_tags = _new_tags(plan, existing_tags)
+            # The photo handling and the write follow in the tasks 5.x and 4.1.
+            return ImportResult(0, stdout=_report(plan, new_tags, write))
+    finally:
+        await engine.dispose()
+
+
+def _plan(
+    entries: list[ImportedRecipe], existing_keys: set[str], highest_nr: int
+) -> list[_Planned]:
+    """Numbers continue after the highest one, in the order of the file; a name that
+    exists is skipped and uses no number (spec 'New recipes get the next numbers')."""
+    plan = []
+    next_nr = highest_nr + 1
+    for recipe in entries:
+        if search_key(recipe.name) in existing_keys:
+            plan.append(_Planned(recipe))
+            continue
+        plan.append(_Planned(recipe, next_nr))
+        next_nr += 1
+    return plan
+
+
+def _new_tags(plan: list[_Planned], existing_tags: dict[str, Tag]) -> list[str]:
+    """The display names of the tags the import creates, once each, in first use."""
+    names: dict[str, str] = {}
+    for planned in plan:
+        if planned.nr is None:
+            continue
+        for raw in planned.recipe.tags:
+            if not raw.strip():
+                continue
+            name, key = normalize_tag_name(raw)
+            if key not in existing_tags:
+                names.setdefault(key, name)
+    return list(names.values())
+
+
+def _report(plan: list[_Planned], new_tags: list[str], write: bool) -> str:
+    """The report of the dry run and of the import; both name the same things (spec)."""
+    to_create = [p for p in plan if p.nr is not None]
+    skipped = [p for p in plan if p.nr is None]
+    lines: list[str] = []
+    if write:
+        lines.append(f"Imported {len(to_create)} recipe(s).")
+    else:
+        lines.append("Dry run: nothing was written.")
+    lines.append("")
+    if to_create:
+        verb = "created" if write else "to create"
+        lines.append(f"Recipes {verb} ({len(to_create)}):")
+        lines.extend(f"  {p.nr}. {p.recipe.name}" for p in to_create)
+        lines.append("")
+    else:
+        lines.append("Nothing to create.")
+        lines.append("")
+    if skipped:
+        lines.append("Skipped, the name already exists:")
+        lines.extend(f"  {p.recipe.name}" for p in skipped)
+        lines.append("")
+    if new_tags:
+        lines.append("New tags:")
+        lines.extend(f"  {name}" for name in new_tags)
+        lines.append("")
+    if not write:
+        lines.append("Run the command with --write to import.")
+    return "\n".join(lines)
 
 
 def _read_entries(file_path: Path) -> tuple[list | None, str | None]:

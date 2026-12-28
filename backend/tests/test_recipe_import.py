@@ -192,3 +192,84 @@ def test_same_name_twice_in_the_file_names_both_entries(env):
     assert "Entry 1" in message and "Entry 2" in message
     assert "Käsekuchen" in message
     assert state(env.database_path, env.upload_path) == before
+
+# --- 3.1 the plan and the report of the dry run ---------------------------
+
+
+def seed_recipe(database_path, nr, name):
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            "INSERT INTO recipes (nr, name, name_key) VALUES (?, ?, ?)",
+            (nr, name, name.strip().casefold()),
+        )
+
+
+def seed_tag(database_path, name):
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            "INSERT INTO tags (name, name_key) VALUES (?, ?)",
+            (name, name.strip().casefold()),
+        )
+
+
+def test_dry_run_reports_numbers_skips_and_new_tags_without_writing(env):
+    seed_recipe(env.database_path, 1, "Soup")
+    seed_tag(env.database_path, "Beilage")
+    before = state(env.database_path, env.upload_path)
+    content = [
+        {"name": "soup", "tags": ["beilage"]},  # skipped: the name exists
+        {"name": "Curry", "tags": ["Vegetarisch", "beilage"]},
+        {"name": "Bread"},
+    ]
+
+    code, out, err = run_import(env, content=content)
+
+    assert code == 0
+    assert "Curry" in out and "Bread" in out
+    assert "2. Curry" in out and "3. Bread" in out  # the numbers continue after 1
+    assert "soup" in out.lower()  # named as skipped
+    assert "Vegetarisch" in out  # named as a new tag
+    assert "Beilage" not in out  # an existing tag is not new
+    assert "nothing was written" in out.lower()
+    assert "--write" in out  # says how to import
+    assert state(env.database_path, env.upload_path) == before
+    assert not env.upload_path.exists()  # the dry run creates no photo folder
+
+
+def test_numbers_continue_after_the_highest_number_in_the_report(env):
+    seed_recipe(env.database_path, 1, "Salat")
+    seed_recipe(env.database_path, 7, "Soup")
+    before = state(env.database_path, env.upload_path)
+    content = [{"name": "Curry"}, {"name": "Soup"}, {"name": "Bread"}]
+
+    code, out, err = run_import(env, content=content)
+
+    assert code == 0
+    assert "8. Curry" in out
+    assert "9. Bread" in out
+    assert "7. Soup" not in out  # a skipped entry uses no number
+    assert state(env.database_path, env.upload_path) == before
+
+
+def test_empty_database_starts_the_numbers_at_one_in_the_report(env):
+    content = [{"name": "Curry"}, {"name": "Bread"}]
+
+    code, out, err = run_import(env, content=content)
+
+    assert code == 0
+    assert "1. Curry" in out
+    assert "2. Bread" in out
+
+
+def test_existing_tag_is_reused_and_only_new_tags_are_reported(env):
+    seed_tag(env.database_path, "Beilage")
+    content = [
+        {"name": "Curry", "tags": ["beilage", "Vegetarisch"]},
+        {"name": "Bread", "tags": ["vegetarisch"]},
+    ]
+
+    code, out, err = run_import(env, content=content)
+
+    assert code == 0
+    assert "Vegetarisch" in out
+    assert "Beilage" not in out
