@@ -370,7 +370,9 @@ run at the start, so a backup from an older release is brought up to date.
 **Updates.** System: `sudo apt update && sudo apt full-upgrade`, and reboot
 after kernel or Docker updates (see Troubleshooting); the containers come back
 by themselves (`restart: unless-stopped`). Application: `git pull` and
-`docker compose up -d --build` — pending migrations run at the start. Caddy:
+`docker compose up -d --build` — pending migrations run at the start; then
+`docker compose up -d --no-deps --force-recreate caddy`, because a running
+Caddy keeps the old `Caddyfile` when `git pull` replaces it. Caddy image:
 `docker compose pull caddy` fetches a new `caddy:2-alpine` (the application
 image is built on the device and has no registry), `docker compose up -d`
 applies it.
@@ -381,6 +383,7 @@ release and rebuild:
 ```
 git checkout <previous-release>
 docker compose up -d --build --remove-orphans
+docker compose up -d --no-deps --force-recreate caddy
 ```
 
 Then check `http://localhost:8090/health` over the SSH tunnel and open the
