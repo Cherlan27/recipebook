@@ -20,7 +20,8 @@ _BEFORE_PATH = re.compile(r"[/?#]")
 def _is_ipv4(host: str) -> bool:
     groups = host.split(".")
     return len(groups) == 4 and all(
-        group.isdigit() and len(group) <= 3 and int(group) <= 255 for group in groups
+        group.isascii() and group.isdigit() and len(group) <= 3 and int(group) <= 255
+        for group in groups
     )
 
 
@@ -29,6 +30,8 @@ def _is_domain(host: str) -> bool:
     labels = host.split(".")
     if len(labels) < 2:
         return False
+    # A label of digits (any digit, not only ASCII) is not a name, so a last
+    # label of digits fails here; "1.2.3.\u00b2" must not become a domain.
     return all(label and all(ch.isalnum() or ch == "-" for ch in label) for label in labels) and (
         not labels[-1].isdigit()
     )
@@ -46,7 +49,7 @@ def _is_web_address(text: str) -> bool:
     if "@" in authority or "\\" in authority:
         return False
     host, colon, port = authority.partition(":")
-    if colon and (not port.isdigit() or not 1 <= int(port) <= 65535):
+    if colon and (not (port.isascii() and port.isdigit()) or not 1 <= int(port) <= 65535):
         return False
     return _is_ipv4(host) or _is_domain(host)
 

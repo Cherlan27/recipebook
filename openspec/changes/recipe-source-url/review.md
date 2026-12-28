@@ -21,7 +21,7 @@ The change implements all spec scenarios of the three delta specs with matching 
 
 - Recommendation: fix
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R2 · MINOR · `frontend/src/views/RecipeDetailView.vue`, `.meta-row` (added by the coordinator)
 The `.meta-row` element is always rendered. A recipe with neither tags nor a source gets an empty flex item and one more gap: measured in the browser, the distance from the tiles to the plan row is 28 px instead of 14 px at 390 and 1280 px. This breaks "Without a source the page SHALL look as before". Fix: render `.meta-row` only when there are tags or a source. Add a Vitest test and extend the check "recipe without a source keeps its distances" with a recipe without tags and source (tiles to plan row 14 px).

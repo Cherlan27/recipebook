@@ -47,6 +47,10 @@ def test_missing_or_empty_becomes_none(value):
         "ftp://example.com/soup",
         "https://example.com@evil.example",
         "https://example.com\\@evil.example",
+        # Non-ASCII digits are not digits in an address (review R1).
+        "example.com:\u00b2",
+        "1.2.3.\u00b2",
+        "https://example.com:\u0661\u0662\u0663/x",
     ],
 )
 def test_text_that_is_no_web_address_is_rejected(value):
