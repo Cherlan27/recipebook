@@ -32,4 +32,4 @@ author, so a second look by a person is worth more than usual.
 - Problem: The touch area of the link starts 8 px above the end of the tags, so the text stands close under them, while the other rows are 14 px apart. The two rows read as one block.
 - Suggestion: Add a row gap of 8 px between the tags and a wrapped source. The one-line layout stays the same.
 - Decision: adopt
-- Outcome: done – The row gap of `.meta-row` is 16 px, so a wrapped source has 8 px more space to the tags; the one-line layout is unchanged and the link stays 44 px high.
+- Outcome: done – The row gap of `.meta-row` is 8 px, so a wrapped source has 8 px more space to the tags; the one-line layout is unchanged and the link stays 44 px high.

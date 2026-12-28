@@ -9,8 +9,8 @@
 
 /* Recipe page: beside the tags; it wraps below them when the row is full.
    The negative margin keeps the 44 px target without a taller row on one line.
-   The 16 px row gap gives a wrapped source 8 px more space below the tags. */
-.meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 16px; min-width: 0; }
+   The 8 px row gap gives a wrapped source 8 px more space below the tags. */
+.meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-width: 0; }
 .meta-row .source { margin: -8px 0; }
 
 @media (min-width: 1024px) { #source { max-width: 640px; } }
