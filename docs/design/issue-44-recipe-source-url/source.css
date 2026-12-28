@@ -1,0 +1,15 @@
+/* Mockup styles for issue #44 (recipe source). Load this file last. */
+
+/* Label and link on one line; a long domain is cut with "…" */
+.source { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; margin: 0; font-size: 15px; }
+.source-label { flex-shrink: 0; color: var(--muted-dark); }
+.source a { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; color: var(--primary-hover); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.source a svg { flex-shrink: 0; }
+.source .domain { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Recipe page: beside the tags; it wraps below them when the row is full.
+   The negative margin keeps the 44 px target without a taller row. */
+.meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; min-width: 0; }
+.meta-row .source { margin: -8px 0; }
+
+@media (min-width: 1024px) { #source { max-width: 640px; } }
