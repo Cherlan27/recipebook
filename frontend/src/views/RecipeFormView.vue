@@ -101,6 +101,7 @@ const fieldLabels: Record<string, string> = {
   effort: 'Effort',
   ingredients: 'Ingredients',
   steps: 'Steps',
+  source: 'Source',
 }
 
 const hasErrors = computed(
@@ -585,6 +586,24 @@ function focusField(field: string) {
               …" creates the typed text.</span
             >
             <FieldError id="tags-error" :message="fieldErrors.tags" />
+          </div>
+          <div class="field" :class="{ 'has-error': fieldErrors.source }">
+            <label for="source">Source</label>
+            <input
+              v-model="form.source"
+              class="input"
+              id="source"
+              type="url"
+              inputmode="url"
+              autocomplete="off"
+              placeholder="e.g. www.example.com/soup"
+              :aria-invalid="fieldErrors.source ? 'true' : undefined"
+              :aria-describedby="fieldErrors.source ? 'source-hint source-error' : 'source-hint'"
+            />
+            <span class="hint" id="source-hint"
+              >Web address of the original recipe. Leave it empty if there is none.</span
+            >
+            <FieldError id="source-error" :message="fieldErrors.source" />
           </div>
         </section>
         <RecipePhotoField

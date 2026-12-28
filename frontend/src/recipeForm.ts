@@ -11,6 +11,8 @@ export interface RecipeForm {
   ingredients: string
   steps: string
   tags: string[]
+  /** The source text as typed; empty when there is none (#44, design D1). */
+  source: string
 }
 
 /** The form rules as pure functions; the view only binds them (design D2). */
@@ -25,6 +27,7 @@ export function emptyForm(): RecipeForm {
     ingredients: '',
     steps: '',
     tags: [],
+    source: '',
   }
 }
 
@@ -38,10 +41,12 @@ export function formFromRecipe(detail: RecipeDetail): RecipeForm {
     ingredients: detail.ingredients ?? '',
     steps: detail.steps ?? '',
     tags: [...detail.tags],
+    source: detail.source_url ?? '',
   }
 }
 
 export function toWriteBody(form: RecipeForm, nr: number): RecipeWrite {
+  const source = form.source.trim()
   return {
     nr,
     name: form.name.trim(),
@@ -52,6 +57,8 @@ export function toWriteBody(form: RecipeForm, nr: number): RecipeWrite {
     ingredients: form.ingredients === '' ? null : form.ingredients,
     steps: form.steps === '' ? null : form.steps,
     tags: [...form.tags],
+    // The trimmed text, or null when the field is empty; the server checks it (design D1).
+    source_url: source === '' ? null : source,
   }
 }
 
@@ -87,6 +94,8 @@ export function fieldFromLoc(loc: string): string {
       return 'time'
     case 'kids_favorite':
       return 'kids'
+    case 'source_url':
+      return 'source'
     default:
       return loc
   }
