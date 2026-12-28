@@ -32,7 +32,7 @@ Existing tests that compare a whole recipe, form, request body or `Filters` obje
 
 ## 7. Documentation
 
-- [ ] 7.1 arc42 chapter 05: `meal_prep` in the recipe table and its rules, in the API text (answers and filter parameter), `components/SwitchField.vue`, the filter panel, `recipeFilter.ts` and the form.
+- [x] 7.1 arc42 chapter 05: `meal_prep` in the recipe table and its rules, in the API text (answers and filter parameter), `components/SwitchField.vue`, the filter panel, `recipeFilter.ts` and the form.
 
 ## 8. Verification
 
