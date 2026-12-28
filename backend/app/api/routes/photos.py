@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import get_db
 from app.models import Recipe
 from app.photos.images import (
+    MAX_UPLOAD_BYTES,
     ImageTooLargeError,
     PhotoVersions,
     UndecodableImageError,
@@ -27,9 +28,6 @@ from app.photos.storage import delete_versions, new_token, version_path, write_v
 from app.schemas import RecipeDetail
 
 router = APIRouter(prefix="/api/recipes/{recipe_id}/photo", tags=["photos"])
-
-# The upload limit is enforced while reading the body (design D2).
-MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 
 # One Uvicorn process on the Pi: a lock keeps a single photo in memory at a time
 # (design D3); the image work runs in a worker thread so the loop stays free.

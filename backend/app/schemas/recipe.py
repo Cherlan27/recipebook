@@ -36,8 +36,10 @@ class RecipeList(BaseModel):
     total: int
 
 
-class RecipeWrite(BaseModel):
-    nr: int = Field(ge=1)
+class RecipeFields(BaseModel):
+    """The fields of a recipe without its number; the write body and an import entry
+    share them (issue #48)."""
+
     name: str
     effort: int | None = Field(default=None, ge=1, le=3)
     time_minutes: int | None = Field(default=None, ge=0)
@@ -50,6 +52,10 @@ class RecipeWrite(BaseModel):
     source_url: str | None = None
     # Only JSON true or false is accepted, so a wrong import value fails (design D3, #50).
     meal_prep: StrictBool = False
+
+
+class RecipeWrite(RecipeFields):
+    nr: int = Field(ge=1)
 
     @field_validator("source_url", mode="before")
     @classmethod
