@@ -82,8 +82,14 @@ export default function register(check, { shots }) {
   })
   check('opening a card right after typing keeps its address', '/recipes/2', async (page) => {
     await overview(page)
-    await search(page).pressSequentially('su')
-    await page.locator('.card').nth(1).click()
+    // One step in the page: on a slow machine more than the 300 ms delay can pass
+    // between two Playwright calls, and the list is filtered before the click (#46).
+    await search(page).evaluate((input) => {
+      input.value = 'su'
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      document.querySelectorAll('.card')[1].click()
+    })
+    await page.waitForURL(/#\/recipes\//)
     await page.waitForTimeout(SETTLE)
     return route(page)
   })
