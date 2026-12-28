@@ -53,10 +53,6 @@ class RecipeFields(BaseModel):
     # Only JSON true or false is accepted, so a wrong import value fails (design D3, #50).
     meal_prep: StrictBool = False
 
-
-class RecipeWrite(RecipeFields):
-    nr: int = Field(ge=1)
-
     @field_validator("source_url", mode="before")
     @classmethod
     def check_source_url(cls, value: str | None) -> str | None:
@@ -69,6 +65,10 @@ class RecipeWrite(RecipeFields):
         if not name:
             raise ValueError("Name must not be empty")
         return name
+
+
+class RecipeWrite(RecipeFields):
+    nr: int = Field(ge=1)
 
 
 class ImportedRecipe(RecipeFields):

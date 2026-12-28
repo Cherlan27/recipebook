@@ -17,6 +17,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.core.config import settings
 from app.db.session import create_engine_with_foreign_keys
+from app.db.recipe_store import build_recipe
 from app.models import Recipe, Tag
 from app.models.normalize import search_key
 from app.models.tag import normalize_tag_name
@@ -72,10 +73,21 @@ async def _run(entries: list[ImportedRecipe], write: bool) -> ImportResult:
             existing_tags = {tag.name_key: tag for tag in (await session.scalars(select(Tag))).all()}
             plan = _plan(entries, existing_keys, highest)
             new_tags = _new_tags(plan, existing_tags)
-            # The photo handling and the write follow in the tasks 5.x and 4.1.
+            if write:
+                # The photos are stored before this transaction (design D3, task 5.3).
+                await _store(session, plan)
             return ImportResult(0, stdout=_report(plan, new_tags, write))
     finally:
         await engine.dispose()
+
+
+async def _store(session, plan: list[_Planned]) -> None:
+    """Create every planned recipe with its tags in this one transaction (design D3)."""
+    for planned in plan:
+        if planned.nr is None:
+            continue
+        session.add(await build_recipe(session, planned.nr, planned.recipe))
+    await session.commit()
 
 
 def _plan(
