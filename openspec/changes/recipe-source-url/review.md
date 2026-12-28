@@ -42,7 +42,7 @@ The check cannot fail for a long domain: `measured.cut || measured.notCut` is al
 
 - Recommendation: fix
 - Decision: fix
-- Status: open
+- Status: fixed
 
 ### Notes
 - All scenarios of `recipe-api`, `recipe-data-model` and `recipe-ui` have tests that fail without the implementation (named per test in `test_recipes_api.py`, `test_source_url.py`, `test_real_migrations.py`, the Vitest specs and `source.check.mjs`); the "without a source" combination is covered by `RecipeDetailView.test.ts` and the distance check in `source.check.mjs`.

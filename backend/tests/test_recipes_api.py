@@ -727,7 +727,7 @@ async def test_create_refuses_text_that_is_no_web_address(client, db_session, va
         "mailto:anna@example.com",
         "ftp://example.com/soup",
         "https://example.com@evil.example",
-        "https://example.com\@evil.example",
+        "https://example.com\\@evil.example",
     ],
 )
 async def test_create_refuses_unsafe_addresses(client, db_session, value):
