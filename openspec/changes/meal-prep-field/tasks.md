@@ -8,8 +8,8 @@ Existing tests that compare a whole recipe, form, request body or `Filters` obje
 
 ## 2. API
 
-- [ ] 2.1 `meal_prep` in `RecipeWrite` (design D3) and `RecipeListItem`, stored by create and replace. Scenarios "Recipe for meal prep is created", "Meal prep is switched off by a replace", "Other values are rejected", "Recipe with only the required fields is created".
-- [ ] 2.2 Parameter `meal_prep` in `app/api/recipe_filters.py` (`RecipeQuery`, `recipe_query`, `apply_filters`; design D2). Scenarios "Only recipes for meal prep", "Meal prep combines with the other filters", "Other filter values are rejected".
+- [x] 2.1 `meal_prep` in `RecipeWrite` (design D3) and `RecipeListItem`, stored by create and replace. Scenarios "Recipe for meal prep is created", "Meal prep is switched off by a replace", "Other values are rejected", "Recipe with only the required fields is created".
+- [x] 2.2 Parameter `meal_prep` in `app/api/recipe_filters.py` (`RecipeQuery`, `recipe_query`, `apply_filters`; design D2). Scenarios "Only recipes for meal prep", "Meal prep combines with the other filters", "Other filter values are rejected".
 
 ## 3. Switch and form
 

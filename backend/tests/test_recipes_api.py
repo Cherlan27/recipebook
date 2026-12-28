@@ -59,6 +59,7 @@ async def test_list_entries_carry_the_overview_fields(client, db_session):
         "kids_favorite": 7,
         "tags": ["Pasta", "Quick"],
         "photo": None,
+        "meal_prep": False,
     }
     assert "kid_friendly" not in entry
 
@@ -396,6 +397,9 @@ async def test_create_recipe_with_only_required_fields(client):
     assert body["ingredients"] is None
     assert body["steps"] is None
     assert body["tags"] == []
+    assert body["meal_prep"] is False
+
+
 async def test_create_reuses_existing_tag_ignoring_case(client, db_session):
     db_session.add(Recipe(nr=1, name="Old", tags=[Tag(name="Quick")]))
     await db_session.commit()
@@ -827,3 +831,94 @@ async def test_rejected_replace_keeps_the_stored_source(client):
     body = client.get(f"/api/recipes/{recipe_id}").json()
     assert body["name"] == "Soup"
     assert body["source_url"] == "https://www.example.com/soup"
+
+
+async def test_recipe_for_meal_prep_is_created(client):
+    # Scenario "Recipe for meal prep is created" (recipe-api spec).
+    response = client.post(
+        "/api/recipes",
+        json={"nr": 1, "name": "Lasagne", "meal_prep": True},
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["meal_prep"] is True
+    assert client.get(f"/api/recipes/{body['id']}").json()["meal_prep"] is True
+    [entry] = client.get("/api/recipes").json()["items"]
+    assert entry["meal_prep"] is True
+
+
+async def test_meal_prep_is_switched_off_by_a_replace(client):
+    # Scenario "Meal prep is switched off by a replace" (recipe-api spec).
+    first = client.post(
+        "/api/recipes", json={"nr": 1, "name": "Soup", "meal_prep": True}
+    ).json()["id"]
+    second = client.post(
+        "/api/recipes", json={"nr": 2, "name": "Curry", "meal_prep": True}
+    ).json()["id"]
+
+    off = client.put(f"/api/recipes/{first}", json={"nr": 1, "name": "Soup", "meal_prep": False})
+    without = client.put(f"/api/recipes/{second}", json={"nr": 2, "name": "Curry"})
+
+    assert off.status_code == 200 and off.json()["meal_prep"] is False
+    assert without.status_code == 200 and without.json()["meal_prep"] is False
+
+
+@pytest.mark.parametrize("value", ["yes", "true", 1, None])
+async def test_create_refuses_values_that_are_no_boolean(client, db_session, value):
+    # Scenario "Other values are rejected" (recipe-api spec).
+    response = client.post(
+        "/api/recipes", json={"nr": 1, "name": "Soup", "meal_prep": value}
+    )
+
+    assert named_query_params(response) == ["meal_prep"]
+    assert await db_session.scalar(select(func.count()).select_from(Recipe)) == 0
+
+
+async def test_only_recipes_for_meal_prep(client, db_session):
+    # Scenario "Only recipes for meal prep" (recipe-api spec).
+    db_session.add_all(
+        [
+            Recipe(nr=1, name="Soup", meal_prep=True),
+            Recipe(nr=2, name="Curry", meal_prep=True),
+            Recipe(nr=3, name="Bread"),
+        ]
+    )
+    await db_session.commit()
+
+    body = client.get("/api/recipes", params={"meal_prep": "true"}).json()
+
+    assert [entry["nr"] for entry in body["items"]] == [1, 2]
+    assert body["total"] == 3
+    assert [entry["nr"] for entry in client.get("/api/recipes").json()["items"]] == [1, 2, 3]
+
+
+async def test_meal_prep_combines_with_the_other_filters(client, db_session):
+    # Scenario "Meal prep combines with the other filters" (recipe-api spec):
+    # recipe A and, for each filter, a recipe that differs from A only there.
+    main = Tag(name="main")
+    db_session.add_all(
+        [
+            Recipe(nr=1, name="Pasta bake", tags=[main], time_minutes=45, meal_prep=True),
+            Recipe(nr=2, name="Noodle bake", tags=[main], time_minutes=45, meal_prep=True),  # name
+            Recipe(nr=3, name="Pasta bake", tags=[], time_minutes=45, meal_prep=True),  # tag
+            Recipe(nr=4, name="Pasta bake", tags=[main], time_minutes=90, meal_prep=True),  # time
+            Recipe(nr=5, name="Pasta bake", tags=[main], time_minutes=45),  # meal prep
+        ]
+    )
+    await db_session.commit()
+
+    body = client.get(
+        "/api/recipes",
+        params={"q": "pasta", "tags": "main", "time": "0-60", "meal_prep": "true"},
+    ).json()
+
+    assert [entry["nr"] for entry in body["items"]] == [1]
+
+
+@pytest.mark.parametrize("value", ["false", "1", ""])
+async def test_other_filter_values_are_rejected(client, value):
+    # Scenario "Other filter values are rejected" (recipe-api spec).
+    response = client.get("/api/recipes", params={"meal_prep": value})
+
+    assert named_query_params(response) == ["meal_prep"]

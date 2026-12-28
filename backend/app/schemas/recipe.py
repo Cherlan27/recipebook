@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, StrictStr, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr, field_validator
 
 from app.models import Tag
 from app.schemas.source_url import normalize_source_url
@@ -18,6 +18,8 @@ class RecipeListItem(BaseModel):
     tags: list[str]
     # The token of the photo files, or null without a photo (ADR-17).
     photo: str | None
+    # The dish is good to cook ahead (#50).
+    meal_prep: bool
 
     @field_validator("tags", mode="before")
     @classmethod
@@ -46,6 +48,8 @@ class RecipeWrite(BaseModel):
     tags: list[StrictStr] = []
     # The web address of the original recipe, or None without a source (#44).
     source_url: str | None = None
+    # Only JSON true or false is accepted, so a wrong import value fails (design D3, #50).
+    meal_prep: StrictBool = False
 
     @field_validator("source_url", mode="before")
     @classmethod
