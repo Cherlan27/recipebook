@@ -56,12 +56,30 @@ async function seedGoneEntry(context, date, name) {
   if (!deleted.ok()) throw new Error(`gone recipe delete failed: ${deleted.status()}`)
 }
 
+/** Waits for the week: "Add" is disabled while it loads. */
+async function weekReady(page) {
+  await page.locator('.day').first().waitFor()
+  await page.waitForFunction(() => [...document.querySelectorAll('.add')].length > 0 && [...document.querySelectorAll('.add')].every((button) => !button.disabled))
+}
+
 /** The week page of `query`, loaded. */
 async function openCalendar(page, query = '') {
   await page.goto(`/#/calendar${query}`)
-  await page.locator('.day').first().waitFor()
-  // "Add" is disabled while the week loads; wait until the week is ready.
-  await page.waitForFunction(() => [...document.querySelectorAll('.add')].length > 0 && [...document.querySelectorAll('.add')].every((button) => !button.disabled))
+  await weekReady(page)
+}
+
+/**
+ * "same" when the calendar is back at the week `expected` and at the scroll
+ * position `low`. The app restores the position after the week is loaded, so
+ * this waits for it instead of a fixed time (#46), and then makes sure that
+ * the page stays there.
+ */
+async function backAt(page, expected, low) {
+  await weekReady(page)
+  const there = (low) => low > 0 && Math.abs(window.scrollY - low) <= 5
+  await page.waitForFunction(there, low, { timeout: 3000 }).catch(() => undefined) // the result below says it
+  await page.waitForTimeout(300)
+  return (await heading(page)) === expected && (await page.evaluate(there, low)) ? 'same' : 'DIFFERENT'
 }
 
 /** The recipe page of `id`, with its plan row loaded. */
@@ -260,12 +278,7 @@ export default function register(check, { shots }) {
       await page.locator('.meal a.open').last().click()
       await page.waitForURL(/#\/recipes\/\d+\?week=2026-12-07/)
       await page.goBack()
-      await page.locator('.day').first().waitFor()
-      await page.waitForTimeout(300)
-      const withWeek = await page.evaluate((expected) => ({
-        heading: document.querySelector('.week-bar h2')?.textContent === expected.heading,
-        same: Math.abs(window.scrollY - expected.low) <= 5 && expected.low > 0,
-      }), { heading: HEADINGS.past, low })
+      const withWeek = await backAt(page, HEADINGS.past, low)
 
       // Without a week in the address (the calendar never writes its own week):
       // the browser back lands on the plain /calendar and still restores.
@@ -277,12 +290,7 @@ export default function register(check, { shots }) {
       await page.locator('.meal a.open').last().click()
       await page.waitForURL(/#\/recipes\/\d+\?week=2026-12-21/)
       await page.goBack()
-      await page.locator('.day').first().waitFor()
-      await page.waitForTimeout(300)
-      const withoutWeek = await page.evaluate((expected) => ({
-        heading: document.querySelector('.week-bar h2')?.textContent === expected.heading,
-        same: Math.abs(window.scrollY - expected.low) <= 5 && expected.low > 0,
-      }), { heading: HEADINGS.current, low: lowNow })
+      const withoutWeek = await backAt(page, HEADINGS.current, lowNow)
 
       // Review R14: with the "Calendar" link on the recipe page, not only
       // with the browser back (design D6).
@@ -294,15 +302,9 @@ export default function register(check, { shots }) {
       await page.locator('.meal a.open').last().click()
       await page.waitForURL(/#\/recipes\/\d+\?week=2026-12-07/)
       await page.locator('a.back').filter({ hasText: 'Calendar' }).click()
-      await page.locator('.day').first().waitFor()
-      await page.waitForTimeout(300)
-      const viaLink = await page.evaluate((expected) => ({
-        heading: document.querySelector('.week-bar h2')?.textContent === expected.heading,
-        same: Math.abs(window.scrollY - expected.low) <= 5 && expected.low > 0,
-      }), { heading: HEADINGS.past, low: lowLink })
+      const viaLink = await backAt(page, HEADINGS.past, lowLink)
 
-      const same = (value) => (value.heading && value.same ? 'same' : 'DIFFERENT')
-      return { withWeek: same(withWeek), withoutWeek: same(withoutWeek), viaLink: same(viaLink) }
+      return { withWeek, withoutWeek, viaLink }
     },
     { width: 390, touch: true },
   )
