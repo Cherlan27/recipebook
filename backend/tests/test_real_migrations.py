@@ -168,6 +168,46 @@ def test_upgrade_adds_account_tables_and_keeps_recipes(tmp_path):
     assert dump(database_path, "SELECT id, name, name_key FROM tags") == before["tags"]
     assert dump(database_path, "SELECT recipe_id, tag_id FROM recipe_tags") == before["recipe_tags"]
 
+def test_upgrade_adds_the_source_url_column_and_keeps_data(tmp_path):
+    # Scenario "Upgrade of a database without sources" (recipe-data-model spec): a database
+    # of the previous release keeps its recipes with tags, photo name and planned day,
+    # all without a source.
+    database_path = tmp_path / "app.db"
+    command.upgrade(build_config(database_path, DEFAULT_SCRIPT_LOCATION), "4d90e8534817")
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            "INSERT INTO recipes (nr, name, name_key, ingredients, photo)"
+            " VALUES (1, 'Soup', 'soup', 'water', 'abc123')"
+        )
+        connection.execute("INSERT INTO recipes (nr, name, name_key, ingredients) VALUES (2, 'Curry', 'curry', 'rice')")
+        connection.execute("INSERT INTO tags (name, name_key) VALUES ('Quick', 'quick')")
+        connection.execute("INSERT INTO recipe_tags (recipe_id, tag_id) VALUES (1, 1)")
+        connection.execute(
+            "INSERT INTO planned_recipes (date, recipe_id, recipe_name)"
+            " VALUES ('2026-12-23', 1, 'Soup')"
+        )
+    recipe_fields = "SELECT id, nr, name, name_key, effort, time_minutes, servings, ingredients, steps, photo, created_at, updated_at"
+    before = {
+        "recipes": dump(database_path, f"{recipe_fields} FROM recipes ORDER BY nr"),
+        "tags": dump(database_path, "SELECT id, name, name_key FROM tags"),
+        "recipe_tags": dump(database_path, "SELECT recipe_id, tag_id FROM recipe_tags"),
+        "planned_recipes": dump(
+            database_path, "SELECT id, date, recipe_id, recipe_name FROM planned_recipes"
+        ),
+    }
+
+    run_migrations(database_path)
+
+    assert current_revision(database_path) == real_head()
+    assert dump(database_path, f"{recipe_fields} FROM recipes ORDER BY nr") == before["recipes"]
+    assert dump(database_path, "SELECT id, name, name_key FROM tags") == before["tags"]
+    assert dump(database_path, "SELECT recipe_id, tag_id FROM recipe_tags") == before["recipe_tags"]
+    assert dump(
+        database_path, "SELECT id, date, recipe_id, recipe_name FROM planned_recipes"
+    ) == before["planned_recipes"]
+    assert dump(database_path, "SELECT source_url FROM recipes ORDER BY nr") == [(None,), (None,)]
+
+
 def test_upgrade_adds_the_photo_column_and_keeps_data(tmp_path):
     # Scenario "Upgrade of a database with recipes" (recipe-data-model spec): a database
     # of the previous release keeps recipes, tags and planned recipes, all without a photo.

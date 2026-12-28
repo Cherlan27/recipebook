@@ -41,6 +41,8 @@ class Recipe(Base):
     steps: Mapped[str | None] = mapped_column(Text)
     # Random token (32 hex characters) of the photo files, or NULL without a photo (ADR-17).
     photo: Mapped[str | None] = mapped_column(Text)
+    # Web address of the original recipe, or NULL without a source (#44).
+    source_url: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utcnow, server_default=func.current_timestamp()
     )
