@@ -40,25 +40,44 @@ export default function register(check, { shots }) {
   // and 1280 px: no sideways scrolling, the link at least 44 px high, a source
   // on the line of the tags when it fits and below them otherwise, without an
   // overlap; a wide domain is cut with "…" and the icon stays visible.
-  // One result per width and recipe: sideways scroll, 44 px target, no overlap
-  // with the tags (on the line or below), and the rule of the last slot.
-  const layoutExpected = Array.from({ length: 4 * 3 * 4 }, () => true)
+  // The expected rule per width and recipe, stated per cell (review R3):
+  // 'sameLine' beside the tags, 'below' under them, 'cut' cut with "…" when
+  // wider than the line. The measured values agreed with the recipe-ui spec
+  // at every width before they were written down here.
+  const rules = {
+    short: { 320: 'sameLine', 390: 'sameLine', 768: 'sameLine', 1280: 'sameLine' },
+    manyTags: { 320: 'below', 390: 'below', 768: 'sameLine', 1280: 'sameLine' },
+    long: { 320: 'cut', 390: 'cut', 768: 'sameLine', 1280: 'sameLine' },
+  }
+  // Per width and recipe: no sideways scroll, a 44 px target, no overlap,
+  // the expected rule, and the icon inside the window.
+  const layoutExpected = [320, 390, 768, 1280].flatMap((width) =>
+    ['short', 'manyTags', 'long'].flatMap((key) => [
+      true,
+      true,
+      true,
+      rules[key][width],
+      true,
+    ]),
+  )
   check('layout of the source at each width', layoutExpected, async (page) => {
-    const short = await createRecipe(page, 981, 'Quelle Kurz Zzz', ['quelle'], 'https://www.chefkoch.de/')
-    const manyTags = await createRecipe(
-      page,
-      982,
-      'Quelle Viele Tags Zzz',
-      ['main', 'pasta', 'quick', 'for guests', 'freezer', 'winter'],
-      'https://www.chefkoch.de/',
-    )
-    const long = await createRecipe(page, 983, 'Quelle Lange Domain Zzz', ['quelle'], LONG_DOMAIN)
+    const recipes = {
+      short: await createRecipe(page, 981, 'Quelle Kurz Zzz', ['quelle'], 'https://www.chefkoch.de/'),
+      manyTags: await createRecipe(
+        page,
+        982,
+        'Quelle Viele Tags Zzz',
+        ['main', 'pasta', 'quick', 'for guests', 'freezer', 'winter'],
+        'https://www.chefkoch.de/',
+      ),
+      long: await createRecipe(page, 983, 'Quelle Lange Domain Zzz', ['quelle'], LONG_DOMAIN),
+    }
 
     const results = []
     for (const width of [320, 390, 768, 1280]) {
       await page.setViewportSize({ width, height: 850 })
-      for (const id of [short, manyTags, long]) {
-        await openDetail(page, id)
+      for (const key of ['short', 'manyTags', 'long']) {
+        await openDetail(page, recipes[key])
         await page.locator('.source a').waitFor()
         const sideways = await sidewaysScroll(page)
         const measured = await page.evaluate(() => {
@@ -70,36 +89,31 @@ export default function register(check, { shots }) {
           const tagsBox = tags.getBoundingClientRect()
           const domain = document.querySelector('.source .domain')
           const icon = document.querySelector('.source a svg')
+          const iconBox = icon.getBoundingClientRect()
           const style = getComputedStyle(domain)
+          const widerThanLine = domain.scrollWidth > domain.clientWidth
+          const cut = widerThanLine && style.textOverflow === 'ellipsis' && style.overflow === 'hidden'
+          const sameLine =
+            Math.abs((linkBox.top + linkBox.bottom) / 2 - (tagsBox.top + tagsBox.bottom) / 2) < 4
+          const below = linkBox.top >= tagsBox.bottom - 1
           return {
             height: linkBox.height,
             overlaps: overlap(linkBox, tagsBox),
-            sameLine: Math.abs((linkBox.top + linkBox.bottom) / 2 - (tagsBox.top + tagsBox.bottom) / 2) < 4,
-            below: linkBox.top >= tagsBox.bottom - 1,
-            cut: domain.scrollWidth > domain.clientWidth && style.textOverflow === 'ellipsis' && style.overflow === 'hidden',
-            notCut: domain.scrollWidth <= domain.clientWidth,
-            iconVisible: icon.getBoundingClientRect().width > 0,
+            rule: cut ? 'cut' : sameLine ? 'sameLine' : below ? 'below' : 'broken',
+            iconInside: iconBox.width > 0 && iconBox.right <= window.innerWidth,
           }
         })
-        // No sideways scroll, a 44 px target, no overlap, and the source stands
-        // on the line of the tags or below them.
         results.push(
           sideways === 0,
           measured.height >= 44,
-          !measured.overlaps && (measured.sameLine || measured.below),
-          // The long domain is cut with "…" when it is wider than the line and
-          // its icon stays visible; at 1280 px a source that fits stands on the
-          // line of the tags.
-          id === long
-            ? measured.iconVisible && (measured.cut || measured.notCut)
-            : width === 1280
-              ? measured.sameLine
-              : true,
+          !measured.overlaps,
+          measured.rule,
+          measured.iconInside,
         )
       }
     }
     await page.setViewportSize({ width: 1280, height: 850 })
-    await openDetail(page, long)
+    await openDetail(page, recipes.long)
     await page.screenshot({ path: `${shots}/source-long-domain-1280.png`, fullPage: true })
     return results
   })

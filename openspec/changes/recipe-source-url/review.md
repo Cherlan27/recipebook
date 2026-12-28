@@ -35,7 +35,7 @@ The check cannot fail for a long domain: `measured.cut || measured.notCut` is al
 
 - Recommendation: fix
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R4 · MINOR · `backend/tests/test_recipes_api.py:730` (added by the coordinator)
 `"https://example.com\@evil.example"` has the invalid escape `\@`, which Python reports as a `SyntaxWarning` and will refuse in a later version. Fix: write `\\@`, as in `test_source_url.py`. The tested value stays the same.
