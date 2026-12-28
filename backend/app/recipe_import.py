@@ -13,6 +13,7 @@ from pathlib import Path
 
 from pydantic import ValidationError
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.core.config import settings
@@ -65,14 +66,16 @@ def import_recipes(file_path: Path, write: bool) -> ImportResult:
 
     plan, new_tags = asyncio.run(_read_plan([recipe for _, recipe in parsed]))
     run = _Run(plan)
-    # The photos and the transaction run outside the event loop: a real Ctrl+C
-    # raises KeyboardInterrupt at once, also inside the transaction, and the one
-    # except below cleans up every way the run can stop (design D4).
+    # The photos are processed outside any event loop, and the transaction in its
+    # own one: a real Ctrl+C raises KeyboardInterrupt at once, also inside the
+    # transaction, and the one except below cleans up every way the run can stop
+    # (design D4).
     try:
         _process_photos(run, file_path.parent / "photos", write)
         if write:
             # The photos are stored before this one transaction (design D3).
             asyncio.run(_store(run.plan))
+            run.committed = True  # set directly after the commit, before anything else
     except BaseException as exc:
         return _stopped(run, exc)
     return ImportResult(0, stdout=_report(run, new_tags, write))
@@ -119,6 +122,7 @@ class _Run:
     plan: list[_Planned]
     problems: list[tuple[_Planned, str]] = field(default_factory=list)
     tokens: list[str] = field(default_factory=list)
+    committed: bool = False  # set directly after the commit of `_store` succeeded
 
 
 async def _read_plan(
@@ -140,39 +144,60 @@ async def _read_plan(
 def _stopped(run: _Run, exc: BaseException) -> ImportResult:
     """The answer when the run stops: the database tells whether the import was stored.
 
-    The transaction is all or nothing, so one question is enough: is the first
-    planned recipe stored? Then the run stopped after the commit, all files stay;
-    otherwise every file of the run goes (design D4).
+    The transaction is all or nothing, so one question is enough: does any recipe
+    refer to a token of this run? A token is random, so a match proves that this
+    run was stored; then all files stay. Otherwise every file of the run goes.
+    A run without photos decides by the flag set right after the commit
+    (design D4).
     """
-    stored = _stored_after_stop(run)
-    if stored:
+    if run.tokens:
+        stored = _stored_after_stop(run)
+        if stored:
+            return ImportResult(
+                1,
+                stderr="The import was stored before the command stopped; the photo files stay.",
+            )
+        if stored is None:
+            return ImportResult(
+                1,
+                stderr="The command stopped, but the database could not be read; "
+                "the photo files of this run stay.",
+            )
+    elif run.committed:
         return ImportResult(
             1, stderr="The import was stored before the command stopped; the photo files stay."
-        )
-    if stored is None:
-        return ImportResult(
-            1,
-            stderr="The command stopped, but the database could not be read; "
-            "the photo files of this run stay.",
         )
     for token in run.tokens:
         delete_versions(token)
     if isinstance(exc, (KeyboardInterrupt, asyncio.CancelledError)):
         return ImportResult(1, stderr="Stopped. Nothing was imported.")
-    return ImportResult(1, stderr=f"Nothing was imported: {exc}")
+    if isinstance(exc, IntegrityError):
+        # The one failure the design plans for (D3): a unique constraint stopped it.
+        return ImportResult(
+            1,
+            stderr=(
+                "A recipe was created while the photos were processed. "
+                "Nothing was imported; run the command again."
+            ),
+        )
+    # Other database errors: only the short reason of the driver, never the SQL
+    # statement or the values of the recipes (R4).
+    return ImportResult(1, stderr=f"Nothing was imported: {getattr(exc, 'orig', exc)}")
 
 
 def _stored_after_stop(run: _Run) -> bool | None:
-    """Is the first planned recipe stored, by its number and name? None if unreadable."""
-    first = next((planned for planned in run.plan if planned.nr is not None), None)
-    if first is None:
-        return False
+    """Does any recipe refer to a token of this run? None if the database is unreadable.
+
+    A token is random, so a match in `recipes.photo` proves that this run was
+    stored; a number and a name of another recipe prove nothing.
+    """
     try:
         connection = sqlite3.connect(settings.database_path)
         try:
+            placeholders = ", ".join("?" for _ in run.tokens)
             row = connection.execute(
-                "SELECT 1 FROM recipes WHERE nr = ? AND name_key = ?",
-                (first.nr, search_key(first.recipe.name)),
+                f"SELECT 1 FROM recipes WHERE photo IN ({placeholders}) LIMIT 1",
+                run.tokens,
             ).fetchone()
         finally:
             connection.close()

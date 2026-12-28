@@ -30,7 +30,7 @@ Fix: read which tokens of the run are in `recipes.photo` and delete only the oth
 
 - Recommendation: fix — contradicts the spec and D4, and the operator gets a false success message
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R2 · MAJOR · `backend/tests/test_recipe_import.py:684`
 No test proves that the recipes are stored in one transaction. In "Failure while saving" the other recipe takes number 1, so the first insert fails and nothing could be stored before it. The test with Ctrl+C in the transaction also stops at the first recipe.
@@ -39,7 +39,7 @@ Fix: let the other recipe take number 2, the number of the second entry, and sto
 
 - Recommendation: fix — the code is correct today, but the most important promise has no test
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R3 · MAJOR · `backend/tests/test_recipe_import.py:157`
 The test for a file that is not UTF-8 writes the file to `env.root`, but `run_import` reads from `env.import_dir`. The command answers "does not exist", and the test passes because it checks only the file name. This part of the scenario "Content is not a list of recipes" has no test, so the tick of task 2.1 is wrong.
@@ -48,7 +48,7 @@ Fix: write the bytes with `env.write_json(...)` and check the reason in the mess
 
 - Recommendation: fix — one line, and the scenario gets its test
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R4 · MINOR · `backend/app/recipe_import.py:162`
 When somebody creates a recipe during the photos, the message contains the raw SQLAlchemy error: the SQL statement, all values with the full ingredients and steps, and a link. It does not say that a number was taken or that the operator can run the import again, which is the plan in design D3.
@@ -57,9 +57,9 @@ Fix: catch `IntegrityError` and say that a recipe was created in the meantime an
 
 - Recommendation: fix — this is the one failure the design expects, and the operator must understand it
 - Decision: fix
-- Status: open
+- Status: fixed
 
 ### Nits
-- N1 · `backend/tests/test_recipe_import.py:647` — the test replaces `make_versions`, so it also passes when the file is read before the size check; make `Path.read_bytes` fail instead. Decision: fix.
-- N2 · `backend/tests/test_recipe_import.py` — imports in the middle of the file (`types`, `io`, `struct`, `zlib`, `PIL`, `recipe_import`); move them to the top. Decision: fix.
-- N3 (coordinator) · `backend/app/recipe_import.py:68` — the comment says that the transaction runs outside the event loop; only the photos do. Decision: fix.
+- N1 · `backend/tests/test_recipe_import.py:647` — the test replaces `make_versions`, so it also passes when the file is read before the size check; make `Path.read_bytes` fail instead. Decision: fix. Fixed.
+- N2 · `backend/tests/test_recipe_import.py` — imports in the middle of the file (`types`, `io`, `struct`, `zlib`, `PIL`, `recipe_import`); move them to the top. Decision: fix. Fixed.
+- N3 (coordinator) · `backend/app/recipe_import.py:68` — the comment says that the transaction runs outside the event loop; only the photos do. Decision: fix. Fixed.

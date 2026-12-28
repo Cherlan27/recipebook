@@ -1,17 +1,24 @@
 """The bulk import command (issue #48): reading, checking, planning and writing."""
 
 import asyncio
+import io
 import json
 import signal
 import sqlite3
+import struct
 import sys
 import threading
+import types
+import zlib
+from pathlib import Path
 
 import pytest
+from PIL import Image
 
-from app import cli
+from app import cli, recipe_import
 from app.core.config import settings
 from app.db.migrate import run_migrations
+from app.photos.images import MAX_UPLOAD_BYTES
 
 # The API-comparison tests use the async `client` and `db_session` fixtures of conftest.
 pytestmark = pytest.mark.anyio
@@ -154,13 +161,14 @@ def test_broken_json_stops_with_the_reason(env):
 
 def test_file_that_is_not_utf8_stops(env):
     before = state(env.database_path, env.upload_path)
-    path = env.root / "collection.json"
-    path.write_bytes(b'\xff\xfe[{"name": "Curry"}]')
+    env.write_json(b'\xff\xfe[{"name": "Curry"}]')  # raw bytes in the import folder
 
     code, out, err = run_import(env)
 
     assert code != 0
-    assert "collection.json" in (out + err)
+    message = (out + err).lower()
+    assert "collection.json" in message
+    assert "not utf-8" in message  # the command names the real reason
     assert state(env.database_path, env.upload_path) == before
 
 
@@ -315,8 +323,6 @@ def test_existing_tag_is_reused_and_only_new_tags_are_reported(env):
 
 # --- 4.1 the import with --write -------------------------------------------
 
-import types
-
 
 @pytest.fixture
 def api(tmp_path, monkeypatch, client):
@@ -457,15 +463,6 @@ async def test_existing_and_new_tags_in_the_database(api):
 
 
 # --- 5.1 the folder `photos` and the check of `photo_file` -----------------
-
-import io
-import struct
-import zlib
-
-from PIL import Image
-
-from app import recipe_import
-from app.photos.images import MAX_UPLOAD_BYTES
 
 
 def jpeg_bytes(size: tuple[int, int], color=(200, 30, 30)) -> bytes:
@@ -649,10 +646,10 @@ def test_the_size_is_checked_before_the_file_is_read(env, monkeypatch):
     with (env.source_photos / "huge.jpg").open("wb") as handle:
         handle.truncate(MAX_UPLOAD_BYTES + 1)
 
-    def never_called(_data):
+    def never_read(self):
         raise AssertionError("the file must not be read")
 
-    monkeypatch.setattr(recipe_import, "make_versions", never_called)
+    monkeypatch.setattr(Path, "read_bytes", never_read)  # any read of any file fails
     content = [{"name": "Curry", "photo_file": "huge.jpg"}]
 
     code, out, err = run_import(env, content=content)
@@ -692,25 +689,38 @@ def test_failure_while_saving_imports_nothing_and_removes_the_photos(env, monkey
         versions = real_make(data)
         calls["count"] += 1
         if calls["count"] == 1:
-            # another recipe takes the planned number while the photos are processed
+            # another recipe takes the number of the SECOND entry (Bread, nr 2) while
+            # the photos are processed; the first recipe (Curry, nr 1) is free
             with sqlite3.connect(env.database_path) as connection:
                 connection.execute(
-                    "INSERT INTO recipes (nr, name, name_key) VALUES (1, 'Other', 'other')"
+                    "INSERT INTO recipes (nr, name, name_key) VALUES (2, 'Other', 'other')"
                 )
         return versions
 
     monkeypatch.setattr(recipe_import, "make_versions", make_then_take_a_number)
     content = [
-        {"name": "Curry", "photo_file": "a.jpg", "tags": ["Quick"]},
+        {
+            "name": "Curry",
+            "photo_file": "a.jpg",
+            "tags": ["Quick"],
+            "steps": "Chop the horseradish slowly and taste the broth.",
+        },
         {"name": "Bread", "photo_file": "b.jpg", "tags": ["Quick"]},
     ]
 
     code, out, err = run_import(env, write=True, content=content)
 
     assert code != 0
-    assert "nothing was imported" in (out + err).lower()
+    message = out + err
+    assert "nothing was imported" in message.lower()
+    # the short message of design D3: a recipe was created, run the command again
+    assert "created" in message.lower()
+    assert "run the command again" in message.lower()
+    # neither the values of the recipes nor the SQL statement reach the message (R4)
+    assert "horseradish" not in message
+    assert "INSERT" not in message
     # only the recipe that took the number is stored; no tag and no photo file of the run
-    assert rows(env.database_path, "SELECT nr, name FROM recipes") == [(1, "Other")]
+    assert rows(env.database_path, "SELECT nr, name FROM recipes") == [(2, "Other")]
     assert rows(env.database_path, "SELECT id FROM tags") == []
     assert list(env.upload_path.iterdir()) == []
 
@@ -794,6 +804,74 @@ def test_files_of_stored_recipes_stay_when_the_run_stops_after_the_commit(env, m
     assert "nothing was imported" not in (out + err).lower()
 
 
+def test_recipe_with_the_same_number_and_name_stored_during_the_photos_imports_nothing(
+    env, monkeypatch
+):
+    """R1: the number and the name of the first planned recipe are no proof for this run."""
+    env.source_photos.mkdir(parents=True)
+    (env.source_photos / "a.jpg").write_bytes(jpeg_bytes((64, 64)))
+    real_make = recipe_import.make_versions
+    calls = {"count": 0}
+
+    def make_then_store_the_same_recipe(data):
+        versions = real_make(data)
+        calls["count"] += 1
+        if calls["count"] == 1:
+            # somebody stores the first planned recipe, number and name alike,
+            # while the photo of this run is processed
+            with sqlite3.connect(env.database_path) as connection:
+                connection.execute(
+                    "INSERT INTO recipes (nr, name, name_key) VALUES (1, 'Curry', 'curry')"
+                )
+        return versions
+
+    monkeypatch.setattr(recipe_import, "make_versions", make_then_store_the_same_recipe)
+    content = [{"name": "Curry", "photo_file": "a.jpg"}]
+
+    code, out, err = run_import(env, write=True, content=content)
+
+    assert code != 0
+    message = out + err
+    assert "nothing was imported" in message.lower()
+    assert "stored before the command stopped" not in message.lower()
+    # only the recipe of the other person is stored, and no file of this run remains
+    assert rows(env.database_path, "SELECT nr, name, photo FROM recipes") == [
+        (1, "Curry", None)
+    ]
+    assert list(env.upload_path.iterdir()) == []
+
+
+def test_recipe_with_the_same_number_and_name_during_a_run_without_photos_imports_nothing(
+    env, monkeypatch
+):
+    """R1: a run without photos decides its message by the commit, not by the first recipe."""
+    real_build = recipe_import.build_recipe
+    calls = {"count": 0}
+
+    async def build_then_store_the_same_recipe(session, nr, fields):
+        calls["count"] += 1
+        if calls["count"] == 1:
+            # somebody stores the first planned recipe while the transaction runs
+            with sqlite3.connect(env.database_path) as connection:
+                connection.execute(
+                    "INSERT INTO recipes (nr, name, name_key) VALUES (1, 'Curry', 'curry')"
+                )
+        return await real_build(session, nr, fields)
+
+    monkeypatch.setattr(recipe_import, "build_recipe", build_then_store_the_same_recipe)
+    content = [{"name": "Curry"}, {"name": "Bread"}]
+
+    code, out, err = run_import(env, write=True, content=content)
+
+    assert code != 0
+    message = out + err
+    assert "nothing was imported" in message.lower()
+    assert "stored before the command stopped" not in message.lower()
+    # only the recipe of the other person is stored
+    assert rows(env.database_path, "SELECT nr, name FROM recipes") == [(1, "Curry")]
+    assert not env.upload_path.exists() or list(env.upload_path.iterdir()) == []
+
+
 def test_duplicate_positions_count_the_entries_of_the_file(env):
     before = state(env.database_path, env.upload_path)
     content = [
@@ -849,9 +927,13 @@ def test_real_ctrl_c_inside_the_transaction_imports_nothing(env, monkeypatch):
     (env.source_photos / "a.jpg").write_bytes(jpeg_bytes((64, 64)))
     (env.source_photos / "b.jpg").write_bytes(jpeg_bytes((64, 64), (30, 30, 200)))
     real_build = recipe_import.build_recipe
+    calls = {"count": 0}
 
     async def build_then_signal(session, nr, fields):
-        signal.raise_signal(signal.SIGINT)  # the real Ctrl+C inside the transaction
+        calls["count"] += 1
+        if calls["count"] == 2:
+            # the real Ctrl+C at the SECOND recipe: the first one is already built
+            signal.raise_signal(signal.SIGINT)
         return await real_build(session, nr, fields)
 
     monkeypatch.setattr(recipe_import, "build_recipe", build_then_signal)
