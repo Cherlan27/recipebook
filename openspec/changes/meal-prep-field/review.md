@@ -27,7 +27,7 @@ Fix: use `None` instead of `"NULL"`.
 
 - Recommendation: fix — one word, and task 1.1 names this scenario
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R2 · MAJOR · `frontend/ui-checks/meal-prep.check.mjs:76`
 Scenario "Pointer, touch and keyboard" asks for a hit area of at least 44 px. The check computes `box.height + 16`: it assumes the `::after` area and does not measure it. It also uses `click()` where the scenario says "taps".
@@ -37,7 +37,7 @@ Fix: tap 7 px above and 7 px below the switch with `page.touchscreen.tap()` and 
 
 - Recommendation: fix — the height that the spec asks for is not measured
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R3 · MAJOR · `frontend/ui-checks/meal-prep.check.mjs:239`
 Scenario "Contrast of the switch and the mark" asks for 3:1 "on and off". The check reads the color directly after the click, when the transition of 0.15 s still shows "off". So "off" is measured twice and "on" is not measured.
@@ -47,7 +47,7 @@ Fix: wait until the animations have ended before measuring, as `colors.check.mjs
 
 - Recommendation: fix — "on" is a named part of the scenario
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R4 · MINOR · `frontend/ui-checks/meal-prep.check.mjs:103`
 Scenario "Layout of the mark at each width" needs a recipe with six tags **and a source**. The comment in line 95 says so, but the recipe has no source.
@@ -57,8 +57,8 @@ Fix: give `createRecipe` a source and use it for this recipe.
 
 - Recommendation: fix — small, and in the same file as R2 and R3
 - Decision: fix
-- Status: open
+- Status: fixed
 
 ### Nits
-- N1 · `backend/tests/test_real_migrations.py:190` — the comment says that the recipes keep their values, but the test only counts the rows. Decision: fix.
-- N2 · `frontend/src/components/SwitchField.vue:48` — no newline at the end of the file; the same in `SwitchField.test.ts`. Decision: fix.
+- N1 · `backend/tests/test_real_migrations.py:190` — the comment says that the recipes keep their values, but the test only counts the rows. Decision: fix. Fixed.
+- N2 · `frontend/src/components/SwitchField.vue:48` — no newline at the end of the file; the same in `SwitchField.test.ts`. Decision: fix. Fixed.
