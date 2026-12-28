@@ -141,6 +141,7 @@ async def create_recipe(body: RecipeWrite, db: AsyncSession = Depends(get_db)) -
             kids_favorite=body.kids_favorite,
             ingredients=body.ingredients,
             steps=body.steps,
+            source_url=body.source_url,
             tags=await _resolve_tags(db, body.tags),
         )
         db.add(recipe)
@@ -172,6 +173,7 @@ async def replace_recipe(
         recipe.kids_favorite = body.kids_favorite
         recipe.ingredients = body.ingredients
         recipe.steps = body.steps
+        recipe.source_url = body.source_url
         recipe.tags = await _resolve_tags(db, body.tags)
         await _delete_unused_tags(db)
         # Plan entries show the current name, in the same transaction (ADR-15).

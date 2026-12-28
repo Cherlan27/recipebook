@@ -63,6 +63,7 @@ const detailRecipe = (over: object = {}) => ({
   ingredients: null,
   steps: null,
   tags: [],
+  source_url: null,
   created_at: '2026-10-01T10:00:00',
   updated_at: '2026-10-01T10:00:00',
   ...over,
@@ -140,6 +141,7 @@ describe('RecipeFormView, create mode', () => {
         ingredients: null,
         steps: null,
         tags: [],
+        source_url: null,
       },
     ])
     expect(router.currentRoute.value.fullPath).toBe('/recipes/9')
@@ -419,6 +421,7 @@ describe('RecipeFormView, edit mode', () => {
         ingredients: '500 g spaghetti',
         steps: 'Boil water',
         tags: ['main'],
+        source_url: null,
       },
     ])
     expect(router.currentRoute.value.fullPath).toBe('/recipes/4')
@@ -1264,5 +1267,95 @@ describe('RecipeFormView, photo', () => {
     expect(photoPuts(fetchMock)).toHaveLength(2)
     expect(router.currentRoute.value.fullPath).toBe('/recipes/9')
     markLoggedOut()
+  })
+})
+describe('RecipeFormView, source', () => {
+  const SOURCE_ERROR =
+    'This is not a web address. Enter only the address, for example www.example.com/soup.'
+
+  it('sends the source text as typed and creates the recipe (scenario "Recipe with a source is created")', async () => {
+    const created = detailRecipe({
+      id: 9,
+      nr: 1,
+      name: 'Pasta',
+      source_url: 'https://www.example.com/soup',
+    })
+    const fetchMock = stubApi({
+      'GET /api/recipes': response(200, { items: [], total: 0 }),
+      'POST /api/recipes': response(201, created),
+    })
+
+    const { wrapper, router } = await mountForm('/recipes/new')
+    expect((wrapper.find('#source').element as HTMLInputElement).value).toBe('')
+    await wrapper.find('#name').setValue('Pasta')
+    await wrapper.find('#source').setValue('www.example.com/soup')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(postsTo(fetchMock)).toEqual([
+      expect.objectContaining({ name: 'Pasta', source_url: 'www.example.com/soup' }),
+    ])
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/9')
+  })
+
+  it('shows the full address, and sends an empty source after the field was cleared (scenario "Source is changed and removed")', async () => {
+    const stored = detailRecipe({ source_url: 'https://www.example.com/soup' })
+    const fetchMock = stubApi({
+      'GET /api/recipes': response(200, { items: [listItem(1)], total: 1 }),
+      'GET /api/recipes/4': response(200, stored),
+      'PUT /api/recipes/4': response(200, { ...stored, source_url: null }),
+    })
+
+    const { wrapper } = await mountForm('/recipes/4/edit')
+    expect((wrapper.find('#source').element as HTMLInputElement).value).toBe(
+      'https://www.example.com/soup',
+    )
+
+    await wrapper.find('#source').setValue('')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(putsTo(fetchMock)).toEqual([expect.objectContaining({ source_url: null })])
+  })
+
+  it('shows a refused source under "Source" and in the summary, and keeps all values (scenario "Source is refused")', async () => {
+    const fetchMock = stubApi({
+      'GET /api/recipes': response(200, { items: [listItem(1)], total: 1 }),
+      'POST /api/recipes': response(422, {
+        detail: [{ loc: ['body', 'source_url'], msg: SOURCE_ERROR }],
+      }),
+    })
+
+    const { wrapper } = await mountForm('/recipes/new')
+    await wrapper.find('#name').setValue('Pasta')
+    await wrapper.find('#source').setValue('Omas Kochbuch, Seite 12')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(postsTo(fetchMock)).toHaveLength(1)
+    expect(wrapper.find('#source-error').text()).toContain(SOURCE_ERROR)
+    expect(wrapper.find('.alert a[href="#source"]').text()).toBe('Source')
+    expect(wrapper.find('#source').attributes('aria-invalid')).toBe('true')
+    expect(wrapper.find('#source').attributes('aria-describedby')).toContain('source-hint')
+    expect(wrapper.find('#source').attributes('aria-describedby')).toContain('source-error')
+    expect((wrapper.find('#name').element as HTMLInputElement).value).toBe('Pasta')
+    expect((wrapper.find('#source').element as HTMLInputElement).value).toBe(
+      'Omas Kochbuch, Seite 12',
+    )
+  })
+
+  it('asks "Discard your changes?" when only the source changed (scenario "Leaving with a changed source")', async () => {
+    const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
+    stubApi({ 'GET /api/recipes': response(200, { items: [], total: 0 }) })
+
+    const { wrapper, router } = await mountForm('/recipes/new')
+    await wrapper.find('#source').setValue('www.example.com/soup')
+    await wrapper.find('.action-bar .btn-text').trigger('click')
+    await flushPromises()
+
+    const options = lastConfirm(confirmSpy)
+    expect(options).not.toBeNull()
+    expect(options!['header']).toBe('Discard your changes?')
+    expect(router.currentRoute.value.fullPath).toBe('/recipes/new')
   })
 })

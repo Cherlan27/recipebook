@@ -2,7 +2,7 @@ from collections.abc import Callable
 from datetime import datetime
 
 import pytest
-from sqlalchemy import Select, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Recipe, Tag
@@ -685,3 +685,145 @@ async def test_tag_created_by_a_concurrent_write_is_reused(
 
 
 
+
+# --- The source of a recipe (#44) ---
+
+SOURCE_ERROR = "This is not a web address. Enter only the address, for example www.example.com/soup."
+
+
+def source_errors(response) -> list[tuple[str, str]]:
+    """The (field, message) pairs a 422 detail lists."""
+    assert response.status_code == 422
+    return [(str(error["loc"][-1]), error["msg"]) for error in response.json()["detail"]]
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        # Scenario "Other text is rejected" (recipe-api spec)
+        "Omas Kochbuch, Seite 12",
+        "Kochbuch",
+        "S.12",
+        "Soup https://www.example.com/soup",
+        "https://",
+        "https://localhost/soup",
+        "https://example.com:99999/soup",
+    ],
+)
+async def test_create_refuses_text_that_is_no_web_address(client, db_session, value):
+    response = client.post("/api/recipes", json={"nr": 1, "name": "Soup", "source_url": value})
+
+    assert source_errors(response) == [("source_url", SOURCE_ERROR)]
+    assert await db_session.scalar(select(func.count()).select_from(Recipe)) == 0
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        # Scenario "Unsafe addresses are rejected" (recipe-api spec)
+        "javascript:alert(1)",
+        "JavaScript://example.com/%0aalert(1)",
+        "data:text/html,<b>x</b>",
+        "mailto:anna@example.com",
+        "ftp://example.com/soup",
+        "https://example.com@evil.example",
+        "https://example.com\\@evil.example",
+    ],
+)
+async def test_create_refuses_unsafe_addresses(client, db_session, value):
+    response = client.post("/api/recipes", json={"nr": 1, "name": "Soup", "source_url": value})
+
+    assert source_errors(response) == [("source_url", SOURCE_ERROR)]
+    assert await db_session.scalar(select(func.count()).select_from(Recipe)) == 0
+
+
+async def test_recipe_with_a_source_is_created(client):
+    # Scenario "Recipe with a source is created" (recipe-api spec).
+    response = client.post(
+        "/api/recipes",
+        json={"nr": 1, "name": "Soup", "source_url": "https://www.example.com/soup?id=7#steps"},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["source_url"] == "https://www.example.com/soup?id=7#steps"
+    fetched = client.get(f"/api/recipes/{response.json()['id']}")
+    assert fetched.json()["source_url"] == "https://www.example.com/soup?id=7#steps"
+    [entry] = client.get("/api/recipes").json()["items"]
+    assert "source_url" not in entry
+
+
+@pytest.mark.parametrize(
+    ("value", "stored"),
+    [
+        # Scenario "Missing scheme is added" (recipe-api spec)
+        (" www.example.com/soup ", "https://www.example.com/soup"),
+        ("example.com", "https://example.com"),
+        ("example.com:8443/soup", "https://example.com:8443/soup"),
+    ],
+)
+async def test_create_adds_the_missing_scheme(client, value, stored):
+    response = client.post("/api/recipes", json={"nr": 1, "name": "Soup", "source_url": value})
+
+    assert response.status_code == 201
+    assert response.json()["source_url"] == stored
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        # Scenario "Complete addresses stay as they are" (recipe-api spec)
+        "http://192.168.1.5:8080/soup",
+        "HTTPS://Example.com/Soup",
+        "https://k\u00e4se.example.de/rezept",
+    ],
+)
+async def test_create_keeps_complete_addresses(client, value):
+    response = client.post("/api/recipes", json={"nr": 1, "name": "Soup", "source_url": value})
+
+    assert response.status_code == 201
+    assert response.json()["source_url"] == value
+
+
+@pytest.mark.parametrize("value", [None, "  ", "MISSING"])
+async def test_source_is_removed(client, value):
+    # Scenario "Source is removed" (recipe-api spec): three recipes with a source,
+    # replaced with null, whitespace, and without the key.
+    first = client.post(
+        "/api/recipes", json={"nr": 1, "name": "Soup", "source_url": "https://www.example.com/soup"}
+    ).json()["id"]
+    second = client.post(
+        "/api/recipes", json={"nr": 2, "name": "Curry", "source_url": "https://www.example.com/c"}
+    ).json()["id"]
+    third = client.post(
+        "/api/recipes", json={"nr": 3, "name": "Bread", "source_url": "example.net"}
+    ).json()["id"]
+
+    def replace_body(nr: int, name: str) -> dict:
+        body = {"nr": nr, "name": name, "source_url": value}
+        if value == "MISSING":
+            body.pop("source_url")  # the replace then carries no source_url key
+        return body
+
+    answers = [
+        client.put(f"/api/recipes/{recipe_id}", json=replace_body(nr, name))
+        for recipe_id, nr, name in ((first, 1, "Soup"), (second, 2, "Curry"), (third, 3, "Bread"))
+    ]
+
+    assert [answer.status_code for answer in answers] == [200, 200, 200]
+    assert [answer.json()["source_url"] for answer in answers] == [None, None, None]
+
+
+async def test_rejected_replace_keeps_the_stored_source(client):
+    # Scenario "Rejected replace keeps the stored source" (recipe-api spec).
+    recipe_id = client.post(
+        "/api/recipes", json={"nr": 1, "name": "Soup", "source_url": "https://www.example.com/soup"}
+    ).json()["id"]
+
+    response = client.put(
+        f"/api/recipes/{recipe_id}", json={"nr": 1, "name": "New name", "source_url": "Kochbuch"}
+    )
+
+    assert source_errors(response) == [("source_url", SOURCE_ERROR)]
+    body = client.get(f"/api/recipes/{recipe_id}").json()
+    assert body["name"] == "Soup"
+    assert body["source_url"] == "https://www.example.com/soup"

@@ -35,6 +35,8 @@ export interface RecipeDetail extends RecipeListItem {
   servings: number | null
   ingredients: string | null
   steps: string | null
+  /** The web address of the original recipe, or null without a source (#44). */
+  source_url: string | null
   created_at: string
   updated_at: string
 }
@@ -49,6 +51,7 @@ export interface RecipeWrite {
   ingredients: string | null
   steps: string | null
   tags: string[]
+  source_url: string | null
 }
 
 

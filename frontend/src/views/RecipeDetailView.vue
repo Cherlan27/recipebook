@@ -22,7 +22,7 @@ import { fetchPlannedDates } from '../api/plan'
 import { expiredLoginTarget } from '../auth'
 import RecipePlanDialog from '../components/RecipePlanDialog.vue'
 import { resetRememberedCalendarVisit } from './CalendarView.vue'
-import { effortWord, tileValue } from '../display'
+import { effortWord, sourceDomain, tileValue } from '../display'
 import { toLines } from '../toLines'
 import { useMinWidth } from '../useMinWidth'
 import {
@@ -300,8 +300,30 @@ if (Number.isInteger(id) && id > 0) {
                 </div>
               </div>
             </div>
-            <div v-if="recipe.tags.length > 0" class="tags">
-              <Tag v-for="tag in recipe.tags" :key="tag" :value="tag" class="tag" />
+            <div v-if="recipe.tags.length > 0 || recipe.source_url" class="meta-row">
+              <div v-if="recipe.tags.length > 0" class="tags">
+                <Tag v-for="tag in recipe.tags" :key="tag" :value="tag" class="tag" />
+              </div>
+              <p v-if="recipe.source_url" class="source">
+                <span class="source-label">Source</span>
+                <a :href="recipe.source_url" target="_blank" rel="noopener noreferrer">
+                  <span class="domain">{{ sourceDomain(recipe.source_url) }}</span>
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />
+                  </svg>
+                  <span class="visually-hidden"> (opens in a new tab)</span>
+                </a>
+              </p>
             </div>
             <div class="plan-row">
               <dl>

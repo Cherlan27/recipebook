@@ -3,6 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field, StrictStr, field_validator
 
 from app.models import Tag
+from app.schemas.source_url import normalize_source_url
 
 
 class RecipeListItem(BaseModel):
@@ -43,6 +44,13 @@ class RecipeWrite(BaseModel):
     ingredients: str | None = None
     steps: str | None = None
     tags: list[StrictStr] = []
+    # The web address of the original recipe, or None without a source (#44).
+    source_url: str | None = None
+
+    @field_validator("source_url", mode="before")
+    @classmethod
+    def check_source_url(cls, value: str | None) -> str | None:
+        return normalize_source_url(value)
 
     @field_validator("name")
     @classmethod
@@ -57,5 +65,6 @@ class RecipeDetail(RecipeListItem):
     servings: int | None
     ingredients: str | None
     steps: str | None
+    source_url: str | None
     created_at: datetime
     updated_at: datetime

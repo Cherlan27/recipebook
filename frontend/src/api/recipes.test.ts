@@ -161,6 +161,7 @@ const writeBody: RecipeWrite = {
   ingredients: null,
   steps: null,
   tags: [],
+  source_url: null,
 }
 
 describe('createRecipe', () => {
