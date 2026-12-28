@@ -1,4 +1,5 @@
 from datetime import datetime
+from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr, field_validator
 
@@ -36,8 +37,10 @@ class RecipeList(BaseModel):
     total: int
 
 
-class RecipeWrite(BaseModel):
-    nr: int = Field(ge=1)
+class RecipeFields(BaseModel):
+    """The fields of a recipe without its number; the write body and an import entry
+    share them (issue #48)."""
+
     name: str
     effort: int | None = Field(default=None, ge=1, le=3)
     time_minutes: int | None = Field(default=None, ge=0)
@@ -63,6 +66,37 @@ class RecipeWrite(BaseModel):
         if not name:
             raise ValueError("Name must not be empty")
         return name
+
+
+class RecipeWrite(RecipeFields):
+    nr: int = Field(ge=1)
+
+
+class ImportedRecipe(RecipeFields):
+    """One entry of an import file (issue #48): the fields of a recipe without `nr`,
+    plus the name of its photo file. Unknown fields, `nr` included, make it invalid."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Plain file name of the photo in the `photos` folder next to the file (design D6);
+    # None without a photo.
+    photo_file: str | None = None
+
+    @field_validator("photo_file")
+    @classmethod
+    def check_photo_file(cls, value: str | None) -> str | None:
+        """Only a plain file name: a path or a link out of the folder is invalid (design D6)."""
+        if value is None:
+            return None
+        if (
+            not value.strip()
+            or any(ch in value for ch in "/\\:")
+            or "\x00" in value
+            or value in (".", "..")
+            or Path(value).is_absolute()
+        ):
+            raise ValueError("Photo file must be a plain file name inside the photos folder")
+        return value
 
 
 class RecipeDetail(RecipeListItem):

@@ -229,6 +229,55 @@ A new password and blocking end all sessions of the account, so the person is
 out at once. Usernames are matched without regard to case and surrounding
 spaces.
 
+### Importing a recipe collection
+
+The command `import-recipes` creates many recipes from a prepared JSON file,
+as a one-time import on the server. The file holds a list of recipe objects;
+each object has the fields of the recipe form — `name` (required), `effort`
+(1 to 3), `time_minutes`, `servings`, `kids_favorite` (0 to 10),
+`ingredients`, `steps`, `tags` (a list), `source_url` and `meal_prep` (true or
+false) — and may name a photo in `photo_file`. The photo lies in the folder
+`photos` next to the JSON file and is named by its plain file name. An invalid
+entry or a field the app does not know stops the import and is named with its
+reason. An example:
+
+```json
+[
+  {
+    "name": "Tomato soup",
+    "effort": 1,
+    "time_minutes": 30,
+    "servings": 4,
+    "tags": ["Soup", "Vegetarian"],
+    "source_url": "example.com/soup",
+    "meal_prep": true,
+    "photo_file": "tomato-soup.jpg"
+  }
+]
+```
+
+1. Copy the file and the `photos` folder to `data/import/` on the device, so
+   that they are `/app/data/import/<file>` and `/app/data/import/photos/`
+   inside the container.
+2. Back the database up first (see [Backing up the database](#backing-up-the-database)).
+3. Run the dry run. It reports the recipes it would create, the entries it
+   skips and every photo problem, and writes nothing:
+
+   ```
+   docker compose exec recipebook python -m app.cli import-recipes /app/data/import/collection.json
+   ```
+
+4. Run the import with `--write`; it gives the same report about what it did.
+   Recipes whose name already exists are skipped, so a second run creates
+   nothing twice, and the import creates everything or nothing. Run it when
+   nobody uploads photos: the import shares the memory of the app container.
+
+   ```
+   docker compose exec recipebook python -m app.cli import-recipes /app/data/import/collection.json --write
+   ```
+
+5. Delete `data/import/` on the device when the import is done.
+
 ### Failed logins and the container log
 
 Every successful login, every failed login and every start of a login wait is

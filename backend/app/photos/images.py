@@ -12,6 +12,9 @@ from PIL.Image import Image as PilImage
 # about 93 MB instead of the 495 MB of a full decode, and 16 million PNG pixels
 # stay well under the 512 MB of the app container (ADR-16).
 MAX_PIXELS = {"JPEG": 64_000_000, "MPO": 64_000_000, "PNG": 16_000_000, "WEBP": 16_000_000}
+# The upload limit in bytes, enforced while reading the body (route) or the file
+# before it is read (import, issue #48).
+MAX_UPLOAD_BYTES = 15 * 1024 * 1024
 # The formats that are opened. An MPO file, a JPEG with several pictures as some
 # phones write it, is opened by the JPEG plugin and counts as a JPEG here; its
 # first picture is used (design D3).
