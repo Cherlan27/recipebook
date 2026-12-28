@@ -137,6 +137,60 @@ h2 {
   border-radius: 999px;
 }
 
+/* The source beside the tags on the recipe page and the source field (#44);
+   the styles come from docs/design/issue-44-recipe-source-url/source.css.
+   --muted-dark of the mockup is --muted-on-ground here. */
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  min-width: 0;
+}
+/* The negative margin keeps the 44 px target without a taller row on one line;
+   the 8 px row gap gives a wrapped source 8 px more space below the tags. */
+.meta-row .source {
+  margin: -8px 0;
+}
+.source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  font-size: 15px;
+}
+.source-label {
+  flex-shrink: 0;
+  color: var(--muted-on-ground);
+}
+.source a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--primary-hover);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.source a svg {
+  flex-shrink: 0;
+}
+.source .domain {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The source field of the form does not stretch to the full card width. */
+@media (min-width: 1024px) {
+  #source {
+    max-width: 640px;
+  }
+}
+
 /* Overview cards */
 
 .cards {
