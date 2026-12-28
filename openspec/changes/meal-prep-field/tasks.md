@@ -36,7 +36,7 @@ Existing tests that compare a whole recipe, form, request body or `Filters` obje
 
 ## 8. Verification
 
-- [ ] 8.1 Run `make -j4 check`; it passes twice in a row.
-- [ ] 8.2 Run `make check-ui`; it passes.
+- [x] 8.1 Run `make -j4 check`; it passes twice in a row.
+- [x] 8.2 Run `make check-ui`; it passes.
 
 Before the merge, by the product owner: scenario "Manual acceptance of meal prep".
