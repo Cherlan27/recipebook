@@ -10,9 +10,14 @@
 .switch:checked { background: var(--primary); }
 .switch:checked::before { transform: translateX(20px); }
 .switch:focus-visible, .switch-field.is-focused .switch { outline: 2px solid var(--primary); outline-offset: 2px; }
-.switch-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.switch-text label { font-size: 15px; font-weight: 600; color: var(--heading); cursor: pointer; }
+/* Name and hint are one label, so a tap on either toggles the switch. The name
+   alone is the accessible name, the hint is the description. */
+.switch-text { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; min-height: 44px; cursor: pointer; }
+.switch-name { font-size: 15px; font-weight: 600; color: var(--heading); }
 .switch-text .hint { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+
+/* Filter panel: name on the left and state on the right, like "Time … Any time" */
+.switch-field.at-end .switch-text { flex: 1; }
 
 /* Mark on the recipe page: first in the tag row. The icon and the filled
    background set it apart from a tag; it is lighter than a button */
