@@ -1,6 +1,6 @@
 /* Mockup styles for issue #50 (meal prep). Load this file last. */
 
-/* Yes/no switch (PrimeVue ToggleSwitch), used in the form and in the filter panel.
+/* Yes/no switch (a native checkbox with the role switch), used in the form and in the filter panel.
    The knob moves, so the state does not depend on the color alone. */
 .switch-field { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .switch { -webkit-appearance: none; appearance: none; position: relative; flex-shrink: 0; width: 48px; height: 28px; margin: 0; border-radius: 999px; background: var(--field-border); cursor: pointer; transition: background 0.15s; }
