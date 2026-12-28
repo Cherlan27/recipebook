@@ -15,25 +15,25 @@ second look by a person is worth more than usual.
 - Evidence: `filters-390.png` and `filters-1280.png`, rows "Meal prep", "Time" and "Effort"
 - Problem: All other groups have the name at the left edge and the current value at the right edge ("Time … Any time"). Only "Meal prep" has its state on the left and its name indented by 60 px, so the name is easy to miss when scanning down the left edge.
 - Suggestion: In the filter panel put the name and hint on the left and the switch at the right edge. In the form the switch stays on the left, because on a desktop the right edge is too far from the name.
-- Decision: pending
+- Decision: adopt
 
 #### U2 · MINOR · Tapping the hint does nothing
 - Source: Editor and planner on the phone tap the row instead of the small switch; Nielsen 7 (flexibility and efficiency of use)
 - Evidence: `new-390.png` section "Details" and `filters-390.png` row "Meal prep"; measured: a tap on the name toggles the switch, a tap on the hint does not
 - Problem: Name and hint look like one block, but only the name and the switch react. A tap on the lower half of the text seems to be ignored.
 - Suggestion: Make the whole text block toggle the switch. The screen reader name stays "Meal prep", and the hint stays its description.
-- Decision: pending
+- Decision: adopt
 
 #### U3 · MINOR · With the filter off, the hint reads like the current state
 - Source: Planner opens the panel with the switch off; Nielsen 1 (visibility of system status)
 - Evidence: `filters-390.png`, hint "Only recipes that are good to cook ahead."
 - Problem: The sentence describes the effect of the switch, but does not say so. With the switch off it can be read as "the list shows only these recipes".
 - Suggestion: Write it as an action: "Show only recipes to cook ahead."
-- Decision: pending
+- Decision: adopt
 
 #### U4 · IDEA · Without a filter the overview does not show which dishes suit meal prep
 - Source: Planner compares dishes for the week on the overview; Nielsen 6 (recognition rather than recall)
 - Evidence: `overview-1280.png` compared with `overview-mark-1280.png`, tag row of the cards
 - Problem: Time, effort and the kids' rating are on the card, meal prep is not. A planner who wants a mix of both kinds must open the recipes or switch the filter on and off. Against the mark: about 4 of 10 recipes of the real collection would have it, so it adds one more item to many cards that are already full.
 - Suggestion: Leave the mark out for now. The filter answers the question of the issue, and the mark can be added later without a change to the data.
-- Decision: pending
+- Decision: adopt
