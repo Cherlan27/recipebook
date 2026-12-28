@@ -28,7 +28,7 @@ The `.meta-row` element is always rendered. A recipe with neither tags nor a sou
 
 - Recommendation: fix
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R3 · MINOR · `frontend/ui-checks/source.check.mjs`, "layout of the source at each width" (added by the coordinator)
 The check cannot fail for a long domain: `measured.cut || measured.notCut` is always true. So nothing proves "a domain that is wider than the line is cut with …, and the icon stays visible". For the short domain and the six tags the position is only checked at 1280 px. Fix: state the expected result per width and recipe. Measured in the correct app: long domain at 390 px `cut` true, `below` true, right edge of the icon inside the window; long domain at 1280 px `cut` false, `sameLine` true; short domain at 390 px `sameLine` true; six tags at 390 px `below` true, at 1280 px `sameLine` true. Measure 320 and 768 px the same way and check that the values agree with the scenario before you write them down.

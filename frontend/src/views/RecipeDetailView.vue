@@ -300,7 +300,7 @@ if (Number.isInteger(id) && id > 0) {
                 </div>
               </div>
             </div>
-            <div class="meta-row">
+            <div v-if="recipe.tags.length > 0 || recipe.source_url" class="meta-row">
               <div v-if="recipe.tags.length > 0" class="tags">
                 <Tag v-for="tag in recipe.tags" :key="tag" :value="tag" class="tag" />
               </div>

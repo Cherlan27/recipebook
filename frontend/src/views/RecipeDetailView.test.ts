@@ -617,6 +617,14 @@ describe('RecipeDetailView source', () => {
     expect(wrapper.text()).not.toContain('Source')
     expect(wrapper.find('a[target="_blank"]').exists()).toBe(false)
   })
+
+  it('renders no meta row at all for a recipe without tags and source', async () => {
+    stubRecipe(minimalRecipe)
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('.meta-row').exists()).toBe(false)
+  })
 })
 
 describe('RecipeDetailView photo', () => {

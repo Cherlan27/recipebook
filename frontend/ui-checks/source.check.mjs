@@ -106,9 +106,11 @@ export default function register(check, { shots }) {
 
   // Scenario "Recipe without a source" (recipe-ui spec): no "Source" and no
   // link to another page, and the distances tiles→tags and tags→plan row are
-  // the 14 px of the app without this feature.
-  check('recipe without a source keeps its distances', [14, 14, 0], async (page) => {
+  // the 14 px of the app without this feature. The second recipe has neither
+  // tags nor a source: no meta row at all, and tiles→plan row is 14 px.
+  check('recipe without a source keeps its distances', [14, 14, 0, 14, 0, 0], async (page) => {
     const id = await createRecipe(page, 984, 'Quelle Ohne Zzz', ['quelle'])
+    const idNothing = await createRecipe(page, 987, 'Quelle Ohne Alles Zzz', [])
     await page.setViewportSize({ width: 1280, height: 850 })
     await openDetail(page, id)
 
@@ -120,7 +122,18 @@ export default function register(check, { shots }) {
     })
     const sources = await page.locator('.source').count()
     const outside = await page.locator('a[target="_blank"]').count()
-    return [...distances, sources + outside]
+
+    await openDetail(page, idNothing)
+    const nothing = await page.evaluate(() => {
+      const top = document.querySelector('.hero-text .top').getBoundingClientRect()
+      const plan = document.querySelector('.plan-row').getBoundingClientRect()
+      return {
+        gap: plan.top - top.bottom,
+        metaRow: document.querySelector('.meta-row') !== null,
+        links: document.querySelectorAll('.source, a[target="_blank"]').length,
+      }
+    })
+    return [...distances, sources + outside, nothing.gap, nothing.metaRow ? 1 : 0, nothing.links]
   })
 
   // Scenario "Contrast of the source" (recipe-ui spec): the label "Source",
