@@ -22,9 +22,9 @@ Existing tests that compare a whole recipe, form, request body or `Filters` obje
 
 ## 5. Filter
 
-- [ ] 5.1 `mealPrep` in `recipeFilter.ts`: `Filters`, `parseQuery`, `toQuery`, `toApiParams`, `activeCount`; `meal_prep` in `RecipeListParams` and in the request of `fetchRecipes`. Unit tests, with scenario "Invalid meal prep value in the address".
-- [ ] 5.2 The switch in `FilterPanel.vue` between tags and time, as in `filters.html`; `sameFilters` compares it, and `clearAll` turns it off. Scenarios "Switch filters at once" and "Clear all resets the switch" (panel).
-- [ ] 5.3 The chip after the tag chips in `RecipeListView.vue`; `clearFilters` turns the filter off. Scenarios "Address restores the switch", "Meal prep chip removed", "Clear all resets the switch" (beside the chips and after "No recipes match"), "Cards stay as they are".
+- [x] 5.1 `mealPrep` in `recipeFilter.ts`: `Filters`, `parseQuery`, `toQuery`, `toApiParams`, `activeCount`; `meal_prep` in `RecipeListParams` and in the request of `fetchRecipes`. Unit tests, with scenario "Invalid meal prep value in the address".
+- [x] 5.2 The switch in `FilterPanel.vue` between tags and time, as in `filters.html`; `sameFilters` compares it, and `clearAll` turns it off. Scenarios "Switch filters at once" and "Clear all resets the switch" (panel).
+- [x] 5.3 The chip after the tag chips in `RecipeListView.vue`; `clearFilters` turns the filter off. Scenarios "Address restores the switch", "Meal prep chip removed", "Clear all resets the switch" (beside the chips and after "No recipes match"), "Cards stay as they are".
 
 ## 6. Browser checks
 

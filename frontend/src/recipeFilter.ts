@@ -19,6 +19,8 @@ export interface Filters {
   time: FieldRange | null
   effort: FieldRange | null
   kids: FieldRange | null
+  /** Only recipes to cook ahead; the address knows only `true` (design D2, #50). */
+  mealPrep: boolean
 }
 
 /** The shape of a Vue Router query (design D6). */
@@ -92,6 +94,8 @@ export function parseQuery(query: QueryInput): Filters {
     time: dropFull(parseRange('time', query.time), 'time'),
     effort: parseRange('effort', query.effort),
     kids: parseRange('kids', query.kids),
+    // Only `true` filters; any other value in the address is dropped (design D2).
+    mealPrep: query.meal_prep === 'true',
   }
 }
 
@@ -106,6 +110,7 @@ export function toQuery(filters: Filters): Record<string, string | string[]> {
   if (effort !== undefined) query.effort = effort
   const kids = rangeParam(filters.kids)
   if (kids !== undefined) query.kids = kids
+  if (filters.mealPrep) query.meal_prep = 'true'
   return query
 }
 
@@ -120,6 +125,7 @@ export function toApiParams(filters: Filters): Record<string, unknown> {
   if (effort !== undefined) params.effort = effort
   const kids = rangeParam(filters.kids)
   if (kids !== undefined) params.kids = kids
+  if (filters.mealPrep) params.meal_prep = true
   return params
 }
 
@@ -129,7 +135,8 @@ export function activeCount(filters: Filters): number {
     filters.tags.length +
     (filters.time === null ? 0 : 1) +
     (filters.effort === null ? 0 : 1) +
-    (filters.kids === null ? 0 : 1)
+    (filters.kids === null ? 0 : 1) +
+    (filters.mealPrep ? 1 : 0)
   )
 }
 
