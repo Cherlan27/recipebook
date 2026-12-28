@@ -141,49 +141,52 @@ export default function register(check, { shots }) {
 
   // Scenario "Recipe with a source is created" (recipe-ui spec): the form sends
   // the trimmed text, the server completes the scheme, and the detail view
-  // links to the completed address.
-  // Parallel checks create recipes of their own; a number race answers 409 once,
-  // and the refused source answers the 422 the check expects.
-  check(
-    'a recipe with a source is created from the form',
-    ['https://www.example.com/soup', 'example.com'],
-    async (page) => {
+  // links to the completed address. A guard recipe with a high number goes in
+  // first, so the form picks the number after it and never races the fixed
+  // numbers of the other checks of this file.
+  check('a recipe with a source is created from the form', ['https://www.example.com/soup', 'example.com'], async (page) => {
+    await createRecipe(page, 990, 'Quelle Guard Zzz', ['quelle'])
     await page.goto('/#/recipes/new')
     await page.locator('#name').waitFor()
-    await page.locator('#name').fill('Quelle Neu Qqq')
-    await page.locator('#source').fill(' www.example.com/soup ')
+    await page.locator('#name').fill('Quelle Neu Qqq', { timeout: 20000 })
+    await page.locator('#source').fill(' www.example.com/soup ', { timeout: 20000 })
     await page.getByRole('button', { name: 'Create recipe' }).click()
-    await page.getByRole('heading', { name: 'Quelle Neu Qqq' }).waitFor()
+    await page.getByRole('heading', { name: 'Quelle Neu Qqq' }).waitFor({ timeout: 20000 })
     await page.locator('.source a').waitFor()
     return [
       await page.locator('.source a').getAttribute('href'),
       await page.locator('.source .domain').innerText(),
     ]
-    },
-    { consoleErrors: /status of (409|422)/ },
-  )
+  })
 
   // Scenario "Source is refused" (recipe-ui spec): the message appears under
   // "Source" and in the summary, whose link leads to the field; the field is
   // marked as invalid and all entered values stay.
+  // The same guard recipe keeps this form off the fixed numbers of the other
+  // checks; the refused source answers the 422 the check expects.
   check(
     'a source that is no web address is refused',
     [true, true, true, true, 'Quelle Abgelehnt Qqq', 'Omas Kochbuch, Seite 12'],
     async (page) => {
     const message = 'This is not a web address. Enter only the address, for example www.example.com/soup.'
+    await createRecipe(page, 992, 'Quelle Guard Zzz', ['quelle'])
     await page.goto('/#/recipes/new')
     await page.locator('#name').waitFor()
-    await page.locator('#name').fill('Quelle Abgelehnt Qqq')
-    await page.locator('#tags').fill('quelle')
-    await page.keyboard.press('Enter')
-    await page.locator('#source').fill('Omas Kochbuch, Seite 12')
-    await page.getByRole('button', { name: 'Create recipe' }).click()
-    await page.locator('.alert').waitFor()
+    await page.locator('#name').fill('Quelle Abgelehnt Qqq', { timeout: 20000 })
+    // The tag goes in by clicking the suggestion; Enter could submit the form.
+    await page.locator('#tags').fill('quelle', { timeout: 20000 })
+    const option = page.locator('.p-autocomplete-option').first()
+    await option.waitFor({ timeout: 20000 })
+    await option.click()
+    await page.locator('#source').fill('Omas Kochbuch, Seite 12', { timeout: 20000 })
+    await page.getByRole('button', { name: 'Create recipe' }).click({ timeout: 20000 })
+    const alert = page.locator('.alert')
+    await alert.waitFor({ timeout: 20000 })
 
     const summaryFocused = await page.evaluate(
       () => document.activeElement === document.querySelector('.alert'),
     )
-    await page.locator('.alert a[href="#source"]').click()
+    await alert.locator('a[href="#source"]').click({ timeout: 20000 })
     const [fieldFocused, invalid, errorText, nameValue, sourceValue] = await page.evaluate(() => [
       document.activeElement === document.getElementById('source'),
       document.getElementById('source')?.getAttribute('aria-invalid'),
@@ -193,7 +196,7 @@ export default function register(check, { shots }) {
     ])
     return [summaryFocused, fieldFocused, invalid === 'true', errorText.includes(message), nameValue, sourceValue]
     },
-    { consoleErrors: /status of (409|422)/ },
+    { consoleErrors: /status of 422/ },
   )
 
   // The keyboard focus on the source link is visible (recipe-ui spec).
