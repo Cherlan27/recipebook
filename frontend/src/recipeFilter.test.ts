@@ -15,7 +15,7 @@ import {
   type ThumbGesture,
 } from './recipeFilter'
 
-const empty: Filters = { q: '', tags: [], time: null, effort: null, kids: null }
+const empty: Filters = { q: '', tags: [], time: null, effort: null, kids: null, mealPrep: false }
 
 describe('range texts', () => {
   it('reads a closed time range as "15–60 min"', () => {
@@ -93,6 +93,7 @@ describe('parseQuery', () => {
       time: { lo: 15, hi: 60 },
       effort: { lo: 1, hi: 2 },
       kids: { lo: 5, hi: 10 },
+      mealPrep: false,
     })
   })
 
@@ -112,6 +113,22 @@ describe('parseQuery', () => {
     expect(parseQuery({ time: '0-' })).toEqual(empty)
   })
 
+  it('reads the meal prep flag from the address (scenario "Address restores the switch")', () => {
+    expect(parseQuery({ tags: 'main', meal_prep: 'true', time: '15-60' })).toEqual({
+      ...empty,
+      tags: ['main'],
+      time: { lo: 15, hi: 60 },
+      mealPrep: true,
+    })
+  })
+
+  it('ignores other meal prep values in the address (scenario "Invalid meal prep value in the address")', () => {
+    // Only `true` filters; other values are dropped, never thrown (design D2).
+    expect(parseQuery({ meal_prep: 'yes' })).toEqual(empty)
+    expect(parseQuery({ meal_prep: 'false' })).toEqual(empty)
+    expect(parseQuery({ meal_prep: ['true', 'true'] })).toEqual(empty)
+  })
+
   it('drops invalid address values', () => {
     // "60-15" is reversed, "x" and "five-10" are not numbers, "0-9" and "11-12" are
     // outside the field's range, "-5-10" is not lower-upper, "6" has no upper part.
@@ -128,17 +145,16 @@ describe('parseQuery', () => {
 describe('toQuery', () => {
   it('writes search, tags and ranges into the address, an open upper bound as "90-"', () => {
     expect(
-      toQuery({
-        q: 'soup',
-        tags: ['main', 'pasta'],
-        time: { lo: 90, hi: null },
-        effort: { lo: 1, hi: 2 },
-        kids: null,
-      }),
+      toQuery({ ...empty, q: 'soup', tags: ['main', 'pasta'], time: { lo: 90, hi: null }, effort: { lo: 1, hi: 2 } }),
     ).toEqual({ q: 'soup', tags: ['main', 'pasta'], time: '90-', effort: '1-2' })
   })
 
   it('writes nothing for the empty filters', () => {
+    expect(toQuery(empty)).toEqual({})
+  })
+
+  it('writes the meal prep flag as "meal_prep=true" only when it is on', () => {
+    expect(toQuery({ ...empty, mealPrep: true })).toEqual({ meal_prep: 'true' })
     expect(toQuery(empty)).toEqual({})
   })
 })
@@ -146,17 +162,16 @@ describe('toQuery', () => {
 describe('toApiParams', () => {
   it('maps the filters to the list parameters', () => {
     expect(
-      toApiParams({
-        q: 'soup',
-        tags: ['main'],
-        time: { lo: 90, hi: null },
-        effort: { lo: 1, hi: 2 },
-        kids: null,
-      }),
+      toApiParams({ ...empty, q: 'soup', tags: ['main'], time: { lo: 90, hi: null }, effort: { lo: 1, hi: 2 } }),
     ).toEqual({ q: 'soup', tags: ['main'], time: '90-', effort: '1-2' })
   })
 
   it('maps the empty filters to no parameters', () => {
+    expect(toApiParams(empty)).toEqual({})
+  })
+
+  it('maps the meal prep flag to the meal_prep parameter only when it is on', () => {
+    expect(toApiParams({ ...empty, mealPrep: true })).toEqual({ meal_prep: true })
     expect(toApiParams(empty)).toEqual({})
   })
 })
@@ -169,6 +184,11 @@ describe('activeCount', () => {
 
   it('counts each tag and each range once', () => {
     expect(activeCount({ ...empty, tags: ['main', 'pasta'], time: { lo: 15, hi: 60 } })).toBe(3)
+  })
+
+  it('counts the meal prep switch once when it is on', () => {
+    expect(activeCount({ ...empty, mealPrep: true })).toBe(1)
+    expect(activeCount({ ...empty, tags: ['main'], mealPrep: true })).toBe(2)
   })
 })
 

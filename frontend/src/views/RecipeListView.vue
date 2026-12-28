@@ -64,6 +64,13 @@ const chips = computed<Chip[]>(() => {
       clear: () => applyFilters({ ...current, tags: current.tags.filter((t) => t !== tag) }),
     })
   }
+  if (current.mealPrep) {
+    list.push({
+      key: 'meal_prep',
+      label: 'Meal prep',
+      clear: () => applyFilters({ ...current, mealPrep: false }),
+    })
+  }
   for (const field of ['time', 'effort', 'kids'] as const) {
     const range = current[field]
     if (range === null) continue
@@ -93,7 +100,14 @@ function applyFilters(next: Filters) {
 }
 
 function clearFilters() {
-  return applyFilters({ ...filters.value, tags: [], time: null, effort: null, kids: null })
+  return applyFilters({
+    ...filters.value,
+    tags: [],
+    time: null,
+    effort: null,
+    kids: null,
+    mealPrep: false,
+  })
 }
 
 // --- Search: the list is requested 300 ms after the last keystroke (design D7) ---
