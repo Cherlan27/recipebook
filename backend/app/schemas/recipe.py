@@ -71,6 +71,17 @@ class RecipeWrite(RecipeFields):
         return name
 
 
+class ImportedRecipe(RecipeFields):
+    """One entry of an import file (issue #48): the fields of a recipe without `nr`,
+    plus the name of its photo file. Unknown fields, `nr` included, make it invalid."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Plain file name of the photo in the `photos` folder next to the file (design D6);
+    # None without a photo.
+    photo_file: str | None = None
+
+
 class RecipeDetail(RecipeListItem):
     servings: int | None
     ingredients: str | None
