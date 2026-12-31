@@ -53,4 +53,24 @@ export default function register(check) {
       return [suggested, chosen]
     },
   )
+
+  check(
+    'Names of suggestions and chosen tags in the panel',
+    [['spicy'], ['spicy']],
+    async (page) => {
+      await page.goto('/#/')
+      await page.locator('.card').first().waitFor()
+      await page.getByRole('button', { name: /^Filters/ }).click()
+      const input = page.locator('#tag-search')
+      await input.waitFor()
+      await input.pressSequentially('sp')
+      await suggestions(page).first().waitFor()
+      const suggested = await optionNames(page)
+      await suggestions(page).first().click()
+      await overlay(page).waitFor({ state: 'detached' })
+      await chips(page).first().waitFor()
+      const chosen = await optionNames(page)
+      return [suggested, chosen]
+    },
+  )
 }

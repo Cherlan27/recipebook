@@ -532,7 +532,7 @@ onUnmounted(() => {
         :suggestions="tagSuggestions"
         :delay="0"
         multiple
-        field="label"
+        optionLabel="label"
         placeholder="Type to find a tag"
         class="tag-input"
         @complete="onTagComplete"
