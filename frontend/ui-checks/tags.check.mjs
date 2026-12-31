@@ -23,9 +23,28 @@ export default function register(check) {
     return names
   }
 
+  /**
+   * The response of the tag list request, registered before the navigation that
+   * triggers it. Waiting for the body, not only for the response event: the event can
+   * come while the body is still arriving, and Vue stores the list a moment later.
+   * The body is complete before any later action reaches the browser, so typing after
+   * this wait always sees the stored list.
+   */
+  const tagsAnswered = (page) => page.waitForResponse((r) => r.url().includes('/api/tags'))
+
   const newForm = async (page) => {
+    const tags = tagsAnswered(page)
     await page.goto('/#/recipes/new')
     await page.locator('#name').waitFor()
+    await (await tags).body()
+  }
+
+  /** Opens the overview; the list view loads the tag list like the form does. */
+  const openOverview = async (page) => {
+    const tags = tagsAnswered(page)
+    await page.goto('/#/')
+    await page.locator('.card').first().waitFor()
+    await (await tags).body()
   }
 
   // The suggestion rows live in the overlay, the chips in the field itself; the overlay is
@@ -86,8 +105,7 @@ export default function register(check) {
     'Names of suggestions and chosen tags in the panel',
     [['spicy'], ['spicy']],
     async (page) => {
-      await page.goto('/#/')
-      await page.locator('.card').first().waitFor()
+      await openOverview(page)
       await page.getByRole('button', { name: /^Filters/ }).click()
       const input = page.locator('#tag-search')
       await input.waitFor()
@@ -152,8 +170,7 @@ export default function register(check) {
     [true, true, true, true, true, true],
     async (page) => {
       const clean = async () => !(await page.content()).includes('[object Object]')
-      await page.goto('/#/')
-      await page.locator('.card').first().waitFor()
+      await openOverview(page)
       const overview = await clean()
       await page.getByRole('button', { name: /^Filters/ }).click()
       const panelInput = page.locator('#tag-search')
