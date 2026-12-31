@@ -11,5 +11,5 @@ Two attributes change in `src/`. Do not change anything else there, and do not c
 
 ## 2. Verification
 
-- [ ] 2.1 Run `make -j4 check`; it passes twice in a row.
-- [ ] 2.2 Run `make check-ui`; it passes.
+- [x] 2.1 Run `make -j4 check`; it passes twice in a row.
+- [x] 2.2 Run `make check-ui`; it passes.
