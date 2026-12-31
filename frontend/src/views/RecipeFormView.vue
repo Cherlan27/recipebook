@@ -544,7 +544,7 @@ function focusField(field: string) {
               :suggestions="tagSuggestions"
               :delay="0"
               multiple
-              field="label"
+              optionLabel="label"
               placeholder="e.g. soup, quick"
               aria-describedby="tags-hint"
               class="tag-input"
