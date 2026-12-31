@@ -6,8 +6,8 @@ Two attributes change in `src/`. Do not change anything else there, and do not c
 
 - [x] 1.1 New `frontend/ui-checks/tags.check.mjs`, form: scenario "Names of suggestions and chosen tags in the form". Read the accessible names with `getByRole('option', { name, exact: true })` or `ariaSnapshot()`, not with the inner text. The check fails with "[object Object]"; then replace `field="label"` with `optionLabel="label"` in `RecipeFormView.vue`, and it passes.
 - [x] 1.2 Same file, filter panel: scenario "Names of suggestions and chosen tags in the panel". It fails; then make the same replacement in `FilterPanel.vue`, and it passes.
-- [ ] 1.3 Same file: scenario "Tags picked and removed by pointer and keyboard" in the form, one check with the mouse and one with the keyboard only (arrow keys, Enter, Backspace). These two also pass without the fix; they guard the behavior.
-- [ ] 1.4 Same file: "[object Object]" does not occur in the HTML of the overview, the open filter panel with suggestions and a chosen tag, the recipe page, the form with suggestions and chosen tags, and the calendar.
+- [x] 1.3 Same file: scenario "Tags picked and removed by pointer and keyboard" in the form, one check with the mouse and one with the keyboard only (arrow keys, Enter, Backspace). These two also pass without the fix; they guard the behavior.
+- [x] 1.4 Same file: "[object Object]" does not occur in the HTML of the overview, the open filter panel with suggestions and a chosen tag, the recipe page, the form with suggestions and chosen tags, and the calendar.
 
 ## 2. Verification
 
