@@ -32,7 +32,35 @@ export default function register(check) {
   // removed from the DOM after it closes, so these two never match the same element.
   const overlay = (page) => page.locator('.p-autocomplete-overlay')
   const suggestions = (page) => overlay(page).locator('[role="option"]')
-  const chips = (page) => page.locator('.tag-input [role="option"]')
+  // Only real chips: the input row of the field is an option too (`p-autocomplete-input-chip`).
+  const chips = (page) => page.locator('.tag-input [role="option"]:not(.p-autocomplete-input-chip)')
+
+  /**
+   * Waits until the overlay shows exactly the rows of the final query: one row per entry
+   * of `texts`, in order, each starting with that visible text. The rows of a shorter
+   * query that is still being typed do not match, so this never runs on half-typed rows.
+   */
+  const waitRows = (page, texts) =>
+    page.waitForFunction(
+      (expected) => {
+        const rows = [...document.querySelectorAll('.p-autocomplete-overlay [role="option"]')]
+        return (
+          rows.length === expected.length &&
+          rows.every((row, i) => row.textContent.trim().startsWith(expected[i]))
+        )
+      },
+      texts,
+    )
+
+  /** Waits until the row whose visible text starts with `text` is the focused one. */
+  const waitFocusedRow = (page, text) =>
+    page.waitForFunction(
+      (expected) =>
+        [...document.querySelectorAll('.p-autocomplete-overlay [role="option"]')].some(
+          (row) => row.textContent.trim().startsWith(expected) && row.getAttribute('data-p-focused') === 'true',
+        ),
+      text,
+    )
 
   check(
     'Names of suggestions and chosen tags in the form',
@@ -41,11 +69,11 @@ export default function register(check) {
       await newForm(page)
       const input = page.locator('#tags')
       await input.pressSequentially('ma')
-      await suggestions(page).first().waitFor()
+      await waitRows(page, ['main', newTagRow('ma')])
       const suggested = await optionNames(page)
       await suggestions(page).first().click() // the "main" row
       await input.pressSequentially('ma')
-      await suggestions(page).last().waitFor()
+      await waitRows(page, ['main', newTagRow('ma')]) // chosen tags stay in the list
       await suggestions(page).last().click() // the "Add new tag" row
       await overlay(page).waitFor({ state: 'detached' })
       await chips(page).nth(1).waitFor()
@@ -64,7 +92,7 @@ export default function register(check) {
       const input = page.locator('#tag-search')
       await input.waitFor()
       await input.pressSequentially('sp')
-      await suggestions(page).first().waitFor()
+      await waitRows(page, ['spicy']) // the row for "sp" and no other
       const suggested = await optionNames(page)
       await suggestions(page).first().click()
       await overlay(page).waitFor({ state: 'detached' })
@@ -83,10 +111,10 @@ export default function register(check) {
     await newForm(page)
     const input = page.locator('#tags')
     await input.pressSequentially('ma')
-    await suggestions(page).first().waitFor()
+    await waitRows(page, ['main', newTagRow('ma')])
     await suggestions(page).first().click() // the "main" row
     await input.pressSequentially('ma')
-    await suggestions(page).last().waitFor()
+    await waitRows(page, ['main', newTagRow('ma')]) // chosen tags stay in the list
     await suggestions(page).last().click() // the "Add new tag" row
     await overlay(page).waitFor({ state: 'detached' })
     await chips(page).nth(1).waitFor()
@@ -99,14 +127,18 @@ export default function register(check) {
     await newForm(page)
     const input = page.locator('#tags')
     await input.pressSequentially('ma')
-    await suggestions(page).first().waitFor()
+    await waitRows(page, ['main', newTagRow('ma')])
     await page.keyboard.press('ArrowDown') // focuses the "main" row
+    await waitFocusedRow(page, 'main')
     await page.keyboard.press('Enter') // picks it
     await overlay(page).waitFor({ state: 'detached' })
+    await chips(page).first().waitFor()
     await input.pressSequentially('ma')
-    await suggestions(page).last().waitFor()
-    await page.keyboard.press('ArrowDown') // "main"
-    await page.keyboard.press('ArrowDown') // "Add new tag"
+    await waitRows(page, ['main', newTagRow('ma')]) // chosen tags stay in the list
+    await page.keyboard.press('ArrowDown') // the chosen "main" row
+    await waitFocusedRow(page, 'main')
+    await page.keyboard.press('ArrowDown') // the "Add new tag" row
+    await waitFocusedRow(page, newTagRow('ma'))
     await page.keyboard.press('Enter') // adds "ma"
     await overlay(page).waitFor({ state: 'detached' })
     await chips(page).nth(1).waitFor()
@@ -116,8 +148,8 @@ export default function register(check) {
   })
 
   check(
-    '"[object Object]" does not occur in the HTML of overview, panel, recipe, form and calendar',
-    [true, true, true, true, true],
+    '"[object Object]" does not occur in the HTML of overview, panel, panel with suggestions, recipe, calendar and form',
+    [true, true, true, true, true, true],
     async (page) => {
       const clean = async () => !(await page.content()).includes('[object Object]')
       await page.goto('/#/')
@@ -127,11 +159,16 @@ export default function register(check) {
       const panelInput = page.locator('#tag-search')
       await panelInput.waitFor()
       await panelInput.pressSequentially('sp')
-      await suggestions(page).first().waitFor()
+      await waitRows(page, ['spicy'])
       await suggestions(page).first().click()
       await overlay(page).waitFor({ state: 'detached' })
       await chips(page).first().waitFor()
       const panel = await clean()
+      // The panel again with open suggestions next to the chosen chip: "spicy" is chosen
+      // now, so "s" suggests only "sweet".
+      await panelInput.pressSequentially('s')
+      await waitRows(page, ['sweet'])
+      const panelWithSuggestions = await clean()
       await page.goto('/#/recipes/1')
       await page.getByRole('button', { name: 'Delete' }).waitFor()
       const recipe = await clean()
@@ -142,16 +179,16 @@ export default function register(check) {
       await newForm(page)
       const input = page.locator('#tags')
       await input.pressSequentially('ma')
-      await suggestions(page).first().waitFor()
+      await waitRows(page, ['main', newTagRow('ma')])
       await suggestions(page).first().click() // the "main" chip
       await chips(page).first().waitFor()
       await input.pressSequentially('ma')
-      await suggestions(page).last().waitFor() // suggestions open next to a chosen chip
+      await waitRows(page, ['main', newTagRow('ma')]) // suggestions open next to a chosen chip
       const form = await clean()
       await suggestions(page).last().click() // adds "ma"
       await overlay(page).waitFor({ state: 'detached' })
       await chips(page).nth(1).waitFor()
-      return [overview, panel, recipe, calendar, form]
+      return [overview, panel, panelWithSuggestions, recipe, calendar, form]
     },
   )
 }
