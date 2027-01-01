@@ -46,3 +46,36 @@ Fix: compare the width of "Edit" with its `max-content` width; count the lines o
 - Recommendation: fix — small, and R1 and R2 need a fix round anyway
 - Decision: fix
 - Status: fixed
+
+## Round 2
+
+Base `aa3f866` (fix commits only) · Head d2780a1 · 2027-01-01 · Reviewer: claude/opus
+
+### Summary
+R1 and R2 are fixed, and their tests fail without the fix. The "Edit" part of R3 is fixed too; its back link part still cannot fail from a normal wrap (R4, MINOR). The fixes broke nothing: the open menu, the focus after the confirmation and the other callers of `openDetail` behave as before.
+
+### Verification
+| step | result |
+|---|---|
+| `make -j4 check` | ✅ 397 backend tests, 1 skipped (`test_recipe_import.py:539`, not in this diff: it skips where the system cannot create symbolic links), 528 frontend tests, build, 15 specs valid |
+| `node scripts/checkUi.mjs` on the `dist/` of that build | ✅ 148 checks, 7 of them in `recipe-menu` |
+| `trail check` | exit 1, the same two false hits as in round 1 |
+| R1: guard removed from `onKeydown` | ✅ only the new test fails |
+| R1: browser at 390 x 400 px, scroll position after ArrowDown, End, Home | ✅ closed menu and after "Keep recipe": 40, 159, 0; open menu: 0, 0, 0 with the focus on the entry or on "⋯"; Escape on "⋯" still closes the open menu |
+| R2: `onBeforeUnmount(removeOutsideListener)` removed | ✅ the unmount test fails; without `vi.restoreAllMocks()` it passes again, so that line is the fix |
+| R3: "Edit" stretched by `flex: 1`, by `width: 204px` and by the old two-column grid | ✅ the layout check fails at all four widths |
+
+### Findings
+
+#### R4 · MINOR · `frontend/ui-checks/recipe-menu.check.mjs:222`
+`backOneLine` now counts lines correctly, but the page is opened with `?week=`, where the link is the single word "Calendar". One word has no place to wrap. The label that can wrap is "All recipes", and no width checks it. Round 1 suggested `?week=`, so this comes from the review, not from the fixer.
+Failure: when the row beside the link grows to about 180 px, "All recipes" wraps at 320 px and the check stays green. Proof: with `.detail-actions { width: 180px }` "All recipes" has 2 lines, "Calendar" has 1, and the layout check passes.
+The app is correct today: both labels have 1 line at 320 px. No spec scenario names the back link.
+Fix: measure the lines on the page without `?week=` as well.
+
+- Recommendation: skip — the app is correct and no scenario asks for it
+- Decision: pending
+- Status: open
+
+### Nits
+- N1 · `frontend/src/components/RecipeMenu.test.ts:64` — the comment says "A closed menu never scrolls the page on its own"; the test shows that a closed menu does not block the scroll keys.
