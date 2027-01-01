@@ -23,6 +23,6 @@ The issue removes the button "Delete", so existing tests and checks must reach t
 
 ## 4. Verification
 
-- [ ] 4.1 Run `make -j4 check`; it passes twice in a row.
-- [ ] 4.2 Run `make check-ui`; it passes.
-- [ ] 4.3 Run `node scripts/checkUi.mjs recipe-menu` 20 times, four at a time; every run passes.
+- [x] 4.1 Run `make -j4 check`; it passes twice in a row.
+- [x] 4.2 Run `make check-ui`; it passes.
+- [x] 4.3 Run `node scripts/checkUi.mjs recipe-menu` 20 times, four at a time; every run passes.
