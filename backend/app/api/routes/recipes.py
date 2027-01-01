@@ -7,9 +7,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.recipe_filters import RecipeQuery, apply_filters, recipe_query
+from app.db.recipe_store import build_recipe, resolve_tags
 from app.db.session import get_db
-from app.models import PlannedRecipe, Recipe, Tag
-from app.models.tag import normalize_tag_name
+from app.models import PlannedRecipe, Recipe
+from app.photos.storage import delete_versions
 from app.schemas import RecipeDetail, RecipeList, RecipeWrite
 
 router = APIRouter(prefix="/api/recipes")
@@ -44,35 +45,6 @@ async def planned_dates(recipe_id: int, db: AsyncSession = Depends(get_db)) -> l
         .order_by(PlannedRecipe.date)
     )
     return [day.isoformat() for day in rows]
-
-
-async def _resolve_tags(db: AsyncSession, names: list[str]) -> list[Tag]:
-    """Map tag names to stored tags: reuse by case-folded name, create what is new.
-
-    New tags go in with `ON CONFLICT DO NOTHING`, so two writes racing on the same
-    new tag name reuse the winner's tag instead of failing on the unique constraint.
-    """
-    resolved: dict[str, Tag] = {}
-    for name in names:
-        if not name.strip():
-            continue
-        tag_name, key = normalize_tag_name(name)
-        if key in resolved:
-            continue
-        tag = await db.scalar(select(Tag).where(Tag.name_key == key))
-        if tag is None:
-            await db.execute(
-                text(
-                    "INSERT INTO tags (name, name_key) VALUES (:name, :name_key) "
-                    "ON CONFLICT(name_key) DO NOTHING"
-                ),
-                {"name": tag_name, "name_key": key},
-            )
-            tag = (
-                await db.execute(select(Tag).where(Tag.name_key == key))
-            ).scalar_one()
-        resolved[key] = tag
-    return list(resolved.values())
 
 
 async def _delete_unused_tags(db: AsyncSession) -> None:
@@ -131,17 +103,7 @@ async def create_recipe(body: RecipeWrite, db: AsyncSession = Depends(get_db)) -
     async def write() -> Recipe:
         if await db.scalar(select(Recipe.id).where(Recipe.nr == body.nr)) is not None:
             await _raise_nr_conflict(db, body.nr)
-        recipe = Recipe(
-            nr=body.nr,
-            name=body.name,
-            effort=body.effort,
-            time_minutes=body.time_minutes,
-            servings=body.servings,
-            kids_favorite=body.kids_favorite,
-            ingredients=body.ingredients,
-            steps=body.steps,
-            tags=await _resolve_tags(db, body.tags),
-        )
+        recipe = await build_recipe(db, body.nr, body)
         db.add(recipe)
         return recipe
 
@@ -171,7 +133,9 @@ async def replace_recipe(
         recipe.kids_favorite = body.kids_favorite
         recipe.ingredients = body.ingredients
         recipe.steps = body.steps
-        recipe.tags = await _resolve_tags(db, body.tags)
+        recipe.source_url = body.source_url
+        recipe.meal_prep = body.meal_prep
+        recipe.tags = await resolve_tags(db, body.tags)
         await _delete_unused_tags(db)
         # Plan entries show the current name, in the same transaction (ADR-15).
         await db.execute(
@@ -192,6 +156,11 @@ async def delete_recipe(recipe_id: int, db: AsyncSession = Depends(get_db)) -> N
         raise HTTPException(status_code=404, detail="Recipe not found")
     # The entries survive the recipe (ADR-15): the foreign key clears `recipe_id`,
     # and the plan answers their time as null from then on (the join, review R4).
+    photo_token = recipe.photo
     await db.delete(recipe)
     await _delete_unused_tags(db)
     await db.commit()
+    # The photo files go after the commit (design D4); a file that cannot be
+    # deleted is logged inside delete_versions and does not fail the request.
+    if photo_token:
+        delete_versions(photo_token)

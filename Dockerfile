@@ -35,6 +35,7 @@ RUN useradd --create-home --uid 1000 --user-group appuser \
 USER appuser
 
 ENV RECIPEBOOK_DATABASE_PATH=/app/data/app.db \
+    RECIPEBOOK_UPLOAD_PATH=/app/data/photos \
     PATH="/app/backend/.venv/bin:${PATH}"
 
 EXPOSE 8000
@@ -42,4 +43,6 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
     CMD python -c "import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=2).status == 200 else 1)"
 
-CMD ["uv", "run", "--no-sync", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# --proxy-headers makes Uvicorn read X-Forwarded-For; FORWARDED_ALLOW_IPS then
+# limits it to the proxy container (ADR-16 D5).
+CMD ["uv", "run", "--no-sync", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]

@@ -14,6 +14,7 @@ import {
   type Filters,
   type ThumbGesture,
 } from '../recipeFilter'
+import SwitchField from './SwitchField.vue'
 import { useMinWidth } from '../useMinWidth'
 
 const props = defineProps<{
@@ -54,7 +55,8 @@ function sameFilters(a: Filters, b: Filters | null): boolean {
     a.tags.every((tag, index) => tag === b.tags[index]) &&
     sameRange(a.time, b.time) &&
     sameRange(a.effort, b.effort) &&
-    sameRange(a.kids, b.kids)
+    sameRange(a.kids, b.kids) &&
+    a.mealPrep === b.mealPrep
   )
 }
 
@@ -446,7 +448,7 @@ function clearAll() {
   timeStops.value = [0, TIME_TOP]
   effortStops.value = [1, 3]
   kidsStops.value = [0, 10]
-  emitChange({ tags: [], time: null, effort: null, kids: null })
+  emitChange({ tags: [], time: null, effort: null, kids: null, mealPrep: false })
 }
 
 // Every way to close the panel applies a pending keyboard change (R3): the
@@ -530,7 +532,7 @@ onUnmounted(() => {
         :suggestions="tagSuggestions"
         :delay="0"
         multiple
-        field="label"
+        optionLabel="label"
         placeholder="Type to find a tag"
         class="tag-input"
         @complete="onTagComplete"
@@ -563,6 +565,17 @@ onUnmounted(() => {
           </span>
         </template>
       </AutoComplete>
+    </div>
+
+    <div class="filter-group">
+      <SwitchField
+        id="filter-meal-prep"
+        label="Meal prep"
+        hint="Show only recipes to cook ahead."
+        at-end
+        :model-value="local.mealPrep"
+        @update:model-value="emitChange({ mealPrep: $event })"
+      />
     </div>
 
     <div class="filter-group">

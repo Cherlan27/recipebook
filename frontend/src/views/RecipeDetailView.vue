@@ -15,13 +15,14 @@ import {
   UnauthenticatedError,
   deleteRecipe,
   fetchRecipe,
+  photoUrl,
   type RecipeDetail,
 } from '../api/recipes'
 import { fetchPlannedDates } from '../api/plan'
 import { expiredLoginTarget } from '../auth'
 import RecipePlanDialog from '../components/RecipePlanDialog.vue'
 import { resetRememberedCalendarVisit } from './CalendarView.vue'
-import { effortWord, tileValue } from '../display'
+import { effortWord, sourceDomain, tileValue } from '../display'
 import { toLines } from '../toLines'
 import { useMinWidth } from '../useMinWidth'
 import {
@@ -42,6 +43,10 @@ const ingredients = computed(() => toLines(recipe.value?.ingredients ?? null))
 const steps = computed(() => toLines(recipe.value?.steps ?? null))
 const notFound = ref(false)
 const backendUnavailable = ref(false)
+
+// The photo of the recipe: the large version, or the failure state (spec).
+const hasPhoto = computed(() => recipe.value?.photo != null)
+const photoFailed = ref(false)
 
 // Tabs below 1024 px, side by side from 1024 px; one part only means no tabs (design D3).
 const wide = useMinWidth(1024)
@@ -244,60 +249,130 @@ if (Number.isInteger(id) && id > 0) {
             </button>
           </div>
         </div>
-        <div class="top">
-          <div class="title">
-            <span class="badge">{{ recipe.nr }}</span>
-            <h1>{{ recipe.name }}</h1>
+        <div class="hero-main" :class="{ 'has-photo': hasPhoto }">
+          <div v-if="hasPhoto" class="hero-photo">
+            <img
+              v-if="!photoFailed"
+              class="photo"
+              :src="photoUrl(recipe, 'large')"
+              :alt="`Photo of ${recipe.name}`"
+              @error="photoFailed = true"
+            />
+            <span v-else class="no-photo failed">
+              <svg
+                width="40"
+                height="40"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 13h18a9 7 0 0 1-18 0zM8 9c0-2 2-2 2-4M13 9c0-2 2-2 2-4" />
+              </svg>
+              Photo could not be loaded
+            </span>
           </div>
-          <div class="stats">
-            <div class="stat">
-              <span class="label">Time</span>
-              <span class="value">{{ tileValue(recipe.time_minutes, (n) => `${n} min`) }}</span>
+          <div class="hero-text">
+            <div class="top">
+              <div class="title">
+                <span class="badge">{{ recipe.nr }}</span>
+                <h1>{{ recipe.name }}</h1>
+              </div>
+              <div class="stats">
+                <div class="stat">
+                  <span class="label">Time</span>
+                  <span class="value">{{ tileValue(recipe.time_minutes, (n) => `${n} min`) }}</span>
+                </div>
+                <div class="stat">
+                  <span class="label">Effort</span>
+                  <span class="value">{{ effortWord(recipe.effort) }}</span>
+                </div>
+                <div class="stat">
+                  <span class="label">Serves</span>
+                  <span class="value">{{ tileValue(recipe.servings) }}</span>
+                </div>
+                <div class="stat">
+                  <span class="label">Kids</span>
+                  <span class="value">{{ tileValue(recipe.kids_favorite, (n) => `${n}/10`) }}</span>
+                </div>
+              </div>
             </div>
-            <div class="stat">
-              <span class="label">Effort</span>
-              <span class="value">{{ effortWord(recipe.effort) }}</span>
-            </div>
-            <div class="stat">
-              <span class="label">Serves</span>
-              <span class="value">{{ tileValue(recipe.servings) }}</span>
-            </div>
-            <div class="stat">
-              <span class="label">Kids</span>
-              <span class="value">{{ tileValue(recipe.kids_favorite, (n) => `${n}/10`) }}</span>
-            </div>
-          </div>
-        </div>
-        <div v-if="recipe.tags.length > 0" class="tags">
-          <Tag v-for="tag in recipe.tags" :key="tag" :value="tag" class="tag" />
-        </div>
-        <div class="plan-row">
-          <dl>
-            <div v-if="lastPlanned !== null">
-              <dt>Last <span>planned</span></dt>
-              <dd>{{ dayText(lastPlanned, today()) }}</dd>
-            </div>
-            <div v-if="nextPlanned !== null">
-              <dt>Next <span>planned</span></dt>
-              <dd>{{ dayText(nextPlanned, today()) }}</dd>
-            </div>
-          </dl>
-          <button type="button" class="btn plan-btn" @click="planDialogVisible = true">
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+            <div
+              v-if="recipe.tags.length > 0 || recipe.source_url || recipe.meal_prep"
+              class="meta-row"
             >
-              <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" />
-            </svg>
-            Plan
-          </button>
+              <div v-if="recipe.tags.length > 0 || recipe.meal_prep" class="tags">
+                <span v-if="recipe.meal_prep" class="mark">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 5h18v4H3zM5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4" />
+                  </svg>
+                  Meal prep
+                </span>
+                <Tag v-for="tag in recipe.tags" :key="tag" :value="tag" class="tag" />
+              </div>
+              <p v-if="recipe.source_url" class="source">
+                <span class="source-label">Source</span>
+                <a :href="recipe.source_url" target="_blank" rel="noopener noreferrer">
+                  <span class="domain">{{ sourceDomain(recipe.source_url) }}</span>
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />
+                  </svg>
+                  <span class="visually-hidden"> (opens in a new tab)</span>
+                </a>
+              </p>
+            </div>
+            <div class="plan-row">
+              <dl>
+                <div v-if="lastPlanned !== null">
+                  <dt>Last <span>planned</span></dt>
+                  <dd>{{ dayText(lastPlanned, today()) }}</dd>
+                </div>
+                <div v-if="nextPlanned !== null">
+                  <dt>Next <span>planned</span></dt>
+                  <dd>{{ dayText(nextPlanned, today()) }}</dd>
+                </div>
+              </dl>
+              <button type="button" class="btn plan-btn" @click="planDialogVisible = true">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4" />
+                </svg>
+                Plan
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </section>

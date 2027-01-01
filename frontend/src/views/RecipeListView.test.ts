@@ -487,6 +487,81 @@ describe('RecipeListView', () => {
     ])
   })
 
+  it('restores the meal prep switch and its chip from the address (scenario "Address restores the switch")', async () => {
+    const fetchMock = stubRecipes([], 7)
+
+    const { wrapper } = await mountOverview('/?tags=main&meal_prep=true&time=15-60')
+
+    expect(listUrls(fetchMock)).toContain('/api/recipes?tags=main&time=15-60&meal_prep=true')
+    expect(wrapper.findAll('.active-filters .chip').map((chip) => chip.text())).toEqual([
+      'main',
+      'Meal prep',
+      '15–60 min',
+    ])
+    expect(wrapper.find('.filter-btn .count').text()).toBe('3')
+    expect(wrapper.find('.filter-btn').attributes('aria-label')).toBe('Filters, 3 active')
+  })
+
+  it('requests the list without the flag for another meal prep value in the address (scenario "Invalid meal prep value in the address")', async () => {
+    const fetchMock = stubRecipes([], 7)
+
+    const { wrapper } = await mountOverview('/?meal_prep=yes')
+
+    expect(listUrls(fetchMock)).toContain('/api/recipes')
+    expect(wrapper.find('.active-filters').exists()).toBe(false)
+  })
+
+  it('removes the meal prep chip and requests the list with the other filters only (scenario "Meal prep chip removed")', async () => {
+    const fetchMock = stubRecipes([], 7)
+
+    const { wrapper, router } = await mountOverview('/?tags=main&meal_prep=true')
+    const removeMealPrep = wrapper
+      .findAll('.active-filters .chip button')
+      .find((button) => button.attributes('aria-label') === 'Remove filter Meal prep')
+    await removeMealPrep!.trigger('click')
+    await flushPromises()
+
+    expect(listUrls(fetchMock).at(-1)).toBe('/api/recipes?tags=main')
+    expect(router.currentRoute.value.fullPath).toBe('/?tags=main')
+    // The switch in the panel is off: the panel reads the new filters (R9).
+    await wrapper.find('.filter-btn').trigger('click')
+    await flushPromises()
+    expect(
+      document.querySelector<HTMLInputElement>('#filter-meal-prep')?.checked,
+    ).toBe(false)
+  })
+
+  it('clears the meal prep flag with "Clear all" beside the chips (scenario "Clear all resets the switch")', async () => {
+    const fetchMock = stubRecipes([], 7)
+
+    const { wrapper } = await mountOverview('/?meal_prep=true')
+    await wrapper.find('.active-filters .link-btn').trigger('click')
+    await flushPromises()
+
+    expect(listUrls(fetchMock).at(-1)).toBe('/api/recipes')
+    expect(wrapper.findAll('.active-filters .chip')).toHaveLength(0)
+  })
+
+  it('clears the meal prep flag with "Clear search and filters" (scenario "Clear all resets the switch")', async () => {
+    const fetchMock = stubRecipes([], 7)
+
+    const { wrapper } = await mountOverview('/?q=soup&meal_prep=true')
+    expect(wrapper.text()).toContain('No recipes match')
+
+    await wrapper.find('.message button').trigger('click')
+    await flushPromises()
+
+    expect(listUrls(fetchMock).at(-1)).toBe('/api/recipes')
+  })
+
+  it('keeps the card as it is for a recipe for meal prep (scenario "Cards stay as they are")', async () => {
+    stubRecipes([recipe(1, 3, 'Soup', { meal_prep: true, tags: ['main'] })])
+
+    const { wrapper } = await mountOverview('/')
+
+    expect(wrapper.find('.card').text()).not.toContain('Meal prep')
+  })
+
   it('shows "No recipes match" with a button that clears search and filters', async () => {
     const fetchMock = stubRecipes([], 7)
 
@@ -587,5 +662,51 @@ describe('RecipeListView', () => {
     await flushPromises()
 
     expect(firstSignal.aborted).toBe(true)
+  })
+})
+describe('RecipeListView photos', () => {
+  it('shows the small photo on the card of a recipe with a photo', async () => {
+    stubRecipes([recipe(1, 3, 'Soup', { photo: 'tok1' })])
+
+    const { wrapper } = await mountOverview()
+
+    const card = wrapper.find('.card')
+    const image = card.find('.banner img.photo')
+    expect(image.attributes('src')).toBe('/api/recipes/1/photo?size=small&v=tok1')
+    expect(image.attributes('alt')).toBe('')
+    expect(image.attributes('loading')).toBe('lazy')
+  })
+
+  it('shows a placeholder on the card of a recipe without a photo when one listed recipe has a photo', async () => {
+    stubRecipes([
+      recipe(1, 3, 'Soup', { photo: 'tok1' }),
+      recipe(2, 7, 'Bread'),
+    ])
+
+    const { wrapper } = await mountOverview()
+
+    const cards = wrapper.findAll('.card')
+    expect(cards[1]!.find('.banner.is-empty .no-photo').exists()).toBe(true)
+    expect(cards[1]!.find('.banner img').exists()).toBe(false)
+  })
+
+  it('shows no photo area at all when no listed recipe has a photo', async () => {
+    stubRecipes([recipe(1, 3, 'Soup'), recipe(2, 7, 'Bread')])
+
+    const { wrapper } = await mountOverview()
+
+    expect(wrapper.find('.banner').exists()).toBe(false)
+    expect(wrapper.findAll('.card.banner-card')).toHaveLength(0)
+  })
+
+  it('replaces the photo by the placeholder when the image cannot be loaded', async () => {
+    stubRecipes([recipe(1, 3, 'Soup', { photo: 'tok1' })])
+
+    const { wrapper } = await mountOverview()
+    await wrapper.find('.banner img').trigger('error')
+
+    const banner = wrapper.find('.banner')
+    expect(banner.find('img').exists()).toBe(false)
+    expect(banner.find('.no-photo').exists()).toBe(true)
   })
 })

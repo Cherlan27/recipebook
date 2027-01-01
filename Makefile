@@ -1,4 +1,4 @@
-.PHONY: backend frontend dev check check-backend check-frontend check-build check-specs check-ui
+.PHONY: backend frontend dev check check-backend check-frontend check-build check-specs check-ui check-proxy
 
 backend:
 	cd backend && RECIPEBOOK_API_DOCS=1 uv run uvicorn app.main:app --reload
@@ -29,3 +29,8 @@ check-specs:
 # Needs `npx --prefix frontend playwright install chromium` once per machine.
 check-ui: check-build
 	cd frontend && npm run check-ui
+
+# Checks of the real deployment containers through the proxy (scripts/check-proxy.sh,
+# ADR-16). Needs Docker; CI runs it as its own job (see .github/workflows/check.yml).
+check-proxy:
+	bash scripts/check-proxy.sh

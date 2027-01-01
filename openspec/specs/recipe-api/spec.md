@@ -60,7 +60,7 @@ HTTP endpoints that return, create, change and delete recipes as JSON, so that t
 - **THEN** the response is `404`
 
 ### Requirement: A recipe can be created
-`POST /api/recipes` SHALL store a new recipe from a JSON body and answer `201` with the stored recipe in the format of the detail endpoint. The body SHALL require `nr` and `name`; `effort`, `time_minutes`, `servings`, `kids_favorite`, `ingredients` and `steps` SHALL be optional and default to `null`, `tags` SHALL be optional and default to an empty list. `name` SHALL be stored trimmed.
+`POST /api/recipes` SHALL store a new recipe from a JSON body and answer `201` with the stored recipe in the format of the detail endpoint. The body SHALL require `nr` and `name`; `effort`, `time_minutes`, `servings`, `kids_favorite`, `ingredients` and `steps` SHALL be optional and default to `null`, `tags` SHALL be optional and default to an empty list, `meal_prep` SHALL be optional and default to `false`. `name` SHALL be stored trimmed.
 
 #### Scenario: Recipe with all fields is created
 - **WHEN** a client posts `nr` 12, `name` " Pasta ", `effort` 2, `time_minutes` 25, `servings` 4, `kids_favorite` 7, `ingredients`, `steps` and `tags` `["Quick"]`
@@ -69,7 +69,7 @@ HTTP endpoints that return, create, change and delete recipes as JSON, so that t
 
 #### Scenario: Recipe with only the required fields is created
 - **WHEN** a client posts only `nr` 3 and `name` `"Soup"`
-- **THEN** the answer is `201`, all optional fields are `null` and `tags` is `[]`
+- **THEN** the answer is `201`, `tags` is `[]`, `meal_prep` is `false` and all other optional fields are `null`
 
 ### Requirement: A recipe can be replaced
 `PUT /api/recipes/{id}` SHALL replace all fields of the recipe with the body, with the same rules as for creating, and answer `200` with the stored recipe. Optional fields missing from the body SHALL become `null` and missing `tags` SHALL become an empty list. `updated_at` SHALL change and `created_at` SHALL stay. An unknown `id` SHALL answer `404` and change nothing.
@@ -245,3 +245,92 @@ After a replace or a delete, the API SHALL remove every tag that no recipe carri
 - **GIVEN** no stored tags
 - **WHEN** a client requests `GET /api/tags`
 - **THEN** the answer is `200` with `[]`
+
+### Requirement: Recipe answers name the photo
+Every entry of the list answer and every answer in the format of the detail endpoint SHALL contain `photo`: a text that changes with every new photo, or `null` without a photo. Creating and replacing a recipe SHALL ignore `photo` in the body, and replacing a recipe SHALL keep its photo.
+
+#### Scenario: Recipes with and without a photo
+- **GIVEN** recipe A with a photo and recipe B without one
+- **WHEN** a client requests the list and both details
+- **THEN** `photo` is the same text in the list entry and the detail of A, and `null` for B
+
+#### Scenario: Recipe with a photo is replaced
+- **GIVEN** a recipe with a photo
+- **WHEN** a client puts a new name for the recipe
+- **THEN** the answer has the new name and the same `photo` as before
+
+### Requirement: A recipe can name its source
+Creating and replacing a recipe SHALL accept an optional `source_url`. Every answer in the format of the detail endpoint SHALL contain `source_url`: the stored address, or `null` without a source. A `source_url` that is missing, `null`, empty or only whitespace SHALL be stored as `null`. The entries of the list answer SHALL NOT contain `source_url`.
+
+#### Scenario: Recipe with a source is created
+- **WHEN** a client posts a valid recipe with `source_url` `"https://www.example.com/soup?id=7#steps"`
+- **THEN** the answer is `201` with the same `source_url`
+- **AND** `GET /api/recipes/{id}` returns the same `source_url`
+- **AND** its entry in the list has no `source_url` key
+
+#### Scenario: Source is removed
+- **GIVEN** three recipes with a source
+- **WHEN** a client replaces them with `source_url` `null`, `"  "` and without `source_url`
+- **THEN** every answer is `200` with `source_url` `null`
+
+### Requirement: The address of a source is completed and checked
+The system SHALL trim the address and SHALL put `https://` in front when it does not start with `http://` or `https://` in any case. It SHALL store the result only if it is a web address: without whitespace, without a user name, with a host that is an IPv4 address or a name of at least two labels, and with a valid port if one is given. Otherwise create and replace SHALL answer `422`, name `source_url` with the message "This is not a web address. Enter only the address, for example www.example.com/soup." and store nothing.
+
+#### Scenario: Missing scheme is added
+- **WHEN** a client posts recipes with the `source_url` `" www.example.com/soup "`, `"example.com"` and `"example.com:8443/soup"`
+- **THEN** the stored addresses are `"https://www.example.com/soup"`, `"https://example.com"` and `"https://example.com:8443/soup"`
+
+#### Scenario: Complete addresses stay as they are
+- **WHEN** a client posts recipes with the `source_url` `"http://192.168.1.5:8080/soup"`, `"HTTPS://Example.com/Soup"` and `"https://käse.example.de/rezept"`
+- **THEN** the stored addresses are the same texts
+
+#### Scenario: Other text is rejected
+- **WHEN** a client posts a valid recipe with one of the `source_url` values `"Omas Kochbuch, Seite 12"`, `"Kochbuch"`, `"S.12"`, `"Soup https://www.example.com/soup"`, `"https://"`, `"https://localhost/soup"`, `"https://example.com:99999/soup"`
+- **THEN** the answer is `422` and names only `source_url`, with the message for the user
+- **AND** no recipe is stored
+
+#### Scenario: Unsafe addresses are rejected
+- **WHEN** a client posts a valid recipe with one of the `source_url` values `"javascript:alert(1)"`, `"JavaScript://example.com/%0aalert(1)"`, `"data:text/html,<b>x</b>"`, `"mailto:anna@example.com"`, `"ftp://example.com/soup"`, `"https://example.com@evil.example"`, `"https://example.com\\@evil.example"`
+- **THEN** the answer is `422` and names only `source_url`
+- **AND** no recipe is stored
+
+#### Scenario: Rejected replace keeps the stored source
+- **GIVEN** a recipe with the source `"https://www.example.com/soup"`
+- **WHEN** a client replaces it with a new name and `source_url` `"Kochbuch"`
+- **THEN** the answer is `422`, and the recipe keeps its name and source
+
+### Requirement: Recipe answers say whether a dish suits meal prep
+Every entry of the list answer and every answer in the format of the detail endpoint SHALL contain `meal_prep` as `true` or `false`. Creating and replacing a recipe SHALL accept `meal_prep`; when it is missing, it SHALL be stored as `false`. Any value other than JSON `true` or `false` SHALL be rejected with `422` that names `meal_prep`, and nothing SHALL be stored.
+
+#### Scenario: Recipe for meal prep is created
+- **WHEN** a client posts a valid recipe with `meal_prep` `true`
+- **THEN** the answer is `201` with `meal_prep` `true`
+- **AND** the detail and the entry in the list have `meal_prep` `true`
+
+#### Scenario: Meal prep is switched off by a replace
+- **GIVEN** two recipes with `meal_prep` `true`
+- **WHEN** a client replaces one with `meal_prep` `false` and the other without `meal_prep`
+- **THEN** both answers are `200` with `meal_prep` `false`
+
+#### Scenario: Other values are rejected
+- **WHEN** a client posts a valid recipe with `meal_prep` `"yes"`, `"true"`, `1` or `null`
+- **THEN** the answer is `422` and names only `meal_prep`
+- **AND** no recipe is stored
+
+### Requirement: The recipe list can be filtered by meal prep
+`GET /api/recipes` SHALL accept `meal_prep=true` and then return only recipes that suit meal prep. Without the parameter it SHALL not filter by meal prep. The filter SHALL combine with search, tags and ranges with AND. Any other value SHALL answer `422` and name `meal_prep`.
+
+#### Scenario: Only recipes for meal prep
+- **GIVEN** three recipes, two of them with `meal_prep` `true`
+- **WHEN** a client requests `GET /api/recipes?meal_prep=true`
+- **THEN** `items` contains only these two and `total` is 3
+- **AND** without the parameter `items` contains all three
+
+#### Scenario: Meal prep combines with the other filters
+- **GIVEN** recipe A `"Pasta bake"` for meal prep with tag `"main"` and 45 minutes, and for each of name, tag, time and meal prep one recipe that differs from A only there
+- **WHEN** a client requests `GET /api/recipes?q=pasta&tags=main&time=0-60&meal_prep=true`
+- **THEN** `items` contains only recipe A
+
+#### Scenario: Other filter values are rejected
+- **WHEN** a client requests `GET /api/recipes` with `meal_prep=false`, `meal_prep=1` or `meal_prep=`
+- **THEN** the answer is `422` and names `meal_prep`

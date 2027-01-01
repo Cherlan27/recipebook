@@ -1,19 +1,23 @@
-"""Account command for the operator (design D7, ADR-13).
+"""Operator commands (design D7, ADR-13; the import is issue #48).
 
     python -m app.cli add-user <username>
     python -m app.cli set-password <username>
     python -m app.cli block <username>
     python -m app.cli unblock <username>
+    python -m app.cli import-recipes <file> [--write]
 
 Passwords are asked with getpass, never taken as arguments. The command uses the
 application's database settings; a new password and blocking end all sessions of
-the account, so a blocked or re-passworded person is out at once.
+the account, so a blocked or re-passworded person is out at once. The import is a
+dry run without `--write`; its reading, checking and writing live in
+`app/recipe_import.py`, here only the arguments are parsed and the result printed.
 """
 
 import argparse
 import getpass
 import sqlite3
 import sys
+from pathlib import Path
 
 from app.auth.passwords import hash_password
 from app.core.config import settings
@@ -114,11 +118,33 @@ def _set_blocked(connection: sqlite3.Connection, user_id: int, username: str, bl
     return 0
 
 
-def main(argv: list[str] | None = None) -> int:
+def _import_recipes(file: str, write: bool) -> int:
+    from app.recipe_import import import_recipes
+
+    result = import_recipes(Path(file), write=write)
+    if result.stdout:
+        print(result.stdout)
+    if result.stderr:
+        print(result.stderr, file=sys.stderr)
+    return result.exit_code
+
+
+def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m app.cli", description=__doc__)
-    parser.add_argument("command", choices=["add-user", "set-password", "block", "unblock"])
-    parser.add_argument("username")
-    args = parser.parse_args(argv)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("add-user", "set-password", "block", "unblock"):
+        commands.add_parser(name).add_argument("username")
+    import_command = commands.add_parser("import-recipes")
+    import_command.add_argument("file")
+    import_command.add_argument("--write", action="store_true")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
+
+    if args.command == "import-recipes":
+        return _import_recipes(args.file, args.write)
 
     try:
         connection = _open_database()

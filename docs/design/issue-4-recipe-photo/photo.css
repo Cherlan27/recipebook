@@ -1,0 +1,45 @@
+/* Mockup styles for issue #4 (recipe photo). Load this file last. */
+
+/* A photo always fills its frame; the middle of the photo stays visible. */
+.photo { display: block; width: 100%; height: 100%; object-fit: cover; }
+.no-photo { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; background: var(--primary-soft); color: var(--sage-500); }
+
+/* Overview: wide photo on top of the card */
+.card.banner-card { overflow: hidden; }
+.banner { position: relative; height: 160px; margin: -16px -16px 0; }
+
+/* Recipe page: the photo is above the title on the phone, beside it from 640 px */
+.no-photo.failed { flex-direction: column; gap: 6px; color: var(--primary-hover); font-size: 14px; font-weight: 600; }
+.hero-photo { height: 140px; border-radius: var(--radius-tile); overflow: hidden; background: var(--primary-soft); }
+.hero-text { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.hero-main { display: flex; flex-direction: column; gap: 14px; }
+
+/* Form */
+.photo-field { display: flex; flex-direction: column; gap: 14px; }
+.photo-preview { position: relative; width: 100%; height: 200px; border-radius: var(--radius-tile); overflow: hidden; }
+.photo-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.photo-side p { margin: 0; }
+.photo-status { font-size: 15px; font-weight: 600; color: var(--heading); }
+.photo-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.photo-side .hint { font-size: 13px; line-height: 1.4; color: var(--muted); }
+.btn-remove { background: transparent; color: var(--danger); }
+.btn-remove:hover { background: var(--danger-tint); color: var(--danger-hover); }
+
+/* Phone: an empty frame only costs height */
+@media (max-width: 639px) {
+  .banner.is-empty { display: none; }
+  .photo-preview.is-empty { height: 96px; }
+}
+@media (min-width: 640px) {
+  .hero-main.has-photo { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; align-items: start; }
+  .hero-photo { height: 210px; }
+  .photo-field { flex-direction: row; gap: 20px; align-items: center; }
+  .photo-preview { flex: 0 0 240px; height: 160px; }
+}
+@media (min-width: 1024px) {
+  .banner { margin: -18px -18px 0; height: 180px; }
+  /* Same width as the ingredients below */
+  .hero-main.has-photo { grid-template-columns: 360px minmax(0, 1fr); gap: 28px; }
+  .has-photo .hero-photo { height: 240px; }
+  .has-photo .top { flex-direction: column; align-items: flex-start; gap: 16px; }
+}

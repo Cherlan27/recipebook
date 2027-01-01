@@ -22,6 +22,9 @@ const recipe = (over: Partial<RecipeDetail> = {}): RecipeDetail => ({
   ingredients: null,
   steps: null,
   tags: [],
+  photo: null,
+  source_url: null,
+  meal_prep: false,
   created_at: '2026-10-01T10:00:00',
   updated_at: '2026-10-01T10:00:00',
   ...over,
@@ -38,6 +41,8 @@ describe('emptyForm', () => {
       ingredients: '',
       steps: '',
       tags: [],
+      source: '',
+      meal_prep: false,
     })
   })
 })
@@ -64,7 +69,21 @@ describe('formFromRecipe', () => {
       ingredients: '',
       steps: '',
       tags: ['Pasta', 'Quick'],
+      source: '',
+      meal_prep: false,
     })
+  })
+
+  it('copies the stored meal prep flag into the form', () => {
+    const form = formFromRecipe(recipe({ meal_prep: true }))
+
+    expect(form.meal_prep).toBe(true)
+  })
+
+  it('shows the stored source address in the source field', () => {
+    const form = formFromRecipe(recipe({ source_url: 'https://www.example.com/soup' }))
+
+    expect(form.source).toBe('https://www.example.com/soup')
   })
 
   it('keeps stored ingredients and steps text unchanged', () => {
@@ -89,7 +108,18 @@ describe('toWriteBody', () => {
       ingredients: null,
       steps: null,
       tags: [],
+      source_url: null,
+      meal_prep: false,
     })
+  })
+
+  it('sends the meal prep flag as true and false', () => {
+    expect(toWriteBody({ ...emptyForm(), name: 'Pasta', meal_prep: true }, 12)).toEqual(
+      expect.objectContaining({ meal_prep: true }),
+    )
+    expect(toWriteBody({ ...emptyForm(), name: 'Pasta' }, 12)).toEqual(
+      expect.objectContaining({ meal_prep: false }),
+    )
   })
 
   it('keeps filled fields and sends empty ingredients and steps text as null', () => {
@@ -118,7 +148,18 @@ describe('toWriteBody', () => {
       ingredients: '200 g Pasta',
       steps: null,
       tags: ['pasta'],
+      source_url: null,
+      meal_prep: false,
     })
+  })
+
+  it('sends the trimmed source text and a whitespace-only source as null', () => {
+    expect(toWriteBody({ ...emptyForm(), name: 'Pasta', source: ' www.example.com/soup ' }, 12)).toEqual(
+      expect.objectContaining({ source_url: 'www.example.com/soup' }),
+    )
+    expect(toWriteBody({ ...emptyForm(), name: 'Pasta', source: '   ' }, 12)).toEqual(
+      expect.objectContaining({ source_url: null }),
+    )
   })
 })
 
@@ -182,5 +223,6 @@ describe('fieldFromLoc', () => {
     expect(fieldFromLoc('ingredients')).toBe('ingredients')
     expect(fieldFromLoc('steps')).toBe('steps')
     expect(fieldFromLoc('tags')).toBe('tags')
+    expect(fieldFromLoc('source_url')).toBe('source')
   })
 })

@@ -78,6 +78,8 @@ const minimalRecipe = {
   ingredients: null,
   steps: null,
   tags: [],
+  source_url: null,
+  meal_prep: false,
   created_at: '2026-10-01T10:00:00',
   updated_at: '2026-10-01T10:00:00',
 }
@@ -578,5 +580,118 @@ describe('the recipe page and its planned days (issue #33)', () => {
 
     const options = lastConfirm(confirmSpy)
     expect(options!['message']).not.toContain('calendar')
+  })
+})
+
+describe('RecipeDetailView source', () => {
+  it('shows the source and the domain link beside the tags (scenario "Recipe with a source")', async () => {
+    stubRecipe({ ...fullRecipe, tags: ['main', 'pasta'], source_url: 'https://www.example.com/soup?id=7' })
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.findAll('.tag')).toHaveLength(2)
+    expect(wrapper.find('.meta-row .source-label').text()).toBe('Source')
+    const link = wrapper.find('.source a')
+    expect(link.attributes('href')).toBe('https://www.example.com/soup?id=7')
+    expect(link.attributes('target')).toBe('_blank')
+    expect(link.attributes('rel')).toBe('noopener noreferrer')
+    expect(link.find('.domain').text()).toBe('example.com')
+    // The accessible name adds "(opens in a new tab)" for screen readers.
+    expect(link.text()).toBe('example.com (opens in a new tab)')
+  })
+
+  it('shows the source without an empty tag list (scenario "Source without tags")', async () => {
+    stubRecipe({ ...minimalRecipe, source_url: 'https://www.example.com/soup' })
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('.tags').exists()).toBe(false)
+    expect(wrapper.find('.source a').attributes('href')).toBe('https://www.example.com/soup')
+  })
+
+  it('shows no source and no link to another page (scenario "Recipe without a source")', async () => {
+    stubRecipe(fullRecipe)
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('.source').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Source')
+    expect(wrapper.find('a[target="_blank"]').exists()).toBe(false)
+  })
+
+  it('renders no meta row at all for a recipe without tags and source', async () => {
+    stubRecipe(minimalRecipe)
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('.meta-row').exists()).toBe(false)
+  })
+})
+
+describe('RecipeDetailView meal prep', () => {
+  it('shows the mark before the tags (scenario "Recipe for meal prep")', async () => {
+    stubWidth(true)
+    stubRecipe({ ...fullRecipe, meal_prep: true, tags: ['main', 'pasta'] })
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('.tags').text()).toBe('Meal prep mainpasta')
+    expect(wrapper.find('.tags .mark').text()).toBe('Meal prep')
+  })
+
+  it('shows the mark without tags and without a source (scenario "Mark without tags and source")', async () => {
+    stubWidth(true)
+    stubRecipe({ ...minimalRecipe, meal_prep: true })
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('.tags .mark').text()).toBe('Meal prep')
+    expect(wrapper.findAll('.tags .tag')).toHaveLength(0)
+    expect(wrapper.find('.source').exists()).toBe(false)
+  })
+
+  it('shows no mark for a recipe that is not for meal prep (scenario "Recipe not for meal prep")', async () => {
+    stubWidth(true)
+    stubRecipe(minimalRecipe)
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.text()).not.toContain('Meal prep')
+    expect(wrapper.find('.meta-row').exists()).toBe(false)
+  })
+})
+
+describe('RecipeDetailView photo', () => {
+  it('shows the large photo with the alt text of the recipe name', async () => {
+    stubWidth(true)
+    stubRecipe({ ...minimalRecipe, photo: 'tok1' })
+
+    const { wrapper } = await mountDetail()
+
+    const image = wrapper.find('.hero-photo img.photo')
+    expect(image.attributes('src')).toBe('/api/recipes/5/photo?size=large&v=tok1')
+    expect(image.attributes('alt')).toBe('Photo of Bread')
+  })
+
+  it('shows no photo and no placeholder without a photo', async () => {
+    stubWidth(true)
+    stubRecipe(minimalRecipe)
+
+    const { wrapper } = await mountDetail()
+
+    expect(wrapper.find('.hero-photo').exists()).toBe(false)
+    expect(wrapper.find('.hero-main.has-photo').exists()).toBe(false)
+  })
+
+  it('shows "Photo could not be loaded" when the image request fails', async () => {
+    stubWidth(true)
+    stubRecipe({ ...minimalRecipe, photo: 'tok1' })
+
+    const { wrapper } = await mountDetail()
+    await wrapper.find('.hero-photo img').trigger('error')
+
+    expect(wrapper.find('.hero-photo img').exists()).toBe(false)
+    expect(wrapper.find('.hero-photo').text()).toContain('Photo could not be loaded')
+    expect(wrapper.find('h1').text()).toBe('Bread')
   })
 })

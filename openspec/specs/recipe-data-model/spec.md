@@ -7,7 +7,7 @@ Defines how recipes, their tags, and the links between them are persisted, and w
 ## Requirements
 
 ### Requirement: Recipes are stored with the fields of the paper system
-The system SHALL persist recipes with the following fields: `nr` (integer), `name` (text), `effort` (integer), `time_minutes` (integer), `servings` (integer), `kids_favorite` (integer rating from 0 to 10), `ingredients` (free text, one line per ingredient), `steps` (free text, one line per step), `created_at` and `updated_at` (timestamps). Only `nr` and `name` SHALL be required; every other field SHALL be allowed to be empty, so that incomplete paper recipes can be captured. The field `kid_friendly` SHALL no longer exist.
+The system SHALL persist recipes with the following fields: `nr` (integer), `name` (text), `effort` (integer), `time_minutes` (integer), `servings` (integer), `kids_favorite` (integer rating from 0 to 10), `ingredients` (free text, one line per ingredient), `steps` (free text, one line per step), `meal_prep` (yes or no), `created_at` and `updated_at` (timestamps). Only `nr` and `name` SHALL be required; `meal_prep` SHALL default to no, and every other field SHALL be allowed to be empty, so that incomplete paper recipes can be captured. The field `kid_friendly` SHALL no longer exist.
 
 #### Scenario: Several recipes with tags are stored and read back
 - **WHEN** at least three recipes are stored, each with all fields filled and one or more tags
@@ -17,7 +17,7 @@ The system SHALL persist recipes with the following fields: `nr` (integer), `nam
 #### Scenario: Recipe with only the required fields
 - **WHEN** a recipe is stored with only `nr` and `name`
 - **THEN** it is accepted
-- **AND** every other field except the timestamps reads back as empty
+- **AND** every other field except `meal_prep` and the timestamps reads back as empty
 
 #### Scenario: Recipe without a number
 - **WHEN** a recipe without `nr` is stored
@@ -179,3 +179,34 @@ Upgrading a database without the search key SHALL add it and fill it for every e
 - **WHEN** the new version is started
 - **THEN** an `app.db.bak-*` backup exists, the application starts, and searching for a stored recipe with an umlaut in its name finds it
 - **AND** this is verified manually as part of the deployment check
+
+### Requirement: Recipes store the name of their photo
+The system SHALL store the name of the photo with the recipe, and SHALL allow it to be empty. The image itself SHALL NOT be stored in the database. Upgrading an existing database SHALL keep all recipes unchanged, without a photo.
+
+#### Scenario: Upgrade of a database with recipes
+- **GIVEN** a database of the previous version with two recipes, tags and a planned recipe
+- **WHEN** the migration runs
+- **THEN** all values, tags and planned recipes are unchanged
+- **AND** both recipes have no photo
+
+### Requirement: Recipes store the address of their source
+The system SHALL store one web address as the source of a recipe in `source_url`, and SHALL allow it to be empty. Upgrading an existing database SHALL keep all recipes unchanged, without a source.
+
+#### Scenario: Upgrade of a database without sources
+- **GIVEN** a database at the previous schema revision with two recipes, one of them with a tag, a photo name and a planned day
+- **WHEN** the migrations are run to the latest revision
+- **THEN** all values, tags and planned recipes are unchanged
+- **AND** both recipes have no source
+
+### Requirement: Recipes store whether they suit meal prep
+The system SHALL store for every recipe whether it suits meal prep, as yes or no in `meal_prep`. The value SHALL never be empty and SHALL be no when it is not given. Upgrading an existing database SHALL set all recipes to no and keep everything else unchanged.
+
+#### Scenario: Value outside yes and no
+- **WHEN** a recipe is written directly in the database with `meal_prep` 2 or empty
+- **THEN** the database rejects it
+
+#### Scenario: Upgrade of a database without meal prep
+- **GIVEN** a database at the previous schema revision with two recipes, one of them with a tag, a photo name, a source and a planned day
+- **WHEN** the migrations are run to the latest revision
+- **THEN** all values, tags and planned recipes are unchanged, and both recipes have `meal_prep` no
+- **AND** the database still rejects a recipe with `effort` 4 or `kids_favorite` 11

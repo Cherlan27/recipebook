@@ -6,6 +6,10 @@ export interface RecipeListItem {
   time_minutes: number | null
   kids_favorite: number | null
   tags: string[]
+  /** The token of the photo files, or null without a photo (ADR-17). */
+  photo: string | null
+  /** The dish is good to cook ahead (#50). */
+  meal_prep: boolean
 }
 
 /** The list answer: the matching recipes and the count of all recipes (ADR-12). */
@@ -27,12 +31,16 @@ export interface RecipeListParams {
   time?: string
   effort?: string
   kids?: string
+  /** Only recipes to cook ahead; the parameter knows only `true` (design D2, #50). */
+  meal_prep?: boolean
 }
 
 export interface RecipeDetail extends RecipeListItem {
   servings: number | null
   ingredients: string | null
   steps: string | null
+  /** The web address of the original recipe, or null without a source (#44). */
+  source_url: string | null
   created_at: string
   updated_at: string
 }
@@ -47,8 +55,48 @@ export interface RecipeWrite {
   ingredients: string | null
   steps: string | null
   tags: string[]
+  source_url: string | null
+  meal_prep: boolean
 }
 
+
+/** The address of a photo version; `v` carries the current token so a new photo shows at once (design D5). */
+export function photoUrl(
+  recipe: { id: number; photo: string | null },
+  size: 'large' | 'small' = 'small',
+): string {
+  const params = new URLSearchParams({ size })
+  if (recipe.photo) params.set('v', recipe.photo)
+  return `/api/recipes/${recipe.id}/photo?${params}`
+}
+
+export class PhotoRefusedError extends Error {}
+
+/** PUT the file as the raw body; a 413, 415 or 422 becomes a PhotoRefusedError with a user text. */
+export async function uploadPhoto(id: number, file: Blob): Promise<RecipeDetail> {
+  const url = `/api/recipes/${id}/photo`
+  const response = await sendJson(url, { method: 'PUT', body: file })
+  if (response.status === 413 || response.status === 415 || response.status === 422) {
+    const message =
+      (await messageFromDetail(response)) ?? 'This photo could not be accepted. Choose another one.'
+    throw new PhotoRefusedError(message)
+  }
+  if (response.status === 404) {
+    throw new NotFoundError(`Not found: ${url}`)
+  }
+  if (!response.ok) throw new Error(`Unexpected response ${response.status} for ${url}`)
+  return response.json() as Promise<RecipeDetail>
+}
+
+/** DELETE the photo of a recipe; answering 204 also when there was no photo. */
+export async function removePhoto(id: number): Promise<void> {
+  const url = `/api/recipes/${id}/photo`
+  const response = await sendJson(url, { method: 'DELETE' })
+  if (response.status === 404) {
+    throw new NotFoundError(`Not found: ${url}`)
+  }
+  if (!response.ok) throw new Error(`Unexpected response ${response.status} for ${url}`)
+}
 
 export {
   BackendUnavailableError,
@@ -76,6 +124,7 @@ function buildListUrl(params?: RecipeListParams): string {
   if (params.time) search.set('time', params.time)
   if (params.effort) search.set('effort', params.effort)
   if (params.kids) search.set('kids', params.kids)
+  if (params.meal_prep) search.set('meal_prep', 'true')
   const query = search.toString()
   return query ? `/api/recipes?${query}` : '/api/recipes'
 }

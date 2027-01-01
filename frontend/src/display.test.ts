@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { effortWord, tileValue } from './display'
+import { effortWord, sourceDomain, tileValue } from './display'
 
 describe('effortWord', () => {
   it('shows 1, 2 and 3 as Easy, Medium and Elaborate', () => {
@@ -23,5 +23,18 @@ describe('tileValue', () => {
     expect(tileValue(7, (n) => `${n}/10`)).toBe('7/10')
     expect(tileValue(0, (n) => `${n}/10`)).toBe('0/10')
     expect(tileValue(4)).toBe('4')
+  })
+})
+
+describe('sourceDomain', () => {
+  it('shows the host without port and without a leading www. (scenario "Shown domain")', () => {
+    expect(sourceDomain('HTTPS://WWW.Example.com:8443/Soup')).toBe('example.com')
+    expect(sourceDomain('https://k\u00e4se.example.de')).toBe('k\u00e4se.example.de')
+    expect(sourceDomain('http://192.168.1.5:8080/soup')).toBe('192.168.1.5')
+    expect(sourceDomain('https://www.example.com/soup?id=7')).toBe('example.com')
+  })
+
+  it('shows nothing without a source', () => {
+    expect(sourceDomain(null)).toBe('')
   })
 })

@@ -215,7 +215,7 @@ Effort SHALL be chosen from "Not set", "Easy", "Medium" and "Elaborate" (empty, 
 - **THEN** the count reads "3 ingredients"
 
 ### Requirement: Tags are picked from existing tags or added
-The tag input SHALL show the chosen tags as removable chips. While the user types, it SHALL suggest existing tags that contain the typed text regardless of case, each with the number of recipes that use it, and offer to add the typed text as a new tag. A tag that differs from a chosen one only in case SHALL NOT be added twice.
+The tag input SHALL show the chosen tags as removable chips. While the user types, it SHALL suggest existing tags that contain the typed text regardless of case, each with the number of recipes that use it, and offer to add the typed text as a new tag. A tag that differs from a chosen one only in case SHALL NOT be added twice. For assistive technology, a suggested tag and a chosen tag SHALL be named by the tag name, and the row for a new tag by its visible text.
 
 #### Scenario: Existing tag suggested
 - **GIVEN** the tag "family" is used by 4 recipes
@@ -226,6 +226,16 @@ The tag input SHALL show the chosen tags as removable chips. While the user type
 - **GIVEN** the chips "main" and "pasta"
 - **WHEN** the user removes "pasta"
 - **THEN** only "main" is sent as tag
+
+#### Scenario: Names of suggestions and chosen tags in the form
+- **GIVEN** the tag "main" exists and "ma" is no tag
+- **WHEN** the user types "ma" in the tag input
+- **THEN** the options have the accessible names "main" and "Add new tag “ma”"
+- **AND** after picking both, the chosen tags have the accessible names "main" and "ma"
+
+#### Scenario: Tags picked and removed by pointer and keyboard
+- **WHEN** the user picks an existing tag, adds a new tag and removes one of them, once with the mouse and once with the keyboard only
+- **THEN** the remaining chip is the tag that was not removed
 
 ### Requirement: Saving cannot be triggered twice
 While a save request is open, the submit button SHALL be disabled and show "Saving …".
@@ -319,7 +329,7 @@ The overview SHALL show a "Filters" button with the number of active filters. It
 - **THEN** the panel closes and no new request is sent
 
 ### Requirement: Tags are filtered by quick picks or search
-The panel SHALL show the six tags with the most recipes as "Most used" toggle buttons with their recipe count, and below them an "Other tags" search field that suggests, while typing, the other tags containing the text regardless of case, each with its count. A chosen other tag SHALL appear as a removable chip in that field. Tag names and counts SHALL come from the tag list endpoint. The list SHALL show recipes that carry all chosen tags.
+The panel SHALL show the six tags with the most recipes as "Most used" toggle buttons with their recipe count, and below them an "Other tags" search field that suggests, while typing, the other tags containing the text regardless of case, each with its count. A chosen other tag SHALL appear as a removable chip in that field. For assistive technology, a suggested tag and a chosen tag in that field SHALL be named by the tag name. Tag names and counts SHALL come from the tag list endpoint. The list SHALL show recipes that carry all chosen tags.
 
 #### Scenario: Quick pick
 - **GIVEN** the tag list endpoint returns eight tags
@@ -332,6 +342,11 @@ The panel SHALL show the six tags with the most recipes as "Most used" toggle bu
 - **WHEN** the user types "sp" in "Other tags" and picks "spicy"
 - **THEN** "spicy" appears as a chip in the field and the list is requested with `tags=spicy`
 - **AND** the suggestions never contain a tag from "Most used"
+
+#### Scenario: Names of suggestions and chosen tags in the panel
+- **GIVEN** "spicy" is not among the six most used tags
+- **WHEN** the user types "sp" in "Other tags" and picks "spicy"
+- **THEN** the suggestion and the chip both have the accessible name "spicy"
 
 ### Requirement: Time, effort and kids' favorite are filtered by ranges
 The panel SHALL show one range slider with two thumbs for each of time (stops 0, 15, 30, 45, 60, 90, 120, 120+ min), effort (Easy, Medium, Elaborate) and kids' favorite (0 to 10). Above each slider the current range SHALL stand in words, for example "15–60 min", "Up to 60 min", "From 90 min", "Easy – Medium", "Medium only", "5 or more", and "Any time", "Any effort", "Any rating" for the full range. The full range SHALL send no range parameter; "120+" SHALL send no upper bound. The thumbs SHALL never pass each other: when both sit on one stop, moving toward lower values moves the lower bound and moving toward higher values moves the upper bound. A pointer drag SHALL request the list when the thumb is released; a keyboard change SHALL request it 300 ms after the last key. Each thumb SHALL be a slider for assistive technology with its own label ("Time, from", "Time, to") and its value in words, move one stop per arrow key, and have a hit area of at least 44 px.
@@ -508,3 +523,299 @@ A recipe page opened from the calendar SHALL show the back link "Calendar" to th
 #### Scenario: Opened from the overview
 - **WHEN** the user opens a recipe from the overview
 - **THEN** the back link is "All recipes" and opens the overview
+
+### Requirement: The overview shows photos on the cards
+A card of a recipe with a photo SHALL show the small version on top, over the full width of the card. A card without a photo SHALL show no photo area below 640 px. From 640 px it SHALL show a placeholder of the same height if at least one listed recipe has a photo, and no photo area if none has one. A photo that cannot be loaded SHALL be replaced by the placeholder. Photos SHALL have an empty alternative text, because the name is next to them.
+
+#### Scenario: Recipes with and without a photo
+- **GIVEN** the list contains a recipe with a photo and one without
+- **WHEN** the overview is opened at 390 px and at 1280 px
+- **THEN** the first card shows its photo at both widths
+- **AND** the second card has no photo area at 390 px and a placeholder at 1280 px, and the names in one row are aligned
+
+#### Scenario: No recipe has a photo
+- **GIVEN** no listed recipe has a photo
+- **WHEN** the overview is opened at 1280 px
+- **THEN** no card has a photo area
+
+#### Scenario: Photo cannot be loaded on the overview
+- **GIVEN** a recipe with a photo whose image request fails
+- **WHEN** the overview is opened
+- **THEN** its card shows the placeholder instead of a broken image
+
+### Requirement: The recipe page shows the photo
+The detail view of a recipe with a photo SHALL show the large version with the alternative text "Photo of <name>", above the title below 640 px and beside it from 640 px. The height SHALL be 140 px below 640 px, 210 px from 640 px and 240 px from 1024 px, for landscape and portrait photos. Without a photo the page SHALL look as before. If the photo cannot be loaded, the area SHALL show "Photo could not be loaded".
+
+#### Scenario: Landscape and portrait photo
+- **GIVEN** one recipe with a landscape and one with a portrait photo
+- **WHEN** their detail views are opened at 390, 768 and 1280 px
+- **THEN** the photo area is 140, 210 and 240 px high for both, filled without distortion
+
+#### Scenario: Recipe without a photo
+- **WHEN** the detail view of a recipe without a photo is opened
+- **THEN** it shows no photo and no placeholder
+
+#### Scenario: Photo cannot be loaded on the recipe page
+- **GIVEN** a recipe with a photo whose image request fails
+- **WHEN** its detail view is opened
+- **THEN** it shows "Photo could not be loaded" and the rest of the recipe
+
+### Requirement: A photo is chosen in the form
+The form SHALL have a section "Photo" with a preview. Without a photo it SHALL offer "Choose photo", with a stored photo "Replace photo" and "Remove photo", with a newly chosen photo "Choose another" and "Undo", and after removing "Keep photo" and "Choose photo". "Undo" and "Keep photo" SHALL return to the stored photo, or to no photo if there is none. Nothing SHALL be sent before the form is saved. A changed photo SHALL count as an unsaved change.
+
+#### Scenario: Photo for a new recipe
+- **GIVEN** the user filled the name and chose a photo, which the preview shows
+- **WHEN** the user activates "Create recipe"
+- **THEN** the recipe is created, then the photo is uploaded, and the detail view shows it
+
+#### Scenario: New photo is undone
+- **GIVEN** the edit form of a recipe with a photo, and a newly chosen photo
+- **WHEN** the user activates "Undo"
+- **THEN** the preview shows the stored photo, and leaving the form asks nothing
+
+#### Scenario: Photo is removed
+- **GIVEN** the edit form of a recipe with a photo
+- **WHEN** the user activates "Remove photo" and then "Save changes"
+- **THEN** the form first says "The photo will be removed when you save", and after saving the recipe has no photo
+
+#### Scenario: Leaving with a chosen photo
+- **GIVEN** the user only chose a photo
+- **WHEN** the user activates "Cancel"
+- **THEN** the question "Discard your changes?" appears, and discarding sends nothing
+
+### Requirement: Unsuitable files are refused in the form
+The form SHALL refuse a file above 15 MB and a file that is not a JPEG, PNG or WebP as soon as it is chosen, with the message at the photo, and keep the previous photo. The message SHALL be announced by screen readers and connected to the choose button together with the hint on formats and size. The focus SHALL stay on the choose button.
+
+#### Scenario: File too large
+- **GIVEN** a recipe with a photo
+- **WHEN** the user chooses a JPEG of 22 MB
+- **THEN** the form says "This photo is 22 MB. Choose one up to 15 MB." and still shows the current photo
+- **AND** the message has the role `alert`, and the focus is on "Replace photo"
+
+#### Scenario: Wrong file type
+- **WHEN** the user chooses a PDF
+- **THEN** the form says "This file type does not work. Choose a JPEG, PNG or WebP photo."
+
+#### Scenario: Suitable file after an error
+- **GIVEN** the form shows an error at the photo
+- **WHEN** the user chooses a suitable photo
+- **THEN** the error disappears and the preview shows the photo
+
+### Requirement: A failed photo does not cost the recipe
+While the photo is sent, the submit button SHALL be disabled and show "Uploading photo …". If the recipe was saved but the photo was not, the form SHALL stay open with the focused alert "The recipe is saved, but the photo is not" and the reason. It SHALL then offer "Leave without photo", which opens the detail view and asks only if a field other than the photo was changed since. After a failed connection it SHALL offer "Try again"; after a refusal by the server it SHALL drop the file, ask for another one and offer "Save changes". A repeated save SHALL first send changed fields and SHALL never create a second recipe.
+
+#### Scenario: Upload fails and is repeated
+- **GIVEN** a new recipe whose photo upload fails because of the connection
+- **WHEN** the user activates "Try again" and the upload works
+- **THEN** the API received exactly one create request, no replace request and two uploads
+- **AND** the detail view shows the photo
+
+#### Scenario: Field is changed before the repeated save
+- **GIVEN** the alert after a failed upload
+- **WHEN** the user changes the ingredients and activates "Try again"
+- **THEN** the recipe is replaced with the new ingredients, then the photo is uploaded
+
+#### Scenario: Server refuses the photo
+- **GIVEN** a chosen photo that the server answers with `422`
+- **WHEN** the recipe is saved
+- **THEN** the alert shows "This photo could not be read. Choose another one.", the preview is back to the stored photo or empty, and there is no "Try again"
+
+#### Scenario: Leave without photo
+- **GIVEN** the alert after a failed upload and no other change
+- **WHEN** the user activates "Leave without photo"
+- **THEN** the detail view of the saved recipe opens without a question
+
+#### Scenario: Session ends before the upload
+- **GIVEN** the recipe was created and the upload answers `401`
+- **WHEN** the user logs in again in the dialog
+- **THEN** the photo is uploaded, and no second recipe is created
+
+### Requirement: The photo layout follows the approved mockups
+The photo parts of the overview, the recipe page and the form SHALL match the mockups in `docs/design/issue-4-recipe-photo/` at 390, 768 and 1280 px. No page SHALL scroll sideways from 320 px. The photo buttons SHALL be at least 44 px high, and texts SHALL have a contrast of at least 4.5:1.
+
+#### Scenario: Layout at each width
+- **WHEN** the overview, a recipe page and the form with a photo are opened at 320, 390, 768 and 1280 px
+- **THEN** nothing scrolls sideways, and the photo buttons are at least 44 px high
+
+#### Scenario: Manual acceptance of the photos
+- **GIVEN** the application runs with real photos
+- **WHEN** the product owner creates, replaces and removes a photo on a phone, once from the camera and once from the gallery
+- **THEN** the pages and states match the mockups, and the photos are the right way up
+- Verified manually by the product owner.
+
+### Requirement: The recipe page shows the source
+The detail view of a recipe with a source SHALL show "Source" and a link beside the tags. The link text SHALL be the domain without a leading `www.`, and the link SHALL open the stored address in a new tab without giving that page access to the app. Screen readers SHALL get the addition "(opens in a new tab)". Without a source the page SHALL look as before.
+
+#### Scenario: Recipe with a source
+- **GIVEN** a recipe with the tags "main" and "pasta" and the source `https://www.example.com/soup?id=7`
+- **WHEN** its detail view is opened
+- **THEN** it shows the tags, "Source" and the link "example.com" to `https://www.example.com/soup?id=7`
+- **AND** the link has `target="_blank"` and `rel="noopener noreferrer"`, and its accessible name is "example.com (opens in a new tab)"
+
+#### Scenario: Shown domain
+- **THEN** the shown domain is `example.com` for `HTTPS://WWW.Example.com:8443/Soup`, `käse.example.de` for `https://käse.example.de`, and `192.168.1.5` for `http://192.168.1.5:8080/soup`
+
+#### Scenario: Source without tags
+- **GIVEN** a recipe with a source and no tags
+- **WHEN** its detail view is opened
+- **THEN** it shows the source and no empty tag list
+
+#### Scenario: Recipe without a source
+- **WHEN** the detail view of a recipe without a source is opened
+- **THEN** it shows no "Source" and no link to another page
+- **AND** the distances between tiles, tags and the plan row are the same as without this feature
+
+#### Scenario: Layout of the source at each width
+- **GIVEN** recipes with a short domain, with six tags, and with a domain of more than 60 characters
+- **WHEN** their detail views are opened at 320, 390, 768 and 1280 px
+- **THEN** the page does not scroll sideways, and the link is at least 44 px high
+- **AND** a source that fits stands on the line of the tags; otherwise it stands below them and does not overlap them
+- **AND** a domain that is wider than the line is cut with "…", and the icon stays visible
+
+### Requirement: The source is entered in the form
+The form SHALL have the optional field "Source" below the tags, with the placeholder "e.g. www.example.com/soup" and the hint "Web address of the original recipe. Leave it empty if there is none." It SHALL send the trimmed text, or an empty source when the field is empty. A change of the field SHALL count as an unsaved change.
+
+#### Scenario: Recipe with a source is created
+- **WHEN** the user enters a name and `www.example.com/soup` as source and creates the recipe
+- **THEN** the API receives `source_url` `"www.example.com/soup"`
+- **AND** the detail view links to `https://www.example.com/soup`
+
+#### Scenario: Source is changed and removed
+- **GIVEN** the edit form of a recipe with the source `https://www.example.com/soup`
+- **THEN** the field shows the full address
+- **WHEN** the user clears the field and saves
+- **THEN** the API receives an empty source, and the detail view shows no "Source"
+
+#### Scenario: Source is refused
+- **GIVEN** the user entered a name, a tag and the source "Omas Kochbuch, Seite 12"
+- **WHEN** the user saves and the API answers `422` for `source_url`
+- **THEN** the message appears under "Source" and in the summary at the top, whose link leads to the field
+- **AND** the field is marked as invalid and connected to the hint and the message
+- **AND** all entered values are still in the form
+
+#### Scenario: Leaving with a changed source
+- **GIVEN** the user changed only the source
+- **WHEN** the user activates "Cancel"
+- **THEN** the question "Discard your changes?" appears
+
+### Requirement: The source layout follows the approved mockups
+The source in the form and on the recipe page SHALL match the mockups in `docs/design/issue-44-recipe-source-url/` at 390, 768 and 1280 px. Its texts SHALL have a contrast of at least 4.5:1.
+
+#### Scenario: Contrast of the source
+- **WHEN** a recipe page with a source and the form are shown
+- **THEN** the label "Source", the link and the hint have a contrast of at least 4.5:1
+
+#### Scenario: Manual acceptance of the source
+- **GIVEN** the application runs locally
+- **WHEN** a recipe gets a source, is opened, and loses the source again at 390, 768 and 1280 px
+- **THEN** the pages match the mockups, and the link opens the original in a new tab
+- Verified manually by the product owner before merge.
+
+### Requirement: Meal prep is set in the form
+The form SHALL have a switch "Meal prep" at the end of the section "Details", below "Effort", with the hint "Turn on if the dish is good to cook ahead." It SHALL be off for a new recipe and show the stored value when a recipe is edited. A change of the switch SHALL count as an unsaved change.
+
+#### Scenario: Recipe for meal prep is created
+- **WHEN** the user enters a name, turns the switch on and creates the recipe
+- **THEN** the API receives `meal_prep` `true`
+- **AND** without touching the switch it receives `false`
+
+#### Scenario: Meal prep is switched off
+- **GIVEN** the edit form of a recipe for meal prep
+- **THEN** the switch is on
+- **WHEN** the user turns it off and saves
+- **THEN** the API receives `meal_prep` `false`
+
+#### Scenario: Leaving with a changed switch
+- **GIVEN** the user changed only the switch
+- **WHEN** the user activates "Cancel"
+- **THEN** the question "Discard your changes?" appears
+
+### Requirement: The meal prep switch works for every input
+In the form and in the filter panel the control SHALL be a switch for assistive technology with the name "Meal prep" and its hint as description. The space key and a click or tap on the switch, the name or the hint SHALL toggle it. Its hit area SHALL be at least 44 px high, and the keyboard focus SHALL be visible. Its state SHALL be visible without color.
+
+#### Scenario: Name and hint for screen readers
+- **WHEN** the form and the filter panel are shown
+- **THEN** each has one switch with the accessible name "Meal prep" and its hint as accessible description
+
+#### Scenario: Pointer, touch and keyboard
+- **WHEN** the user taps the switch, then its name, then its hint, and then presses the space key while it has the focus
+- **THEN** the switch changes its state each time, in the form and in the filter panel
+- **AND** the focused switch has a visible outline, and its hit area is at least 44 px high
+- Verified by a browser check.
+
+### Requirement: The recipe page marks dishes for meal prep
+The detail view of a recipe for meal prep SHALL show the mark "Meal prep" with an icon as the first entry of the tag row. For other recipes the page SHALL look as before.
+
+#### Scenario: Recipe for meal prep
+- **GIVEN** a recipe for meal prep with the tags "main" and "pasta"
+- **WHEN** its detail view is opened
+- **THEN** the tag row shows "Meal prep", "main" and "pasta" in this order
+
+#### Scenario: Mark without tags and source
+- **GIVEN** a recipe for meal prep without tags and without a source
+- **WHEN** its detail view is opened
+- **THEN** it shows the mark, no tag and no source
+
+#### Scenario: Recipe not for meal prep
+- **WHEN** the detail view of a recipe that is not for meal prep is opened
+- **THEN** it shows no "Meal prep"
+- **AND** with neither tags nor a source there is no empty tag row
+
+#### Scenario: Layout of the mark at each width
+- **GIVEN** a recipe for meal prep with six tags and a source
+- **WHEN** its detail view is opened at 320, 390, 768 and 1280 px
+- **THEN** the page does not scroll sideways, and the mark stands at the start of the first line of the tags
+- **AND** the distance between tiles and tag row is the same as for a recipe that is not for meal prep
+- Verified by a browser check.
+
+### Requirement: Meal prep is filtered by a switch
+The filter panel SHALL show the switch "Meal prep" between the tags and the time, with the hint "Show only recipes to cook ahead." Turned on, it SHALL at once show only recipes for meal prep; turned off, it SHALL not filter. It SHALL count as one active filter and SHALL appear as a removable chip "Meal prep" after the tag chips. The address SHALL carry it as `meal_prep=true`; other values in the address SHALL be ignored. "Clear all" and "Clear search and filters" SHALL turn it off.
+
+#### Scenario: Switch filters at once
+- **WHEN** the user turns the switch on in the panel
+- **THEN** the list is requested with `meal_prep=true`, the address contains `meal_prep=true`, and the "Filters" button shows 1
+- **WHEN** the user turns it off
+- **THEN** the list is requested without `meal_prep`, and the address does not contain it
+
+#### Scenario: Address restores the switch
+- **WHEN** the user opens `#/?tags=main&meal_prep=true&time=15-60`
+- **THEN** the switch in the panel is on, the chips are "main", "Meal prep" and "15–60 min" in this order, and the "Filters" button shows 3
+
+#### Scenario: Meal prep chip removed
+- **GIVEN** the filters "main" and "Meal prep"
+- **WHEN** the user removes the chip "Meal prep"
+- **THEN** the list is requested with `tags=main` only, and the switch in the panel is off
+
+#### Scenario: Clear all resets the switch
+- **GIVEN** the filter "Meal prep" is active
+- **WHEN** the user activates "Clear all" in the panel, "Clear all" beside the chips, or "Clear search and filters"
+- **THEN** the switch is off, and the list is requested without `meal_prep`
+
+#### Scenario: Invalid meal prep value in the address
+- **WHEN** the user opens `#/?meal_prep=yes` or `#/?meal_prep=false`
+- **THEN** the overview shows all recipes and no chip
+
+### Requirement: The meal prep layout follows the approved mockups
+The switch and the mark SHALL match the mockups in `docs/design/issue-50-meal-prep/` at 390, 768 and 1280 px. In the form the switch SHALL stand left of its name. In the filter panel the name SHALL start at the left edge of the other group names, and the switch SHALL end at the right edge of their values. The cards of the overview SHALL NOT show meal prep.
+
+#### Scenario: Place of the switch in the panel
+- **WHEN** the filter panel is opened at 320, 390 and 1280 px
+- **THEN** the panel does not scroll sideways, the left edges of "Meal prep" and "Time" are equal, and the right edges of the switch and the value of "Time" are equal
+- **AND** at 360×640 px the switch is visible without scrolling the panel
+- Verified by a browser check.
+
+#### Scenario: Contrast of the switch and the mark
+- **WHEN** the form, the filter panel and the page of a recipe for meal prep are shown
+- **THEN** the mark, the name and the hint of the switch have a contrast of at least 4.5:1
+- **AND** the switch has at least 3:1 against its background, on and off
+- Verified by a browser check.
+
+#### Scenario: Cards stay as they are
+- **GIVEN** the list answer contains a recipe with `meal_prep` `true`
+- **THEN** its card does not show "Meal prep"
+
+#### Scenario: Manual acceptance of meal prep
+- **GIVEN** the application runs locally
+- **WHEN** a recipe is marked for meal prep, opened, found with the filter and changed back at 390, 768 and 1280 px
+- **THEN** the pages match the mockups
+- Verified manually by the product owner before merge.

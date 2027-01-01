@@ -49,3 +49,13 @@ jobs:
 
       - name: make check-ui
         run: make check-ui
+
+  # The proxy checks start the real deployment containers; Docker is preinstalled
+  # on the runner (ADR-16).
+  check-proxy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: make check-proxy
+        run: make check-proxy

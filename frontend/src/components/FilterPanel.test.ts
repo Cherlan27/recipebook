@@ -4,7 +4,7 @@ import FilterPanel from './FilterPanel.vue'
 import { mountWithPrimeVue } from '../test/mountWithPrimeVue'
 import type { Filters } from '../recipeFilter'
 
-const empty: Filters = { q: '', tags: [], time: null, effort: null, kids: null }
+const empty: Filters = { q: '', tags: [], time: null, effort: null, kids: null, mealPrep: false }
 
 /** Eight tags: the first six are the quick picks, "spicy" and "snack" are rare. */
 const eightTags = [
@@ -294,7 +294,7 @@ describe('FilterPanel', () => {
 
   it('"Clear all" resets every filter in the panel', async () => {
     const wrapper = await mountPanel({
-      filters: { ...empty, tags: ['main', 'spicy'], time: { lo: 15, hi: 60 }, kids: { lo: 5, hi: 10 } },
+      filters: { ...empty, tags: ['main', 'spicy'], time: { lo: 15, hi: 60 }, kids: { lo: 5, hi: 10 }, mealPrep: true },
     })
 
     const clear = [...drawer().querySelectorAll('button')].find(
@@ -305,6 +305,39 @@ describe('FilterPanel', () => {
 
     expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual(empty)
     expect(drawer().querySelector('.slider-value')?.textContent).toBe('Any time')
+    // Scenario "Clear all resets the switch" (panel): the switch turns off.
+    expect(drawer().querySelector<HTMLInputElement>('#filter-meal-prep')?.checked).toBe(false)
+  })
+
+  it('shows the meal prep switch between the tags and the time (scenario "Switch filters at once")', async () => {
+    await mountPanel({ filters: { ...empty, mealPrep: true } })
+
+    const input = drawer().querySelector<HTMLInputElement>('#filter-meal-prep')
+    expect(input).not.toBeNull()
+    expect(input?.checked).toBe(true)
+    expect(input?.getAttribute('role')).toBe('switch')
+    expect(input?.getAttribute('aria-labelledby')).toBeTruthy()
+    // The switch stands in its own group between the tag options and the time slider.
+    const groups = [...drawer().querySelectorAll('.filter-group')]
+    const group = input?.closest('.filter-group')
+    expect(groups.indexOf(group!)).toBe(1)
+    expect(group?.querySelector('.switch-name')?.textContent).toBe('Meal prep')
+    expect(group?.querySelector('.hint')?.textContent).toBe('Show only recipes to cook ahead.')
+  })
+
+  it('emits the filter at once when the switch is turned on and off (scenario "Switch filters at once")', async () => {
+    const wrapper = await mountPanel()
+
+    const input = drawer().querySelector<HTMLInputElement>('#filter-meal-prep')!
+    input.checked = true
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await flushPromises()
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual({ ...empty, mealPrep: true })
+
+    input.checked = false
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await flushPromises()
+    expect(wrapper.emitted('change')?.at(-1)?.[0]).toEqual(empty)
   })
 
   it('shows "Show N recipes" with the result count and only closes the panel', async () => {

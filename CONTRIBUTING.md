@@ -88,9 +88,19 @@ unit tests do not see layout, colors, focus or a view that is re-created. An iss
 checks for its own scenarios; a rendered defect gets a check that fails first. Checks run
 logged in as a test account, each with its own session; the `user` option picks another
 account (`null`: not logged in) and `consoleErrors` (a regex) lists the console errors the
-check expects. Screenshots at 390, 768 and 1280 px land in `frontend/.ux-review/ui-checks/`.
+check expects. Unit tests and browser checks start on 23 December 2026, 12:00 local time,
+and the clock ticks on (`frontend/scripts/startClock.mjs`), so the Christmas greeting does
+not cover the app; the `date` option of a check sets another start. Screenshots at 390, 768 and 1280 px land in `frontend/.ux-review/ui-checks/`.
 Once per machine: `npx --prefix frontend playwright install chromium`. The checks do not
 replace your acceptance against the mockups before the merge.
+
+**Proxy checks** – `make check-proxy` starts the real deployment containers under their own
+compose project (`recipebook-check`) and checks the proxy behavior: the HTTPS redirect, the
+security headers and HSTS, the request-size limit, the loopback-only application port (read
+from the real `docker-compose.yml`), the login limit behind the proxy and a missing public
+name. It needs Docker, prints one `PASS`/`FAIL` line per check, removes its containers,
+networks and volumes after every run, and CI runs it as its own job. Changes to the
+deployment pass it before the review, like the UI checks do for the interface.
 
 **Test integrity** – `make check` also passes once before any code change
 (baseline). A pass only counts if the tests still test the behavior: deleting,
@@ -123,8 +133,9 @@ Raspberry Pi from the branch (see the deployment section in the
 branch, so `main` never holds a finished-but-unarchived change. The archived
 change keeps `review.md` as the record of the review.
 
-**After the merge** – deploy on the Pi with `git pull && docker compose up -d --build`.
-The deploy command first keeps the image that runs as
+**After the merge** – deploy on the Pi with `git pull && docker compose up -d --build`,
+then `docker compose up -d --no-deps --force-recreate caddy` so that Caddy loads a
+changed `Caddyfile`. Before the build, the deploy command keeps the image that runs as
 `recipebook-recipebook:before-<new commit>`, for a rollback.
 With an SSH host `pi` in `~/.ssh/config`, the coordinator runs `deploy.command` and
 `deploy.health_check` from `.claude/workflow.yaml` after your approval.

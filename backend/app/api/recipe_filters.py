@@ -34,6 +34,7 @@ class RecipeQuery:
     time: RangeFilter | None = None
     effort: RangeFilter | None = None
     kids: RangeFilter | None = None
+    meal_prep: bool = False
 
 
 def _range_error(param: str, message: str) -> RequestValidationError:
@@ -68,13 +69,21 @@ def recipe_query(
     time: str | None = Query(None, description="Range as lower-upper, minutes, empty upper open."),
     effort: str | None = Query(None, description="Range as lower-upper, 1 to 3."),
     kids: str | None = Query(None, description="Range as lower-upper, 0 to 10."),
+    meal_prep: str | None = Query(None, description="Only recipes to cook ahead; only `true`."),
 ) -> RecipeQuery:
     """Parse and validate the list parameters; a bad range answers 422 (design D2)."""
     ranges: dict[str, RangeFilter] = {}
     for param, raw in (("time", time), ("effort", effort), ("kids", kids)):
         if raw is not None:
             ranges[param] = parse_range(param, raw)  # returns or raises a 422
-    return RecipeQuery(q=q, tags=tags, **ranges)
+    return RecipeQuery(q=q, tags=tags, meal_prep=_parse_meal_prep(meal_prep), **ranges)
+
+
+def _parse_meal_prep(value: str | None) -> bool:
+    """The filter parameter knows only `true`; anything else answers 422 (design D2, #50)."""
+    if value is None or value == "true":
+        return value == "true"
+    raise _range_error("meal_prep", "meal_prep must be `true` or absent")
 
 
 def _escape_like(value: str) -> str:
@@ -109,4 +118,7 @@ def apply_filters(stmt: Select[tuple[Recipe]], query: RecipeQuery) -> Select[tup
         stmt = stmt.where(column >= rng.lower)
         if rng.upper is not None:
             stmt = stmt.where(column <= rng.upper)
+    # Only recipes to cook ahead; the flag is not null, so no recipe is left out by accident.
+    if query.meal_prep:
+        stmt = stmt.where(Recipe.meal_prep.is_(True))
     return stmt

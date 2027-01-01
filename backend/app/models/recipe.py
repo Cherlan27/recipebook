@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, Table, Text, func
+from sqlalchemy import Boolean, CheckConstraint, Column, DateTime, ForeignKey, Table, Text, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.db.base import Base
@@ -26,6 +26,8 @@ class Recipe(Base):
     __table_args__ = (
         CheckConstraint("effort BETWEEN 1 AND 3", name="effort_range"),
         CheckConstraint("kids_favorite BETWEEN 0 AND 10", name="kids_favorite_range"),
+        # The database holds the yes/no rule too (design D4, #50).
+        CheckConstraint("meal_prep IN (0, 1)", name="meal_prep_range"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -39,6 +41,14 @@ class Recipe(Base):
     kids_favorite: Mapped[int | None]
     ingredients: Mapped[str | None] = mapped_column(Text)
     steps: Mapped[str | None] = mapped_column(Text)
+    # Random token (32 hex characters) of the photo files, or NULL without a photo (ADR-17).
+    photo: Mapped[str | None] = mapped_column(Text)
+    # Web address of the original recipe, or NULL without a source (#44).
+    source_url: Mapped[str | None] = mapped_column(Text)
+    # The dish is good to cook ahead; "no" and "not set" are the same (#50).
+    meal_prep: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("0")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utcnow, server_default=func.current_timestamp()
     )
