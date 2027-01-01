@@ -231,7 +231,9 @@ export default function register(check, { shots }) {
     const id = await createRecipe(page, 986, 'Quelle Fokus Zzz', ['quelle'], 'https://www.chefkoch.de/')
     await page.setViewportSize({ width: 1280, height: 850 })
     await openDetail(page, id)
-    await page.locator('.btn-danger-outline').focus()
+    // The focus starts at the menu "⋯" beside "Edit" (issue #54): Tab from
+    // there reaches the source link, as the Tab from the old "Delete" button did.
+    await page.getByRole('button', { name: 'More actions' }).focus()
     await page.keyboard.press('Tab')
     return page.evaluate(() => {
       const link = document.activeElement

@@ -187,7 +187,7 @@ export default function register(check) {
       await waitRows(page, ['sweet'])
       const panelWithSuggestions = await clean()
       await page.goto('/#/recipes/1')
-      await page.getByRole('button', { name: 'Delete' }).waitFor()
+      await page.getByRole('button', { name: 'More actions' }).waitFor()
       const recipe = await clean()
       // The calendar comes before the form: leaving the form with changed tags asks first.
       await page.goto('/#/calendar')

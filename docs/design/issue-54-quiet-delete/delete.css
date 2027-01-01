@@ -1,0 +1,19 @@
+/* Mockup styles for issue #54 (delete less prominent). Load this file last. */
+
+/* "Edit" keeps its natural width at the right edge, also on the phone */
+.detail-actions.single { flex: 0 0 auto; display: flex; margin-left: auto; }
+
+/* Menu "⋯" beside "Edit" */
+.menu-wrap { position: relative; }
+.menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 10; min-width: 200px; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-tile); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2); }
+.menu[hidden] { display: none; }
+.menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--danger); font: 600 15px var(--font); text-align: left; cursor: pointer; }
+.menu button:hover, .menu button:focus-visible { background: var(--danger-tint); color: var(--danger-hover); }
+
+/* While the menu is open, "⋯" looks as on hover */
+.icon-btn[aria-expanded="true"] { background: var(--primary-soft); }
+
+/* The dialog stays in the page and is hidden until "Delete recipe" is pressed */
+.backdrop[hidden] { display: none; }
+
+:where(.btn, .icon-btn, .menu button):focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }

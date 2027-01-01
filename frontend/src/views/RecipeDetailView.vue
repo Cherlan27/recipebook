@@ -20,6 +20,7 @@ import {
 } from '../api/recipes'
 import { fetchPlannedDates } from '../api/plan'
 import { expiredLoginTarget } from '../auth'
+import RecipeMenu from '../components/RecipeMenu.vue'
 import RecipePlanDialog from '../components/RecipePlanDialog.vue'
 import { resetRememberedCalendarVisit } from './CalendarView.vue'
 import { effortWord, sourceDomain, tileValue } from '../display'
@@ -231,22 +232,7 @@ if (Number.isInteger(id) && id > 0) {
               </svg>
               Edit
             </RouterLink>
-            <button type="button" class="btn btn-danger-outline" @click="askDelete">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
-              </svg>
-              Delete
-            </button>
+            <RecipeMenu @delete="askDelete" />
           </div>
         </div>
         <div class="hero-main" :class="{ 'has-photo': hasPhoto }">
