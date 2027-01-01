@@ -97,7 +97,7 @@ export default function register(check, { shots }) {
     await overview(page, '?tags=main')
     const requests = listRequests(page)
     await page.locator('.card').first().click()
-    await page.getByRole('button', { name: 'Delete' }).waitFor()
+    await page.getByRole('button', { name: 'More actions' }).waitFor()
     const onLeave = requests.length
     await page.goBack()
     await page.locator('.card').first().waitFor()

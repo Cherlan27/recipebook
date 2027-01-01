@@ -2,7 +2,7 @@
 // width, keyboard, navigation layout, opening at today, the way back from a
 // recipe, removing with undo, contrast and target sizes. The clock is fixed
 // to Wednesday, 23 December 2026, and the plan entries come from the API.
-import { contrast, sidewaysScroll } from './helpers.mjs'
+import { contrast, openDeleteConfirmation, sidewaysScroll } from './helpers.mjs'
 
 const FIXED_TIME = '2026-12-23T10:00:00Z' // Wednesday, 11:00 in Berlin, 10:00 in UTC
 const HEADINGS = { current: '21 – 27 Dec 2026', past: '7 – 13 Dec 2026' }
@@ -861,8 +861,7 @@ export default function register(check, { shots }) {
         ['2027-01-02', 4],
       ])
       await openRecipe(page, 4)
-      await page.locator('.detail-actions button').click()
-      await page.locator('.p-dialog').waitFor()
+      await openDeleteConfirmation(page)
 
       const result = await page.evaluate(() => {
         const dialog = document.querySelector('.p-dialog')

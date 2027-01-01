@@ -11,11 +11,11 @@ The issue removes the button "Delete", so existing tests and checks must reach t
 
 ## 2. Browser checks
 
-- [ ] 2.1 The checks that press, focus or wait for "Delete" in `calendar`, `colors`, `filter`, `form`, `source` and `tags` use the menu: one helper in `ui-checks/helpers.mjs` opens the confirmation, checks that only wait for the page wait for "More actions", and the check in `source.check.mjs` that starts at "Delete" starts at "More actions". The check "no orange is left" in `colors.check.mjs` also scans the page with the open menu.
-- [ ] 2.2 New `ui-checks/recipe-menu.check.mjs`: scenarios "Open the menu", "Close the menu by keyboard" and "Close the menu by mouse or touch", with mouse, touch and keyboard.
-- [ ] 2.3 Same file: scenario "Focus after the confirmation", nine cases. For the failed delete the route answers 500. Wait for the state (the dialog is gone), not for a fixed time.
-- [ ] 2.4 Same file: scenarios "Layout of the recipe menu" and "Menu entry is readable".
-- [ ] 2.5 Take a screenshot of the recipe page, the open menu and the confirmation at 390 and 1280 px, with a recipe that has a photo, tags, a source and planned days. Compare each with `detail.html`, `detail-menu.html` and `delete.html` (size, position, corners, buttons, texts), and correct the app where it differs.
+- [x] 2.1 The checks that press, focus or wait for "Delete" in `calendar`, `colors`, `filter`, `form`, `source` and `tags` use the menu: one helper in `ui-checks/helpers.mjs` opens the confirmation, checks that only wait for the page wait for "More actions", and the check in `source.check.mjs` that starts at "Delete" starts at "More actions". The check "no orange is left" in `colors.check.mjs` also scans the page with the open menu.
+- [x] 2.2 New `ui-checks/recipe-menu.check.mjs`: scenarios "Open the menu", "Close the menu by keyboard" and "Close the menu by mouse or touch", with mouse, touch and keyboard.
+- [x] 2.3 Same file: scenario "Focus after the confirmation", nine cases. For the failed delete the route answers 500. Wait for the state (the dialog is gone), not for a fixed time.
+- [x] 2.4 Same file: scenarios "Layout of the recipe menu" and "Menu entry is readable".
+- [x] 2.5 Take a screenshot of the recipe page, the open menu and the confirmation at 390 and 1280 px, with a recipe that has a photo, tags, a source and planned days. Compare each with `detail.html`, `detail-menu.html` and `delete.html` (size, position, corners, buttons, texts), and correct the app where it differs.
 
 ## 3. Documentation
 

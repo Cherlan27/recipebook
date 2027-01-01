@@ -1,5 +1,5 @@
 // Look of the app and the recipe form (#18 and #25; defects that only a real browser showed).
-import { contrast, route, sidewaysScroll } from './helpers.mjs'
+import { contrast, openDeleteConfirmation, route, sidewaysScroll } from './helpers.mjs'
 
 export default function register(check, { shots }) {
   const newForm = async (page) => {
@@ -47,7 +47,7 @@ export default function register(check, { shots }) {
     await page.getByRole('button', { name: 'Save changes' }).click()
     await page.getByRole('heading', { name: 'Milchreis' }).waitFor()
     const edited = await page.getByRole('heading', { level: 1 }).innerText()
-    await page.getByRole('button', { name: 'Delete' }).click()
+    await openDeleteConfirmation(page)
     await page.getByRole('button', { name: 'Delete recipe' }).click()
     await page.locator('.card').first().waitFor()
     return [created, edited, route(page), await page.locator('.card .name', { hasText: 'Milchreis' }).count()]
@@ -58,7 +58,7 @@ export default function register(check, { shots }) {
       await page.screenshot({ path: `${shots}/form-${width}.png`, fullPage: true })
       const form = await sidewaysScroll(page)
       await page.goto('/#/recipes/1')
-      await page.getByRole('button', { name: 'Delete' }).waitFor()
+      await page.getByRole('button', { name: 'More actions' }).waitFor()
       await page.screenshot({ path: `${shots}/detail-${width}.png`, fullPage: true })
       return [form, await sidewaysScroll(page)]
     }, { width })

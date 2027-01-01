@@ -3,7 +3,7 @@
 // stay readable, and an error does not depend on color alone.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { contrast } from './helpers.mjs'
+import { contrast, openDeleteConfirmation } from './helpers.mjs'
 
 /** The approved tab icon of the mockups, with normalized line endings. */
 const APPROVED_FAVICON = readFileSync(
@@ -93,11 +93,15 @@ export default function register(check) {
     hits += await scanOldPalette(page)
     // A detail view.
     await page.goto('/#/recipes/1')
-    await page.getByRole('button', { name: 'Delete' }).waitFor()
+    await page.getByRole('button', { name: 'More actions' }).waitFor()
     hits += await scanOldPalette(page)
+    // The open menu (issue #54).
+    await page.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('menuitem').waitFor()
+    hits += await scanOldPalette(page)
+    await page.keyboard.press('Escape')
     // The delete dialog, after its opening animation.
-    await page.getByRole('button', { name: 'Delete' }).click()
-    await page.locator('.p-dialog').waitFor()
+    await openDeleteConfirmation(page)
     await settled(page)
     hits += await scanOldPalette(page)
     // The recipe form.
@@ -241,12 +245,12 @@ export default function register(check) {
     // The error toast after a delete that fails: the route answers with 500,
     // so nothing is deleted and the recipe stays.
     await page.goto('/#/recipes/1')
-    await page.getByRole('button', { name: 'Delete' }).waitFor()
+    await page.getByRole('button', { name: 'More actions' }).waitFor()
     await page.route('**/api/recipes/1', async (intercepted) => {
       if (intercepted.request().method() === 'DELETE') await intercepted.fulfill({ status: 500, body: '' })
       else await intercepted.continue()
     })
-    await page.getByRole('button', { name: 'Delete' }).click()
+    await openDeleteConfirmation(page)
     await page.getByRole('button', { name: 'Delete recipe' }).click()
     const error = await toastReadability(page, 'error')
     return [...success, ...error]

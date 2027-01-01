@@ -1,6 +1,17 @@
 /** The route behind the hash, decoded. */
 export const route = (page) => decodeURIComponent(page.url().split('#')[1])
 
+/**
+ * Reaches the delete confirmation the way the page does (issue #54): the
+ * menu "⋯" opens, its entry "Delete recipe" is pressed, and the check waits
+ * for the confirmation dialog.
+ */
+export const openDeleteConfirmation = async (page) => {
+  await page.getByRole('button', { name: 'More actions' }).click()
+  await page.getByRole('menuitem', { name: 'Delete recipe' }).click()
+  await page.locator('.p-dialog').waitFor()
+}
+
 /** Pixels by which the page or the given scroll containers can scroll sideways. */
 export const sidewaysScroll = (page, selector = 'main') =>
   page.evaluate(
