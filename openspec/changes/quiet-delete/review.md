@@ -24,7 +24,7 @@ Proof: browser probe at 390 x 400 px, scroll position after ArrowDown, then End.
 Fix: return at the start of `onKeydown` when the menu is closed, and add a test for it. Tried: the 10 existing menu tests still pass.
 
 - Recommendation: fix — every cancelled delete ends in this state
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R2 · MAJOR · `frontend/src/components/RecipeMenu.test.ts:146`
@@ -34,7 +34,7 @@ Proof: without `onBeforeUnmount(removeOutsideListener)` all 10 tests pass. With 
 Fix: add `vi.restoreAllMocks()` to `afterEach` (line 21). The component itself is correct.
 
 - Recommendation: fix — one line, already tried
-- Decision: pending
+- Decision: fix
 - Status: open
 
 #### R3 · MINOR · `frontend/ui-checks/recipe-menu.check.mjs:231`
@@ -44,5 +44,5 @@ The app is correct today: "Edit" is 88 px wide at 320 and 390 px.
 Fix: compare the width of "Edit" with its `max-content` width; count the lines of the back link with a `Range` over its text, on a page opened with `?week=`.
 
 - Recommendation: fix — small, and R1 and R2 need a fix round anyway
-- Decision: pending
+- Decision: fix
 - Status: open
