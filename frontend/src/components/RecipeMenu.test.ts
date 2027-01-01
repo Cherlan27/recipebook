@@ -57,7 +57,7 @@ describe('RecipeMenu', () => {
 
   it('leaves Arrow keys, Home and End to the page while the menu is closed (review R1)', async () => {
     const wrapper = mountMenu()
-    const notPrevented = (target: HTMLElement) => {
+    const notPrevented = (target: Element) => {
       for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) {
         const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
         target.dispatchEvent(event)
