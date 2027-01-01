@@ -19,6 +19,8 @@ async function openMenu(wrapper: VueWrapper) {
 }
 
 afterEach(() => {
+  // The spies on the document must not reach the next test (review R2).
+  vi.restoreAllMocks()
   document.body.innerHTML = ''
 })
 
@@ -51,6 +53,29 @@ describe('RecipeMenu', () => {
       expect(event.defaultPrevented, key).toBe(true)
       expect(document.activeElement, key).toBe(focused.element)
     }
+  })
+
+  it('leaves Arrow keys, Home and End to the page while the menu is closed (review R1)', async () => {
+    const wrapper = mountMenu()
+    const notPrevented = (target: HTMLElement) => {
+      for (const key of ['ArrowDown', 'ArrowUp', 'Home', 'End']) {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+        target.dispatchEvent(event)
+        // A closed menu never scrolls the page on its own.
+        expect(event.defaultPrevented, key).toBe(false)
+      }
+    }
+
+    // The focus sits on "⋯" before the menu opens.
+    notPrevented(moreButton(wrapper).element)
+
+    // And after the menu was opened and closed again, e.g. with Escape.
+    await openMenu(wrapper)
+    const escaped = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+    entry(wrapper).element.dispatchEvent(escaped)
+    await nextTick()
+    expect(menu(wrapper).exists()).toBe(false)
+    notPrevented(moreButton(wrapper).element)
   })
 
   it('closes the menu on Escape and puts the focus on "⋯" (scenario "Close the menu by keyboard")', async () => {

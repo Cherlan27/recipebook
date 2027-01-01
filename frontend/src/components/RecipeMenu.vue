@@ -37,6 +37,9 @@ function openMenu() {
 }
 
 function onKeydown(event: KeyboardEvent) {
+  // With the menu closed the keys belong to the page: only an open menu
+  // holds the focus and stops the scroll (review R1).
+  if (!open.value) return
   if (event.key === 'Escape') {
     close()
     menuButton.value?.focus()
