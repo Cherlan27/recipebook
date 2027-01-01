@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import ConfirmationEventBus from 'primevue/confirmationeventbus'
 import ToastEventBus from 'primevue/toasteventbus'
 import { mountWithPrimeVue } from '../test/mountWithPrimeVue'
+import { pressDelete } from '../test/pressDelete'
 import RecipeDetailView from './RecipeDetailView.vue'
 import { routes } from '../router'
 
@@ -308,6 +309,18 @@ describe('RecipeDetailView', () => {
     expect(edit.text()).toBe('Edit')
   })
 
+  it('has no button "Delete": the way to the delete is the menu "⋯" (issue #54)', async () => {
+    stubWidth(true)
+    stubRecipe(fullRecipe)
+
+    const { wrapper } = await mountDetail(5)
+
+    const buttonTexts = wrapper.findAll('button').map((button) => button.text())
+    expect(buttonTexts).not.toContain('Delete')
+    expect(wrapper.find('.btn-danger-outline').exists()).toBe(false)
+    expect(wrapper.find('button[aria-label="More actions"]').exists()).toBe(true)
+  })
+
   it('asks for a confirmation naming the recipe, and deletes and toasts after "Delete recipe"', async () => {
     stubWidth(true)
     stubMethodApi({
@@ -318,7 +331,7 @@ describe('RecipeDetailView', () => {
     const toastSpy = vi.spyOn(ToastEventBus, 'emit')
 
     const { wrapper, router } = await mountDetail(5)
-    await wrapper.find('.detail-actions button').trigger('click')
+    await pressDelete(wrapper)
 
     const options = lastConfirm(confirmSpy)
     expect(options).not.toBeNull()
@@ -358,7 +371,7 @@ describe('RecipeDetailView', () => {
     const toastSpy = vi.spyOn(ToastEventBus, 'emit')
 
     const { wrapper, router } = await mountDetail(5)
-    await wrapper.find('.detail-actions button').trigger('click')
+    await pressDelete(wrapper)
 
     const options = lastConfirm(confirmSpy)
     await (options!['accept'] as () => Promise<void>)()
@@ -383,7 +396,7 @@ describe('RecipeDetailView', () => {
     const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
 
     const { wrapper, router } = await mountDetail(5)
-    await wrapper.find('.detail-actions button').trigger('click')
+    await pressDelete(wrapper)
 
     const options = lastConfirm(confirmSpy)
     ;(options!['reject'] as () => void)()
@@ -550,7 +563,7 @@ describe('the recipe page and its planned days (issue #33)', () => {
     const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
 
     const { wrapper } = await mountDetail(5)
-    await wrapper.find('.detail-actions button').trigger('click')
+    await pressDelete(wrapper)
 
     const options = lastConfirm(confirmSpy)
     expect(options!['message']).toContain('It is still planned for today, Tue 29 Dec and 3 more days.')
@@ -564,7 +577,7 @@ describe('the recipe page and its planned days (issue #33)', () => {
     const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
 
     const { wrapper } = await mountDetail(5)
-    await wrapper.find('.detail-actions button').trigger('click')
+    await pressDelete(wrapper)
 
     const options = lastConfirm(confirmSpy)
     expect(options!['message']).toContain('It is still planned for today, Tue 29 Dec and 1 more day.')
@@ -576,7 +589,7 @@ describe('the recipe page and its planned days (issue #33)', () => {
     const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
 
     const { wrapper } = await mountDetail(5)
-    await wrapper.find('.detail-actions button').trigger('click')
+    await pressDelete(wrapper)
 
     const options = lastConfirm(confirmSpy)
     expect(options!['message']).not.toContain('calendar')

@@ -522,15 +522,6 @@ h2 {
   background: var(--primary-soft);
   color: var(--primary-hover);
 }
-.btn-danger-outline {
-  background: var(--surface);
-  color: var(--danger);
-  border: 1px solid var(--danger-border);
-}
-.btn-danger-outline:hover {
-  background: var(--danger-tint);
-  color: var(--danger-hover);
-}
 
 /* Saving state: the disabled submit button shows a spinner. */
 .spinner {
@@ -564,7 +555,7 @@ h2 {
   margin-top: 12px;
 }
 
-/* Detail: Edit and Delete above the title (phone: two equal buttons). */
+/* Detail: "Edit" and the menu "⋯" above the title, at their natural width (#54). */
 .hero-bar {
   display: flex;
   align-items: center;
@@ -572,11 +563,21 @@ h2 {
   gap: 12px;
 }
 .detail-actions {
-  flex: 1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
   gap: 8px;
+  margin-left: auto;
 }
+
+/* Menu "⋯" beside "Edit" (mockups docs/design/issue-54-quiet-delete/delete.css). */
+.menu-wrap { position: relative; }
+.menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 10; min-width: 200px; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-tile); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2); }
+.menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--danger); font: 600 15px var(--font); text-align: left; cursor: pointer; }
+.menu button:hover,
+.menu button:focus-visible { background: var(--danger-tint); color: var(--danger-hover); }
+/* While the menu is open, "⋯" looks as on hover. */
+.icon-btn[aria-expanded='true'] { background: var(--primary-soft); }
 
 /* Form page */
 .form-head {
@@ -1007,11 +1008,6 @@ h2 {
 }
 
 @media (min-width: 640px) {
-  .detail-actions {
-    flex: 0 0 auto;
-    display: flex;
-    margin-left: auto;
-  }
   .row.three {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -1527,7 +1523,7 @@ h2 {
 .meal.gone { background: var(--surface); border: 1px dashed var(--field-border); }
 .meal.gone .open { color: var(--text); font-weight: 400; }
 
-:where(.meal a, .add, .icon-btn, .remove, .pick):focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+:where(.meal a, .add, .icon-btn, .remove, .pick, .menu button):focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 
 /* Loading and empty states */
 .skeleton { height: 48px; border-radius: var(--radius-tile); background: var(--line); }
@@ -1610,8 +1606,6 @@ h2 {
   .plan-row { gap: 12px; margin-bottom: 0; padding-top: 14px; }
   .plan-row dl { flex-direction: column; gap: 4px; font-size: 15px; }
 }
-/* Narrow phones: "Calendar" does not wrap, so the buttons beside it give way */
-@media (max-width: 359px) { .detail-actions .btn { padding: 0 8px; } }
 
 /* Date dialog: full screen on the phone, a dialog from 640 px */
 .p-dialog.plan-dialog { padding: 0; }

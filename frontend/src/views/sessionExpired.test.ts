@@ -8,6 +8,7 @@ import { flushPromises } from '@vue/test-utils'
 import { RouterView, createMemoryHistory, createRouter } from 'vue-router'
 import ConfirmationEventBus from 'primevue/confirmationeventbus'
 import { mountWithPrimeVue } from '../test/mountWithPrimeVue'
+import { pressDelete } from '../test/pressDelete'
 import { routes } from '../router'
 
 function response(status: number, body?: unknown) {
@@ -115,7 +116,7 @@ describe('session expired on delete', () => {
     const confirmSpy = vi.spyOn(ConfirmationEventBus, 'emit')
 
     const { wrapper, router } = await mountAt('/recipes/5')
-    await wrapper.get('button.btn-danger-outline').trigger('click')
+    await pressDelete(wrapper)
 
     const options = lastConfirmOptions(confirmSpy)
     await (options!['accept'] as () => Promise<void>)()

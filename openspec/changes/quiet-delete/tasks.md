@@ -4,10 +4,10 @@ The issue removes the button "Delete", so existing tests and checks must reach t
 
 ## 1. Menu and confirmation
 
-- [ ] 1.1 New `frontend/src/components/RecipeMenu.vue` with `RecipeMenu.test.ts` (mounted with `attachTo: document.body`): scenarios "Open the menu", "Close the menu by keyboard" and "Close the menu by mouse or touch" (design D1, D3). Arrow keys, Home and End keep the focus on the entry and do not scroll the page. The entry has `tabindex="-1"`. One test shows that no listener stays on the document after the menu closes and after the component is unmounted while the menu is open.
-- [ ] 1.2 `RecipeMenu.test.ts`: a press on the entry focuses "⋯", closes the menu and then emits `delete` once, in this order (design D2).
-- [ ] 1.3 `RecipeDetailView.vue` uses `RecipeMenu` instead of the button "Delete": scenarios "Delete confirmed", "Delete cancelled", "Recipe is still planned" and "Recipe is not planned any more". The seven tests that press "Delete" (six in `RecipeDetailView.test.ts`, one in `sessionExpired.test.ts`) open the menu and press the entry through one helper in `src/test/`. One new test: the page has no button "Delete".
-- [ ] 1.4 `style.css`: "Edit" and "⋯" beside each other at every width, the menu as in `delete.css`, the focus outline as for `.icon-btn`. Remove the styles that nothing uses any more: the two-column grid of `.detail-actions`, `.btn-danger-outline`, and the rule for `max-width: 359px` if "Calendar" still does not wrap at 320 px without it.
+- [x] 1.1 New `frontend/src/components/RecipeMenu.vue` with `RecipeMenu.test.ts` (mounted with `attachTo: document.body`): scenarios "Open the menu", "Close the menu by keyboard" and "Close the menu by mouse or touch" (design D1, D3). Arrow keys, Home and End keep the focus on the entry and do not scroll the page. The entry has `tabindex="-1"`. One test shows that no listener stays on the document after the menu closes and after the component is unmounted while the menu is open.
+- [x] 1.2 `RecipeMenu.test.ts`: a press on the entry focuses "⋯", closes the menu and then emits `delete` once, in this order (design D2).
+- [x] 1.3 `RecipeDetailView.vue` uses `RecipeMenu` instead of the button "Delete": scenarios "Delete confirmed", "Delete cancelled", "Recipe is still planned" and "Recipe is not planned any more". The seven tests that press "Delete" (six in `RecipeDetailView.test.ts`, one in `sessionExpired.test.ts`) open the menu and press the entry through one helper in `src/test/`. One new test: the page has no button "Delete".
+- [x] 1.4 `style.css`: "Edit" and "⋯" beside each other at every width, the menu as in `delete.css`, the focus outline as for `.icon-btn`. Remove the styles that nothing uses any more: the two-column grid of `.detail-actions`, `.btn-danger-outline`, and the rule for `max-width: 359px` if "Calendar" still does not wrap at 320 px without it.
 
 ## 2. Browser checks
 
