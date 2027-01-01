@@ -55,6 +55,12 @@ rules:
     - "If the change touches the UI, one task adds browser checks for its scenarios
       to frontend/ui-checks/ (layout, colors, focus, pointer and touch input), and
       the Verification group runs `make check-ui`."
+    - "If the change has mockups, one task takes a screenshot of every page, open dialog
+      and state in the mockups, at 390 and 1280 px, with real data, and compares each
+      with its mockup (size, position, corners, buttons, texts)."
+    - "If a local model applies the change and it has more than about 25 tasks, cut the
+      groups into parts of at most 15 tasks, with a line `Parts: 1 (groups 1-6), ...`
+      above the first group. Each part gets a fresh worker and a notes file."
 
 # Per-operation guidance (optional)
 # Add advisory guidance for how apply and archive work should be conducted.
