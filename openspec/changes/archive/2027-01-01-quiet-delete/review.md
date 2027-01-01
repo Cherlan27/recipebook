@@ -74,7 +74,7 @@ The app is correct today: both labels have 1 line at 320 px. No spec scenario na
 Fix: measure the lines on the page without `?week=` as well.
 
 - Recommendation: skip — the app is correct and no scenario asks for it
-- Decision: pending
+- Decision: skip
 - Status: open
 
 ### Nits
