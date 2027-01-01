@@ -29,10 +29,11 @@ const entry = (page) => page.getByRole('menuitem', { name: 'Delete recipe' })
 /**
  * Opens the detail view with a real page load and waits for the menu button.
  * A hash-only goto keeps the old page, e.g. an open dialog over the menu.
+ * `query` is the hash query, e.g. `?week=2026-12-23` for the way back.
  */
-async function openDetail(page) {
+async function openDetail(page, query = '') {
   await page.goto('about:blank')
-  await page.goto('/#/recipes/1')
+  await page.goto(`/#/recipes/1${query}`)
   await more(page).waitFor()
 }
 
@@ -217,7 +218,8 @@ export default function register(check, { shots }) {
       const results = []
       for (const width of [320, 390, 768, 1280]) {
         await page.setViewportSize({ width, height: 850 })
-        await openDetail(page)
+        // `?week=` makes the back link read "Calendar", the case of the review.
+        await openDetail(page, '?week=2026-12-23')
         const closed = await page.evaluate(() => {
           const actions = document.querySelector('.detail-actions')
           const edit = actions.querySelector('a.btn')
@@ -227,13 +229,32 @@ export default function register(check, { shots }) {
           const editBox = edit.getBoundingClientRect()
           const moreBox = moreButton.getBoundingClientRect()
           const actionsBox = actions.getBoundingClientRect()
+          // "Edit" keeps its natural width: it is compared with its own
+          // max-content width, not with the sum of the row's parts. The flex
+          // basis goes to auto, else a stretched "flex: 1" would ignore the
+          // width and the comparison would match itself.
+          const prevStyle = edit.getAttribute('style')
+          edit.style.flex = '0 0 auto'
+          edit.style.width = 'max-content'
+          const naturalWidth = edit.getBoundingClientRect().width
+          if (prevStyle === null) edit.removeAttribute('style')
+          else edit.setAttribute('style', prevStyle)
+          // The lines of the back link are counted over its own text with a
+          // Range; the flex box of the link is always one rect.
+          const text = Array.from(back.childNodes).find(
+            (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== '',
+          )
+          const range = document.createRange()
+          range.selectNodeContents(text)
+          const backLines = range.getClientRects().length
           return {
-            natural: Math.abs(actionsBox.width - (editBox.width + 8 + moreBox.width)) <= 1,
+            natural: Math.abs(editBox.width - naturalWidth) <= 1,
             apart: Math.abs(moreBox.left - editBox.right - 8) <= 1,
             rightEdge: Math.abs(actionsBox.right - bar.getBoundingClientRect().right) <= 1,
             moreWide: Math.round(moreBox.width) === 44,
             targets: editBox.height >= 44 && moreBox.height >= 44,
-            backOneLine: back.getClientRects().length === 1,
+            backCalendar: back.textContent.trim() === 'Calendar',
+            backOneLine: backLines === 1,
           }
         })
         const closedSideways = await sidewaysScroll(page, '.hero-bar, .hero-text')

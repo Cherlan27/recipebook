@@ -25,7 +25,7 @@ Fix: return at the start of `onKeydown` when the menu is closed, and add a test 
 
 - Recommendation: fix — every cancelled delete ends in this state
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R2 · MAJOR · `frontend/src/components/RecipeMenu.test.ts:146`
 The test "removes the pointerdown listener when the component unmounts" passes without the code it tests, so that part of task 1.1 is ticked but not covered.
@@ -35,7 +35,7 @@ Fix: add `vi.restoreAllMocks()` to `afterEach` (line 21). The component itself i
 
 - Recommendation: fix — one line, already tried
 - Decision: fix
-- Status: open
+- Status: fixed
 
 #### R3 · MINOR · `frontend/ui-checks/recipe-menu.check.mjs:231`
 Two values of the layout check cannot catch what they name. `natural` compares the row with the sum of its own parts. `backOneLine` (line 236) counts the boxes of a flex element, which is always 1; the page also shows "All recipes", not "Calendar" as the comment says.
@@ -45,4 +45,4 @@ Fix: compare the width of "Edit" with its `max-content` width; count the lines o
 
 - Recommendation: fix — small, and R1 and R2 need a fix round anyway
 - Decision: fix
-- Status: open
+- Status: fixed
