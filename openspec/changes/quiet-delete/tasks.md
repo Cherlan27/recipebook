@@ -19,7 +19,7 @@ The issue removes the button "Delete", so existing tests and checks must reach t
 
 ## 3. Documentation
 
-- [ ] 3.1 `docs/arc42/adoc/05_building_block_view.adoc`: the row of `RecipeDetailView.vue` says that "Delete recipe" is in the menu "⋯"; a row for `RecipeMenu.vue`.
+- [x] 3.1 `docs/arc42/adoc/05_building_block_view.adoc`: the row of `RecipeDetailView.vue` says that "Delete recipe" is in the menu "⋯"; a row for `RecipeMenu.vue`.
 
 ## 4. Verification
 
