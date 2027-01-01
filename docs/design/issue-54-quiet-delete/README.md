@@ -22,7 +22,11 @@ dialog work in the mockups. Only the menu is new; everything else stays as it is
 
 ## Behavior
 
-- The accessible name of "⋯" is "More actions". Escape or a tap outside closes the menu.
-- After "Keep recipe" the focus goes to "⋯", because the menu entry is gone by then.
+- The accessible name of "⋯" is "More actions". Escape, Tab, a second tap on "⋯" or a tap
+  outside closes the menu. After Escape the focus is on "⋯"; Tab moves on from "⋯".
+- While the menu is open, "⋯" has the background `--primary-soft`, as on hover.
+- After "Keep recipe", Escape in the dialog and a failed delete the focus is on "⋯", because
+  the menu entry is gone by then. This holds no matter if the menu was used by tap, mouse
+  or keyboard. Each case gets a browser check.
 - The confirm dialog keeps its texts, and "Keep recipe" has the focus.
 - "Edit" keeps its natural width on the phone. All targets are at least 44 px high.

@@ -10,6 +10,9 @@
 .menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--danger); font: 600 15px var(--font); text-align: left; cursor: pointer; }
 .menu button:hover, .menu button:focus-visible { background: var(--danger-tint); color: var(--danger-hover); }
 
+/* While the menu is open, "⋯" looks as on hover */
+.icon-btn[aria-expanded="true"] { background: var(--primary-soft); }
+
 /* The dialog stays in the page and is hidden until "Delete recipe" is pressed */
 .backdrop[hidden] { display: none; }
 

@@ -36,6 +36,11 @@ document.addEventListener('click', (event) => {
   if (menu && !menu.hidden && !event.target.closest('.menu-wrap')) setMenu(false)
 })
 document.addEventListener('keydown', (event) => {
+  // Tab closes the menu and moves on from "⋯", so the menu never stays open behind the focus.
+  if (event.key === 'Tab' && menu && !menu.hidden) {
+    menuButton.focus()
+    setMenu(false)
+  }
   if (event.key !== 'Escape') return
   if (dialog && !dialog.hidden) setDialog(false)
   else if (menu && !menu.hidden) {
